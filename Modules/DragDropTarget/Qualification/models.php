@@ -204,10 +204,14 @@ class QP_Participant
         return $this->arme . $this->classe;
     }
 
-    // Distance label as set in ianseo, the distance value if the label is empty
+    // Distance with the unit of the ianseo label: number + unit only ('18y-1' or '18 y - 1' → '18y'),
+    // the distance value if the label does not start with a number
     public function getDistanceName(): string
     {
-        return ($this->distanceName !== '') ? $this->distanceName : (string)$this->distance;
+        if (preg_match('/^\s*(\d+)\s*(\p{L}*)/u', $this->distanceName, $m)) {
+            return $m[1] . $m[2];
+        }
+        return (string)$this->distance;
     }
 }
 
@@ -221,7 +225,7 @@ class QP_Distance
     public $start        = '';
     public $targets      = 0;
     public $distance     = 0;
-    public $name         = ''; // distance label as set in ianseo (TournamentDistances.Td1)
+    public $name         = ''; // distance with its unit, from the ianseo label (see QP_Participant::getDistanceName)
     public $sameDistance = true;
     public $ath          = 0;
     public $id           = 0;
