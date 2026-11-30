@@ -1,5 +1,0 @@
-# Graphify : graphe du code et mode « toujours actif » de Claude Code (local uniquement)
-graphify-out/
-.graphifyignore
-CLAUDE.md
-.claude/settings.json
