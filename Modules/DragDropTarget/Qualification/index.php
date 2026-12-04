@@ -34,7 +34,7 @@ foreach ($session->participants as $p) {
         $colorIdx++;
     }
 }
-// Archers sans départ (absents de la session courante)
+// Archers without a session (absent from the current session)
 $rsAllStruct = safe_r_sql("SELECT EnCountry
     FROM Entries
     INNER JOIN Qualifications ON EnId = QuId and QuSession = 0
