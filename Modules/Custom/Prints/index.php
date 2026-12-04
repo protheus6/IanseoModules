@@ -598,9 +598,12 @@ echo '	<a href="../../../Qualification/PrnShootoff.php" class="Link" target="Pri
 echo '	&nbsp;&nbsp;';
 echo '	<a href="../../../Qualification/PrnIndividualAbs.php" class="Link" target="PrintOut" id="qualIndLink">' . $pdf_img . '&nbsp;Individuel</a>';
 echo '	&nbsp;&nbsp;';
+echo '	<a href="PrnQualMultiShootsRegion.php" class="Link" target="PrintOut" id="qualMultiLink">' . $pdf_img . '&nbsp;Tirs Multiples</a>';
+echo '	&nbsp;&nbsp;';
 echo '	<a href="../../../Qualification/PrnIndividual.php" class="Link" target="PrintOut" id="qualDivClsLink">' . $pdf_img . '&nbsp;Tous (avec tirs multiples)</a>';
 echo '	&nbsp;&nbsp;';
 echo '	<a href="../../../Qualification/PrnTeamAbs.php" class="Link" target="PrintOut" id="qualTeamLink">' . $pdf_img . '&nbsp;Équipe</a>';
+echo '	&nbsp;&nbsp;';
 echo '	<br style="margin:6px 0 2px">';
 
 echo '	<label style="vertical-align:middle;font-size:0.9em">Nb places :&nbsp;';
@@ -625,6 +628,7 @@ echo '<script>
         var lnkI = document.getElementById("qualIndLink");
         var lnkT = document.getElementById("qualTeamLink");
 		var lnkC = document.getElementById("qualDivClsLink");
+		var lnkM = document.getElementById("qualMultiLink");
         if (!lnkI || !lnkT || !lnkC) return;
         if (cf.trim() || rr || cr.trim()) {
             var qs = [];
@@ -640,6 +644,10 @@ echo '<script>
             lnkT.href = "../../../Qualification/PrnTeamAbs.php";
 			lnkC.href = "../../../Qualification/PrnIndividual.php";
         }
+		// Tirs Multiples : ni classement ni ReRank/CutRank (pas de rang officiel), seul le filtre région a un sens
+		if (lnkM) {
+			lnkM.href = "PrnQualMultiShootsRegion.php" + (cf.trim() ? ("?CoFilter=" + encodeURIComponent(cf.trim())) : "");
+		}
     }
     ["qualCoFilter","qualCutRank"].forEach(function(id){
         var el = document.getElementById(id);
