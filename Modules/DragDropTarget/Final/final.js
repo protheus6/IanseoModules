@@ -2101,78 +2101,91 @@ function pfTimeDiffMinutes(dt1, dt2) {
 }
 
 /* ============================================================
-   Print
+   Print — schedule plan (phases/categories per target and time slot)
    ============================================================ */
+/** Printable schedule plan for the shooting director: NOT a shrunk copy of the
+ *  big editing grid (unreadable once squeezed to fit a page). Instead, one
+ *  section per time slot (and per wave), listing every target as a compact
+ *  card: category (event code) and phase — or "Échauffement" for warm-ups —
+ *  so the director can tell at a glance which phase is running and where each
+ *  category currently is. */
 function pfPrint() {
-    var gridEl = document.getElementById('pfGrid');
-    if (!gridEl) return;
+    if (!pfData) return;
 
-    // Titles from the main page
+    var targets = pfData.targets || [];
+    var slots   = pfData.slots || [];
+
     var titleParts = [];
     document.querySelectorAll('table.Tabella .Title').forEach(function (el) {
         var t = el.textContent.trim();
         if (t) titleParts.push(t);
     });
-    var titleHtml = titleParts.length
+    var titleHtml = (titleParts.length
         ? titleParts.map(function (t) { return '<div>' + t + '</div>'; }).join('')
-        : '<div>'+ Lng_PrintFOP +' — '+ Lng_OrisFinals +'</div>';
+        : '<div>'+ Lng_PrintFOP +' — '+ Lng_OrisFinals +'</div>')
+        + '<div class="ps-subtitle">' + Lng_PrintFOP + '</div>';
 
-    // Measure the actual table width NOW (in the main window, already rendered)
-    // then compute the zoom so it fits on A4 landscape (281mm usable ≈ 1062px at 96dpi)
-    var tblMain = gridEl.querySelector('table.pf-table');
-    var tableW  = tblMain ? tblMain.scrollWidth : 0;
-    var PF_PRINT_WIDTH = 1062; // largeur utile A4 landscape 8mm marges
-    var zoom = (tableW > PF_PRINT_WIDTH) ? (PF_PRINT_WIDTH / tableW) : 1;
-
-    // Retrieve all CSS links already loaded on the page
-    var cssLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
-        .map(function (l) { return '<link rel="stylesheet" href="' + l.href + '">'; })
-        .join('\n');
+    var body = '';
+    for (var si = 0; si < slots.length; si++) {
+        body += pfBuildScheduleSlotSection(slots[si], targets);
+    }
+    if (!body) {
+        body = '<div class="ps-empty">' + Lng_NotScheduled + '</div>';
+    }
 
     var printStyles = [
-        '@page { size: A4 landscape; margin: 8mm; }',
-        /* Force background colours even if "Background graphics" is unchecked */
+        '@page { size: A4 portrait; margin: 12mm; }',
         '*, *::before, *::after {',
         '  print-color-adjust: exact !important;',
         '  -webkit-print-color-adjust: exact !important;',
         '}',
-        /* White background — overrides the template's blue background */
-        'html, body { background: #fff !important; color: #000 !important;'
-            + ' margin: 0; padding: 0; font-size: 10px; font-family: sans-serif;'
-            + ' zoom: ' + zoom + '; }',
-        /* Centred large title */
-        '.pf-print-title {'
-            + ' text-align: center;'
-            + ' margin-bottom: 10px;'
-            + ' color: #1e3a5a;'
-            + ' line-height: 1.4; }',
-        '.pf-print-title div:first-child { font-size: 1.6em; font-weight: bold; }',
-        '.pf-print-title div:not(:first-child) { font-size: 1.1em; font-weight: normal; }',
-        '.pf-tile-rm, .pf-tile-seg, .pf-training-resize,',
-        '.pf-slot-wave-strip, .pf-slot-inputs, .pf-slot-edit-btn,',
-        '.pf-rm-col, .pf-slot-rm-btn, .pf-th-add, .pf-cell-add { display: none !important; }',
-        '.pf-grid-wrap { overflow: visible !important; max-height: none !important; height: auto !important; }',
-        'td.pf-slot-header { position: static !important; }',
-        ':root {'
-            + ' --pf-col-slot: 90px;'    /* 140px → 90px */
-            + ' --pf-col-target: 52px;'  /* 75px → 52px */
-            + ' --pf-row-h: 72px;'       /* 90px → 72px */
-            + ' --pf-wave-row-h: 54px;'  /* 68px → 54px */
-            + ' }',
-        '.pf-slot-display { min-height: 0 !important; }',
-        '.pf-tile { break-inside: avoid; page-break-inside: avoid; }',
-        /* Visible grid: borders on all cells */
-        'table.pf-table { border-collapse: collapse !important; }',
-        'table.pf-table td, table.pf-table th { border: 1px solid #aaa !important; }',
-        /* Target headers: dark background, white text */
-        'table.pf-table th.pf-th-target { background: #1e3a5a !important; color: #fff !important; }',
-        /* Slot headers: light grey background */
-        'table.pf-table td.pf-slot-header { background: #f0f4f8 !important; }',
-        /* Empty cells: very light background to contrast with tiles */
-        'table.pf-table td.pf-cell:not(:has(.pf-tile)) { background: #fafafa !important; }',
+        'html, body { background: #fff; color: #000; margin: 0; padding: 0;',
+        '  font-family: sans-serif; font-size: 12px; }',
+        '.ps-title { text-align: center; margin-bottom: 14px; color: #1e3a5a; line-height: 1.4; }',
+        '.ps-title div:first-child { font-size: 1.5em; font-weight: bold; }',
+        '.ps-title div:not(:first-child):not(.ps-subtitle) { font-size: 1.05em; }',
+        '.ps-subtitle { font-size: 1.15em; font-weight: bold; margin-top: 4px; }',
+        '.ps-empty { text-align: center; color: #777; margin-top: 2em; }',
+        '.ps-slot { break-inside: avoid; page-break-inside: avoid; margin-bottom: 14px; }',
+        '.ps-slot-hdr {',
+        '  display: flex; align-items: baseline; gap: 10px;',
+        '  background: #1e3a5a; color: #fff; padding: 4px 10px;',
+        '  border-radius: 4px; font-weight: bold;',
+        '}',
+        '.ps-slot-date { font-size: .95em; }',
+        '.ps-slot-time { font-size: 1.15em; }',
+        '.ps-slot-wave { font-size: .85em; font-weight: normal; opacity: .85; }',
+        '.ps-slot-hdr-training { background: #a85d00; }',
+        '.ps-slot-training {',
+        '  margin-left: auto; font-size: .95em; font-weight: bold; text-transform: uppercase;',
+        '  letter-spacing: .03em; background: rgba(255,255,255,.25); padding: 2px 8px;',
+        '  border-radius: 10px;',
+        '}',
+        '.ps-cards {',
+        '  display: flex; flex-wrap: nowrap; gap: 4px;',
+        '  border: 1px solid #ccc; border-top: 0; border-radius: 0 0 4px 4px;',
+        '  padding: 8px;',
+        '}',
+        '.ps-card {',
+        '  min-width: 0; box-sizing: border-box; border: 1px solid rgba(0,0,0,.25);',
+        '  border-radius: 4px; padding: 3px 2px; text-align: center; overflow: hidden;',
+        '}',
+        '.ps-card-target { font-size: .72em; font-weight: bold; opacity: .85;',
+        '  white-space: normal; word-break: break-word; }',
+        '.ps-card-evcode { font-weight: bold; font-size: 1em; line-height: 1.1;',
+        '  margin-top: 2px; white-space: normal; overflow-wrap: break-word; }',
+        '.ps-card-phase { font-size: .72em; margin-top: 1px;',
+        '  white-space: normal; overflow-wrap: break-word; }',
+        '.ps-card-conflict { font-size: .65em; font-weight: bold; color: #fff;',
+        '  background: #c00; border-radius: 3px; padding: 1px 2px; margin-bottom: 2px; }',
+        '.ps-card-empty { background: #fafafa; border-style: dashed; display: flex;',
+        '  flex-direction: column; justify-content: center; min-height: 50px; opacity: .7; }',
+        '.ps-card-training { opacity: .55; border-style: dashed; border-width: 2px; }',
+        '.ps-card-free { font-size: .75em; color: #777; font-style: italic;',
+        '  white-space: normal; }',
     ].join('\n');
 
-    var win = window.open('', '_blank', 'width=1400,height=900');
+    var win = window.open('', '_blank', 'width=900,height=1100');
     if (!win) {
         alert('Autorisez les popups pour imprimer.');
         return;
@@ -2182,15 +2195,122 @@ function pfPrint() {
         '<!DOCTYPE html><html><head>'
       + '<meta charset="utf-8">'
       + '<title>'+ Lng_PrintFOP +' — '+ Lng_Print +'</title>'
-      + cssLinks
       + '<style>' + printStyles + '</style>'
       + '</head><body>'
-      + '<div class="pf-print-title">' + titleHtml + '</div>'
-      + gridEl.innerHTML
+      + '<div class="ps-title">' + titleHtml + '</div>'
+      + body
       + '<script>window.addEventListener("load", function () { window.print(); });<\/script>'
       + '</body></html>'
     );
     win.document.close();
+}
+
+/** Builds the HTML of one or more <div class="ps-slot"> sections (one per wave
+ *  that actually has something scheduled) for a single time slot. Unlike the
+ *  blason plan, trainings are kept (the director needs to see warm-ups too). */
+function pfBuildScheduleSlotSection(slot, targets) {
+    var waveLabels = ['AB', 'CD', 'EF', 'GH'];
+
+    var waveGroups = {};
+    (slot.blocks || []).forEach(function (blk) {
+        var wr = blk.waveRow || 0;
+        if (!waveGroups[wr]) waveGroups[wr] = [];
+        waveGroups[wr].push(blk);
+    });
+
+    var waveRowNums = Object.keys(waveGroups).map(Number).sort(function (a, b) { return a - b; });
+    var totalWaves  = Math.max(slot.waves || 1, waveRowNums.length || 1);
+    var isMultiWave = totalWaves > 1;
+
+    var html = '';
+    for (var wr = 0; wr < totalWaves; wr++) {
+        var blocks = waveGroups[wr] || [];
+
+        var byTarget = {};
+        blocks.forEach(function (blk) {
+            (blk.targetList || []).forEach(function (t) { byTarget[t] = blk; });
+        });
+        var hasAnyUsed = targets.some(function (t) { return byTarget[t]; });
+        if (!hasAnyUsed) continue; // nothing scheduled this wave: skip it entirely
+
+        var startTime = pfAddMinutes(slot.time, slot.duration * wr);
+        var endTime   = pfAddMinutes(slot.time, slot.duration * (wr + 1));
+        var waveTag   = isMultiWave
+            ? ('<span class="ps-slot-wave">' + (waveLabels[wr] || ('V' + (wr + 1))) + '</span>')
+            : '';
+        // When the whole wave is a warm-up, say so once on the slot's own header line
+        // instead of repeating "Entraînement" on every single card below.
+        var allTraining = blocks.length > 0 && blocks.every(function (blk) { return blk.type === 'training'; });
+        var trainingTag = allTraining
+            ? ('<span class="ps-slot-training">' + pfEscHtml(Lng_WarmUp) + '</span>')
+            : '';
+
+        // Merge consecutive targets sharing the same block (or all empty) into one
+        // wider card, so a category spread over many adjacent targets doesn't repeat
+        // the same tile over and over — the point being a condensed, readable table.
+        var groups = [];
+        targets.forEach(function (t) {
+            var blk = byTarget[t] || null;
+            var prev = groups[groups.length - 1];
+            if (prev && prev.blk === blk) {
+                prev.targets.push(t);
+            } else {
+                groups.push({ blk: blk, targets: [t] });
+            }
+        });
+
+        var cardsHtml = '';
+        groups.forEach(function (g) {
+            var span  = g.targets.length;
+            var first = g.targets[0];
+            var last  = g.targets[span - 1];
+            var tgtLabel = Lng_Target + (span > 1 ? 's' : '') + ' ' + first + (span > 1 ? '-' + last : '');
+            // flex-grow proportional to span, flex-basis 0: all groups of one slot/wave
+            // share the row's width exactly in proportion to how many targets they cover,
+            // so the whole row always fits on a single printed line, never wraps.
+            var cardFlex = 'flex:' + span + ' 1 0;';
+
+            if (!g.blk) {
+                cardsHtml += '<div class="ps-card ps-card-empty" style="' + cardFlex + '">'
+                           + '<div class="ps-card-target">' + tgtLabel + '</div>'
+                           + '<div class="ps-card-free">' + pfEscHtml(Lng_TargetFree) + '</div>'
+                           + '</div>';
+                return;
+            }
+            var blk    = g.blk;
+            var evCode = blk.event || '';
+            var color  = blk.color || '#eee';
+            var isTraining = blk.type === 'training';
+            // Already said once on the header line in that case, so skip it per-card.
+            var label  = isTraining
+                ? (allTraining ? '' : Lng_WarmUp)
+                : (blk.phaseName || '');
+            var conflictMsg = '';
+            if (blk.type === 'phase') {
+                var ck = blk.event + '|' + blk.phase + '|' + blk.teamEvent;
+                conflictMsg = pfConflictIds[ck] || '';
+            }
+            // Warm-up tiles are visually toned down (faded color, dashed outline) so
+            // they read as "secondary" next to the real match phases on the same sheet.
+            cardsHtml += '<div class="ps-card' + (isTraining ? ' ps-card-training' : '') + '" style="' + cardFlex + 'background:' + color + ';color:' + pfContrastColor(color) + ';">'
+                       + (conflictMsg ? '<div class="ps-card-conflict" title="' + pfEscHtml(conflictMsg) + '">⚠ ' + Lng_Conflict + '</div>' : '')
+                       + '<div class="ps-card-target">' + tgtLabel + '</div>'
+                       + '<div class="ps-card-evcode">' + pfEscHtml(evCode) + '</div>'
+                       + (label ? '<div class="ps-card-phase">' + pfEscHtml(label) + '</div>' : '')
+                       + '</div>';
+        });
+
+        html += '<div class="ps-slot">'
+              +   '<div class="ps-slot-hdr' + (allTraining ? ' ps-slot-hdr-training' : '') + '">'
+              +     '<span class="ps-slot-date">' + pfEscHtml(slot.date) + '</span>'
+              +     '<span class="ps-slot-time">' + startTime + ' – ' + endTime + '</span>'
+              +     waveTag
+              +     trainingTag
+              +   '</div>'
+              +   '<div class="ps-cards">' + cardsHtml + '</div>'
+              + '</div>';
+    }
+    return html;
 }
 
 /** Printable "target face plan": NOT a shrunk copy of the big schedule table
