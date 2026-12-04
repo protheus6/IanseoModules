@@ -1,10 +1,13 @@
 <?php
 /**
  * Models for the PlanFinales module
- * Finals target plan – planning view (rows = time slots, columns = targets)
+ * Finals target plan - schedule view (rows = time slots, columns = targets)
  */
 
 require_once('Common/Fun_Phases.inc.php');
+// SetTargetDbAssign() applies the official padding (TargetNoPadding) and the
+// "target+letter" FSLetter format expected by the iAnseo grids and the ISK-NG API.
+require_once('Final/LibFinals.php');
 
 // ---------------------------------------------------------------
 // PF_TourInfo
@@ -49,7 +52,7 @@ class PF_TourInfo
 }
 
 // ---------------------------------------------------------------
-// PF_Match : a match within a phase
+// PF_Match: a match within a phase
 // ---------------------------------------------------------------
 class PF_Match
 {
@@ -57,12 +60,12 @@ class PF_Match
     public $pos1         = 0;   // GrPosition (seed 1)
     public $pos2         = 0;   // GrPosition2 (seed 2)
     public $target       = 0;   // FSTarget (target number, canonical side)
-    public $letter       = '';  // FsLetter (A/B)
-    public $mirrorTarget = 0;   // FSTarget of the real mirror (0 = unknown → use target+1)
+    public $letter       = '';  // letter suffix of FsLetter ('', A, B, C or D - see pfLetter())
+    public $mirrorTarget = 0;   // FSTarget of the real mirror (0 = unknown -> use target+1)
 }
 
 // ---------------------------------------------------------------
-// PF_Block : a block (phase or training) within a time slot
+// PF_Block: a block (phase or training) within a time slot
 // ---------------------------------------------------------------
 class PF_Block
 {
@@ -76,16 +79,16 @@ class PF_Block
     public $color      = '#cccccc';
     public $targetList = [];
     public $matches    = [];
-    public $fwKey        = '';    // key for FinWarmup UPDATE
+    public $fwKey        = '';    // key for UPDATE FinWarmup
     public $waveRow      = 0;    // 0 = wave A (AB), 1 = wave B (CD)
-    public $baseBlockId  = '';   // base block id (same for block A and sub-block _w1)
+    public $baseBlockId  = '';   // id of the base block (same for block A and sub-block _w1)
     public $twoPerTarget = true; // false = 1 archer per target (EvFinalAthTarget bit=0)
     public $canonOnly  = false; // true = canonical half-tile (_s0) after ×1 segmentation
     public $mirrorOnly = false; // true = mirror half-tile (_s1) after ×1 segmentation
 }
 
 // ---------------------------------------------------------------
-// PF_Slot : a time slot (planning row)
+// PF_Slot: a time slot (schedule row)
 // ---------------------------------------------------------------
 class PF_Slot
 {
@@ -98,7 +101,7 @@ class PF_Slot
 }
 
 // ---------------------------------------------------------------
-// PF_Plan : reads the plan from FinSchedule + FinWarmup
+// PF_Plan: reads the plan from FinSchedule + FinWarmup
 // ---------------------------------------------------------------
 class PF_Plan
 {
@@ -116,8 +119,8 @@ class PF_Plan
     }
 
     // Generates a random but deterministic pastel color (seeded on evCode).
-    // Each R/G/B component is drawn from [127, 254] → always pastel.
-    // The seed ensures the same evCode always produces the same color.
+    // Each R/G/B component is drawn from [127, 254] -> always pastel.
+    // The seed guarantees the same evCode always yields the same color.
     private function generatePastelColor(string $evCode): string
     {
         $seed = abs(crc32($evCode));
@@ -125,11 +128,11 @@ class PF_Plan
         $r = mt_rand(0, 127) + 127;
         $g = mt_rand(0, 127) + 127;
         $b = mt_rand(0, 127) + 127;
-        mt_srand(); // restore the generator to truly random mode
+        mt_srand(); // puts the generator back into truly random mode
         return sprintf('#%02x%02x%02x', $r, $g, $b);
     }
 
-    // Returns the pastel color for an event (same color across all phases).
+    // Returns the pastel color of an event (same color for all phases).
     // $isTeam kept for call compatibility but no longer affects the palette.
     private function getEventColor(string $evCode, bool $isTeam): string
     {
@@ -139,7 +142,7 @@ class PF_Plan
         return $this->eventColorMap[$evCode];
     }
 
-    // Returns the warm-up color: same hue as the event, rendered translucent (rgba).
+    // Returns the warmup color: same hue as the event, rendered translucent (rgba).
     private function getTrainColor(string $evCode, bool $isTeam): string
     {
         $base = $this->getEventColor($evCode, $isTeam);
@@ -194,7 +197,7 @@ class PF_Plan
                     ORDER BY e.EvProgr, g.GrPhase DESC, g.GrMatchNo";
         $this->buildPhaseBlocks($sqlTeam, 1, $slotsMap, $usedTargets);
 
-        // --- Warm-ups (FinWarmup) ---
+        // --- Warmups (FinWarmup) ---
         $sqlWarm = "SELECT fw.FwDay, fw.FwTime, fw.FwDuration, fw.FwTargets,
                            fw.FwTeamEvent, fw.FwEvent, fw.FwMatchTime, fw.FwOptions,
                            e.EvEventName
@@ -216,36 +219,29 @@ class PF_Plan
 
             $targets = [];
             if (!empty($r->FwTargets)) {
-                $fwStr = trim($r->FwTargets);
-                if (strpos($fwStr, ',') !== false) {
-                    // List format: "1,2,3,4,5"
-                    foreach (explode(',', $fwStr) as $t) {
-                        $t = intval(trim($t));
+                // Native FinWarmup.FwTargets format: a list of comma-separated tokens,
+                // each token being either a single number or an "a-b" range (same
+                // convention as Fun_Scheduler.php, which reads this column the same way for the FOP).
+                foreach (explode(',', trim($r->FwTargets)) as $token) {
+                    $token = trim($token);
+                    if ($token === '') { continue; }
+                    if (strpos($token, '-') !== false) {
+                        $parts = explode('-', $token, 2);
+                        $a = intval($parts[0]);
+                        $b = intval($parts[1]);
+                        if ($a > 0 && $b >= $a) {
+                            for ($i = $a; $i <= $b; $i++) { $targets[] = $i; }
+                        }
+                    } else {
+                        $t = intval($token);
                         if ($t > 0) { $targets[] = $t; }
-                    }
-                } elseif (strpos($fwStr, '-') !== false) {
-                    // Range format: "1-12"
-                    $parts = explode('-', $fwStr, 2);
-                    $a = intval($parts[0]);
-                    $b = intval($parts[1]);
-                    if ($a > 0 && $b >= $a) {
-                        for ($i = $a; $i <= $b; $i++) { $targets[] = $i; }
-                    }
-                } else {
-                    // Count format: "12" → targets 1 to 12
-                    $count = intval($fwStr);
-                    if ($count > 1) {
-                        for ($i = 1; $i <= $count; $i++) { $targets[] = $i; }
-                    } elseif ($count === 1) {
-                        // "1" is ambiguous → fallback to all used targets
-                        $targets = array_keys($usedTargets);
                     }
                 }
                 $targets = array_values(array_unique($targets));
                 sort($targets);
                 foreach ($targets as $t) { $usedTargets[$t] = true; }
             }
-            // If FwTargets is empty, leave $targets = [] → the block will not appear in the grid.
+            // If FwTargets is empty, leave $targets = [] -> the block won't be shown on the grid.
 
             $isTeam = intval($r->FwTeamEvent) === 1;
             $block = new PF_Block();
@@ -269,7 +265,7 @@ class PF_Plan
         $this->targets = range(1, $maxT);
 
 
-        // --- Sort and create PF_Slot entries ---
+        // --- Sort and create the PF_Slot objects ---
         ksort($slotsMap);
         foreach ($slotsMap as $key => $sd) {
             $slot           = new PF_Slot();
@@ -296,8 +292,8 @@ class PF_Plan
             $target  = intval($r->FSTarget);
 
             if (!isset($evPhases[$evCode][$phase])) {
-                // EvFinalAthTarget : bitmask — bit e = 1 means "2 archers per target"
-                // bit e corresponds to GrPhase p: e=0 for p=0, e=floor(log2(p))+1 for p>0
+                // EvFinalAthTarget: bitmask - bit e = 1 means "2 archers per target"
+                // bit e corresponds to GrPhase p with: e=0 for p=0, e=floor(log2(p))+1 for p>0
                 $athTarget = intval($r->EvFinalAthTarget ?? 0);
                 $e = ($phase <= 1) ? $phase : (int)floor(log($phase, 2)) + 1;
                 $twoPerTarget = (bool)(($athTarget >> $e) & 1);
@@ -313,17 +309,21 @@ class PF_Plan
                 ];
             }
 
-            // Grids has ONE row per archer per match.
-            // Group by GrMatchNo: the 1st row gives pos1, the 2nd gives pos2.
+            // Grids has ONE row per archer in the match.
+            // We group by GrMatchNo: the 1st row gives pos1, the 2nd gives pos2.
             if (!isset($evPhases[$evCode][$phase]['matchMap'][$matchNo])) {
                 $m          = new PF_Match();
                 $m->matchNo = $matchNo;
                 $m->pos1    = $pos;
                 $m->pos2    = 0;
                 $m->target  = $target;
-                $m->letter  = $r->FsLetter ?? '';
+                // Official FsLetter = "padded target" + "letter" (e.g. "0007B") - see
+                // SetTargetDbAssign(), Final/LibFinals.php. We only extract the
+                // letter suffix from it, the same way the ISK-NG API does (substr(FsLetter, length(FsTarget)+1, 1)).
+                $rawTarget  = (string)($r->FSTarget ?? '');
+                $m->letter  = $rawTarget !== '' ? substr((string)($r->FsLetter ?? ''), strlen($rawTarget)) : '';
                 $evPhases[$evCode][$phase]['matchMap'][$matchNo] = $m;
-                // Store the FinSchedule schedule per matchNo (first encounter only)
+                // Store the FinSchedule schedule by matchNo (1st occurrence only)
                 if (!empty($r->FSScheduledDate)) {
                     $evPhases[$evCode][$phase]['schedByMatch'][$matchNo] = [
                         'date' => $r->FSScheduledDate,
@@ -332,7 +332,7 @@ class PF_Plan
                     ];
                 }
             } else {
-                // 2nd archer of this match → this is pos2
+                // 2nd archer of this match -> it's pos2
                 $evPhases[$evCode][$phase]['matchMap'][$matchNo]->pos2 = $pos;
             }
 
@@ -341,20 +341,20 @@ class PF_Plan
             }
         }
 
-        // --- Detect ×1 split tiles (non-consecutive mirror target) ---
-        // For each canonical matchNo of an individual ×1 phase, fetch the mirror
-        // target (matchNo+1) from FinSchedule. If mirrorTarget ≠ canonTarget+1 or
-        // if the slots differ → the tile has been split → two separate sub-blocks.
+        // --- Detect split ×1 tiles (non-consecutive mirror target) ---
+        // For each canonical matchNo of an individual ×1 phase, fetch the mirror's
+        // (matchNo+1) target from FinSchedule. If mirrorTarget != canonTarget+1 or
+        // if the time slots differ -> the tile was split -> two separate sub-blocks.
         // [evCode][mirrorMatchNo => ['target','date','time','dur']]
         // IMPORTANT: indexed by (evCode, matchNo) to avoid collisions between events
-        // that share the same matchNo values (e.g. ScratchHCO and ScratchFCO both have
-        // matchNo=4 — without the evCode key, one overwrites the other causing false splits).
+        // that share the same matchNo numbers (e.g. ScratchHCO and ScratchFCO both
+        // have a matchNo=4 - without the evCode key, one would overwrite the other and cause false splits).
         //
-        // IMPORTANT 2: for some brackets (e.g. Bronze in ×1), matchNo+1 may coincide
+        // IMPORTANT 2: for certain brackets (e.g. Bronze in ×1), matchNo+1 can coincide
         // with the CANONICAL matchNo of another phase (e.g. Bronze matchNo=3, Semis matchNo=4).
-        // In that case, matchNo+1 is not a real mirror — including it in mirrorSchedule
-        // would produce a false split by reading the FinSchedule slot of the other phase.
-        // We therefore filter out any mirrorNo that is itself a canonical of any phase.
+        // In that case, matchNo+1 is not a real mirror - including it in mirrorSchedule
+        // would produce a false split by reading the other phase's FinSchedule slot.
+        // So we filter out any mirrorNo that is itself a canonical of any phase.
         $allPhaseCanonicalsPerEv = [];  // [evCode][matchNo] = true
         foreach ($evPhases as $evCode => $phases) {
             $allPhaseCanonicalsPerEv[$evCode] = [];
@@ -373,8 +373,8 @@ class PF_Plan
                 foreach ($pd['matchMap'] as $matchNo => $m) {
                     if ($m->target > 0) {
                         $mirrorNo = intval($matchNo) + 1;
-                        // Do not look for a mirror if mirrorNo is itself a canonical
-                        // of another phase (avoids the false Bronze↔Semis split).
+                        // Don't look for a mirror if mirrorNo is itself a canonical
+                        // of another phase (avoids the false Bronze<->Semis split).
                         if (!isset($allPhaseCanonicalsPerEv[$evCode][$mirrorNo])) {
                             $mirrorNosToFetch[$evCode][] = $mirrorNo;
                         }
@@ -402,7 +402,7 @@ class PF_Plan
 
         // Fetch the real target of "blocked" mirrors (mirrorNo = canonical of another phase).
         // These mirrors are excluded from split detection, but their FSTarget is needed to
-        // correctly compute the targetList (case where mirror target ≠ canonical target + 1).
+        // correctly compute targetList (case where mirror target != canonical target + 1).
         $blockedMirrorNos  = [];  // [evCode => [mirrorNo, ...]]
         $blockedMirrorTgts = [];  // [evCode][mirrorNo] = target
         foreach ($evPhases as $evCode => $phases) {
@@ -428,7 +428,7 @@ class PF_Plan
                 $blockedMirrorTgts[$evCode][intval($rm->FSMatchNo)] = intval($rm->FSTarget);
             }
         }
-        // Store the real mirror target on each affected PF_Match
+        // Store the real mirror target on each PF_Match concerned
         foreach ($evPhases as $evCode => $phases) {
             foreach ($phases as $phase => $pd) {
                 foreach ($pd['matchMap'] as $matchNo => $m) {
@@ -445,21 +445,21 @@ class PF_Plan
 
             foreach ($phases as $phase => $pd) {
 
-                // --- Skip phases with no real positions ---
+                // --- Skip phases without real positions ---
                 $hasRealPositions = false;
                 foreach ($pd['matchMap'] as $m) {
                     if ($m->pos1 > 0) { $hasRealPositions = true; break; }
                 }
                 if (!$hasRealPositions) continue;
 
-                // --- No competitive bracket when there is only one phase ---
+                // --- No competitive bracket if there's a single phase ---
                 if ($phaseCount === 1) continue;
 
-                // --- Individual events: compute the opponent and de-duplicate ---
-                // Grids has ONE row per archer (unique GrMatchNo per archer).
-                // WA formula: opponent = N+1-pos1  (N = max seed = bracket size).
-                // De-duplicate via canonical min_max pair key to avoid having
-                // both "1⚔16" and "16⚔1" (or "1⚔?" from unfiltered entries).
+                // --- Individual events: compute the opponent and deduplicate ---
+                // Grids has ONE row per archer (GrMatchNo unique per archer).
+                // WA formula: opponent = N+1-pos1  (N = max of the seeds = bracket size).
+                // We deduplicate via a canonical min_max pair key to avoid having
+                // both "1vs16" and "16vs1" (or a "1vs?" coming from an unfiltered entry).
                 if ($pd['teamEvent'] === 0 && !empty($pd['matchMap'])) {
                     $validPos = array_filter(
                         array_map(fn($m) => $m->pos1, array_values($pd['matchMap'])),
@@ -470,14 +470,20 @@ class PF_Plan
                         sort($uniqueSeeds);
 
                         if (count($uniqueSeeds) === 2) {
-                            // Exactly 2 archers (Bronze, Gold small bracket…):
-                            // they face each other directly — WA formula not applicable.
+                            // Exactly 2 archers (Bronze, small-bracket Gold...):
+                            // they face each other directly - the WA formula doesn't apply.
+                            // iAnseo convention: the EVEN matchNo is the canonical one, the odd
+                            // one (canonical+1) is the mirror (see saveBlock()). The block's
+                            // representative MUST therefore be the even-matchNo entry, regardless
+                            // of its pos1/seed - otherwise saveBlock() looks for the mirror in the
+                            // wrong place (bug observed on a Bronze where the minimal pos1 landed
+                            // on the odd matchNo: the even matchNo never received a target).
                             $p1 = $uniqueSeeds[0];
                             $p2 = $uniqueSeeds[1];
                             $firstMatch = null;
-                            $sortedForPick = array_values($pd['matchMap']);
-                            usort($sortedForPick, fn($a, $b) => $a->matchNo <=> $b->matchNo);
-                            $firstMatch = $sortedForPick[0] ?? null;
+                            foreach ($pd['matchMap'] as $m) {
+                                if ($m->matchNo % 2 === 0) { $firstMatch = $m; break; }
+                            }
                             if (!$firstMatch) $firstMatch = clone reset($pd['matchMap']);
                             $firstMatch->pos1 = $p1;
                             $firstMatch->pos2 = $p2;
@@ -490,7 +496,7 @@ class PF_Plan
                             foreach ($pd['matchMap'] as $m) {
                                 if ($m->pos1 <= 0) continue;
                                 $opp = $n + 1 - $m->pos1;
-                                // Skip seeds outside the bracket or self-match
+                                // Skip seeds outside the bracket or self-matches
                                 if ($opp <= 0 || $opp > $n || $opp === $m->pos1) continue;
                                 $p1      = min($m->pos1, $opp);
                                 $p2      = max($m->pos1, $opp);
@@ -511,9 +517,9 @@ class PF_Plan
                     $matches = array_values($pd['matchMap']);
                 }
 
-                // --- Separate split matches (mirror at non-consecutive target) ---
+                // --- Separate out split matches (mirror on a non-consecutive target) ---
                 // For individual ×1 phases: if the mirror matchNo (N+1) is in a
-                // different slot or at a different target than canonical+1 → split tile.
+                // different slot or at a different target than canonical+1 -> split tile.
                 $splitPairs = [];
                 if (!$pd['twoPerTarget'] && $pd['teamEvent'] === 0) {
                     $filteredMatches = [];
@@ -524,10 +530,10 @@ class PF_Plan
                             $mi        = $mirrorSchedule[$evCode][$mirrorNo];
                             $canonKey  = $canonSched['date'] . '|' . $canonSched['time'] . '|' . $canonSched['dur'];
                             $mirrorKey = ($mi['date'] ?? '') . '|' . ($mi['time'] ?? '') . '|' . ($mi['dur'] ?? 30);
-                            // Real split: valid mirror target (>0) and non-consecutive,
-                            // OR different slots (non-null mirror date).
-                            // If the mirror target is 0/NULL (unassigned), it is not a split
-                            // (incomplete data — the next save will correct the mirror target).
+                            // Real split: valid (>0) and non-consecutive mirror target,
+                            // OR different time slots (non-null mirror date).
+                            // If the mirror target is 0/NULL (not assigned), it's not a split
+                            // (incomplete data - the next save will fix the mirror target).
                             $isSplit = $mi['target'] > 0
                                        && (($mi['target'] !== $m->target + 1)
                                            || ($mi['date'] !== null && $canonKey !== $mirrorKey));
@@ -558,10 +564,10 @@ class PF_Plan
                 $block->matches      = $matches;
                 $block->twoPerTarget = $pd['twoPerTarget'];
 
-                // Mark individual ×1 blocks whose mirrorNo (matchNo+1) is the canonical
+                // Flag individual ×1 blocks whose mirrorNo (matchNo+1) is the canonical
                 // of another phase (e.g. Bronze matchNo=3, mirrorNo=4 = Semis).
-                // In that case, no separate "mirror" FinSchedule entry exists: the match spans
-                // 2 columns (canonical + canonical+1) but has only one FinSchedule entry.
+                // In that case there is no separate "mirror" FinSchedule row: the match
+                // occupies 2 columns (canonical and canonical+1) but has only one FinSchedule entry.
                 // The client uses this flag to disable segmentation (_s0/_s1).
                 if (!$pd['twoPerTarget'] && $pd['teamEvent'] === 0 && !empty($matches)) {
                     $allMirrorsAreCanonicals = true;
@@ -578,10 +584,10 @@ class PF_Plan
                 }
 
                 // Build targetList.
-                // For "1 archer per target" (twoPerTarget=false) individual: each canonical
-                // match occupies its own target AND the mirror target (canonical+1 in iAnseo).
-                // For teams: no mirror — each team has its own matchNo in FinSchedule
-                // and occupies its canonical target directly.
+                // For "1 archer per target" (twoPerTarget=false) individual events: each
+                // canonical match occupies its own target AND the mirror's target (canonical+1 in iAnseo).
+                // For team events: no mirror - each team has its own matchNo in
+                // FinSchedule and occupies its canonical target directly.
                 $targets = [];
                 foreach ($matches as $m) {
                     if ($m->target > 0) {
@@ -599,8 +605,8 @@ class PF_Plan
 
                 // Determine the time slot from the CANONICAL match (matches[0]),
                 // not from the first matchNo encountered in the query (ORDER BY GrMatchNo).
-                // This avoids reading the schedule of an iAnseo "mirror" match instead of
-                // the schedule saved by PlanFinales for the canonical match.
+                // This avoids reading the schedule of an iAnseo "mirror" match instead of the
+                // schedule saved by PlanFinales on the canonical match.
                 $canonMatchNo = isset($matches[0]) ? $matches[0]->matchNo : null;
                 $sched = ($canonMatchNo !== null) ? ($pd['schedByMatch'][$canonMatchNo] ?? null) : null;
                 if (!$sched) {
@@ -611,8 +617,8 @@ class PF_Plan
                 $slotTime = $sched['time'] ?? '00:00';
                 $slotDur  = $sched['dur']  ?? 30;
 
-                // A block goes into a slot only if it has a date AND at least one target.
-                // Without a target, even with a date, it is invisible on the grid → unscheduled.
+                // A block goes into a time slot only if it has a date AND at least one target.
+                // Without a target, even with a date, it's invisible on the grid -> not scheduled.
                 if ($slotDate !== null && !empty($targets)) {
                     $key = $slotDate . '|' . $slotTime . '|' . $slotDur;
                     if (!isset($slotsMap[$key])) {
@@ -620,15 +626,18 @@ class PF_Plan
                                            'duration' => $slotDur, 'blocks' => [], 'waves' => 1];
                     }
 
-                    // --- 2-wave mode (AB/CD): FsLetter='B' on some matches ---
-                    $hasWaveB = !empty(array_filter($matches, fn($m) => substr($m->letter, -1) === 'B'));
+                    // --- 2-wave mode (AB/CD): CD wave identified by the C/D letter ---
+                    // (A/B are the 2 sides of the same target under "2 archers per target" - see
+                    // pfLetter() - so they do NOT distinguish the wave; only C/D signal the CD wave.)
+                    $isWaveCD = fn($m) => ($m->letter === 'C' || $m->letter === 'D');
+                    $hasWaveB = !empty(array_filter($matches, $isWaveCD));
                     if ($hasWaveB) {
                         $slotsMap[$key]['waves'] = 2;
 
-                        $matchesA = array_values(array_filter($matches, fn($m) => substr($m->letter, -1) !== 'B'));
-                        $matchesB = array_values(array_filter($matches, fn($m) => substr($m->letter, -1) === 'B'));
+                        $matchesA = array_values(array_filter($matches, fn($m) => !$isWaveCD($m)));
+                        $matchesB = array_values(array_filter($matches, $isWaveCD));
 
-                        $baseId = $block->id;  // ex : "phase_ScratchHCO_2"
+                        $baseId = $block->id;  // e.g. "phase_ScratchHCO_2"
 
                         // Wave A sub-block (waveRow=0)
                         if (!empty($matchesA)) {
@@ -650,7 +659,7 @@ class PF_Plan
                             $slotsMap[$key]['blocks'][] = $blockA;
                         }
 
-                        // Wave B sub-block (waveRow=1), id suffixed with _w1
+                        // Wave B sub-block (waveRow=1), id suffixed _w1
                         if (!empty($matchesB)) {
                             $blockB          = clone $block;
                             $blockB->id      = $baseId . '_w1';
@@ -671,7 +680,7 @@ class PF_Plan
                             $slotsMap[$key]['blocks'][] = $blockB;
                         }
                     } else {
-                        // Normal 1-wave mode
+                        // Normal single-wave mode
                         $slotsMap[$key]['blocks'][] = $block;
                     }
                 } else {
@@ -684,7 +693,7 @@ class PF_Plan
                     $mi          = $sp['mirrorInfo'];
                     $canonSched  = $sp['canonSched'];
 
-                    // Canonical sub-block (_s0): pos1 at the canonical target
+                    // Canonical sub-block (_s0): pos1 on the canonical target
                     $blockS0             = clone $block;
                     $blockS0->id         = $block->id . '_s0';
                     $blockS0->matches    = [$sm];
@@ -698,7 +707,7 @@ class PF_Plan
                     }
                     $slotsMap[$keyC]['blocks'][] = $blockS0;
 
-                    // Mirror sub-block (_s1): pos2 at the mirror target
+                    // Mirror sub-block (_s1): pos2 on the mirror target
                     $blockS1             = clone $block;
                     $blockS1->id         = $block->id . '_s1';
                     $blockS1->matches    = [$sm];
@@ -723,7 +732,7 @@ class PF_Plan
     private function formatPhaseName(int $phase): string
     {
         switch ($phase) {
-            case 0:  return get_text('MedalGold');
+            case 0:  return get_text('MedalGold');;
             case 1:  return get_text('MedalBronze');
             case 2:  return '1/2';
             case 4:  return '1/4';
@@ -738,7 +747,7 @@ class PF_Plan
     }
 
 
-    // --- List of available events (for the warm-up selector) ---
+    // --- List of available events (for the training selector) ---
     public function getAvailableEvents(): array
     {
         $rs = safe_r_sql("SELECT EvCode, EvEventName, EvTeamEvent
@@ -756,7 +765,7 @@ class PF_Plan
         return $events;
     }
 
-    // --- JSON export for the JS ---
+    // --- JSON export for the JS front-end ---
     public function toJson(): array
     {
         $result = [
@@ -804,12 +813,12 @@ class PF_Plan
             'twoPerTarget' => $block->twoPerTarget,
         ];
         // baseBlockId: emitted only for blocks in 2-wave mode (A and _w1).
-        // pfFetchBlock uses it to group wave siblings.
+        // pfFetchBlock uses it to group wave siblings together.
         if ($block->baseBlockId !== '') {
             $arr['baseBlockId'] = $block->baseBlockId;
         }
-        // Half-tiles from ×1 segmentation: flags sent to the JS so
-        // the save knows what to write (canonical only / mirror only).
+        // Half-tiles coming from ×1 segmentation: flags passed to the JS so
+        // the save step knows what to write (canonical only / mirror only).
         if ($block->canonOnly)  $arr['_canonOnly']  = true;
         if ($block->mirrorOnly) $arr['_mirrorOnly'] = true;
         // ×1 block with no real mirror (e.g. Bronze: mirrorNo=matchNo+1 is the Semis canonical).
@@ -835,7 +844,7 @@ class PF_Plan
 }
 
 // ---------------------------------------------------------------
-// PF_Saver : sauvegarde du plan vers FinSchedule + FinWarmup
+// PF_Saver: saves the plan back to FinSchedule + FinWarmup
 // ---------------------------------------------------------------
 class PF_Saver
 {
@@ -846,7 +855,7 @@ class PF_Saver
         $this->tId = $tId;
     }
 
-    // Deletes a FinWarmup training entry identified by its fwKey
+    // Deletes a FinWarmup training session identified by its fwKey
     private function deleteTraining(string $fwKey): void
     {
         $parts = explode('|', $fwKey);
@@ -866,14 +875,14 @@ class PF_Saver
         $errors = [];
         $plan   = new PF_Plan($this->tId);
 
-        // --- Delete trainings marked as deleted on the client side ---
+        // --- Delete trainings flagged as deleted client-side ---
         foreach ($data['deletedTrainings'] ?? [] as $fwKey) {
             if (is_string($fwKey) && $fwKey !== '') {
                 $this->deleteTraining($fwKey);
             }
         }
 
-        // Update EvFinalAthTarget in the database for each phase where twoPerTarget was changed
+        // Update EvFinalAthTarget in the database for each phase whose twoPerTarget changed
         $athUpdates = [];  // [evCode => [e => bool]]
         $allBlocks  = [];
         foreach ($data['slots'] ?? [] as $slot) {
@@ -902,9 +911,9 @@ class PF_Saver
             }
         }
 
-        // --- Pre-scan: collect all canonical matchNos by (event, teamEvent, phase) ---
-        // Allows deleting iAnseo "mirror" matchNos (non-canonical partners)
-        // without touching canonical matchNos of other sub-blocks (e.g. wave A vs wave B).
+        // --- Pre-scan: collect all canonical matchNos per (event, teamEvent, phase) ---
+        // Lets us delete the iAnseo "mirror" matchNos (non-canonical partners)
+        // without touching the canonical matchNos of other sub-blocks (e.g. wave A vs wave B).
         $phaseCanonicals = [];  // ['evCode|te|phase'] => ['evCode','te','phase','canonicals'=[]]
         foreach ($data['slots'] ?? [] as $slot) {
             foreach ($slot['blocks'] ?? [] as $block) {
@@ -923,7 +932,7 @@ class PF_Saver
                 }
             }
         }
-        // Unscheduled blocks → no canonicals → all matchNos will be deleted
+        // Unscheduled blocks -> no canonical left -> all their matchNos will be deleted
         foreach ($data['unscheduled'] ?? [] as $block) {
             if (($block['type'] ?? '') !== 'phase') continue;
             $k = $block['event'] . '|' . intval($block['teamEvent']) . '|' . intval($block['phase'] ?? 0);
@@ -935,14 +944,14 @@ class PF_Saver
                     'canonicals' => [],
                 ];
             }
-            // canonicals stays [] → all matchNos for the phase will be cleared
+            // canonicals stays [] -> all matchNos of the phase will be erased
         }
 
         // --- Delete ALL matchNos for UNSCHEDULED phases (canonicals=[]) ---
-        // For scheduled phases, saveBlock handles the mirrors itself
+        // For scheduled phases, saveBlock itself handles the mirrors
         // (DELETE or UPSERT depending on "1 archer per target" vs "2 archers per target").
         foreach ($phaseCanonicals as $info) {
-            if (!empty($info['canonicals'])) continue;  // phase planifiée → géré dans saveBlock
+            if (!empty($info['canonicals'])) continue;  // scheduled phase -> handled in saveBlock
             $evCodeSafe  = StrSafe_DB($info['evCode']);
             $allMatchNos = $this->getPhaseMatchNos($evCodeSafe, $info['phase'], $info['teamEvent']);
             foreach ($allMatchNos as $mn) {
@@ -952,7 +961,7 @@ class PF_Saver
             }
         }
 
-        // --- Process scheduled blocks (DELETE+INSERT canonical matchNos) ---
+        // --- Process scheduled blocks (DELETE+INSERT of the canonical matchNos) ---
         foreach ($data['slots'] ?? [] as $slot) {
             $date  = $slot['date']     ?? '';
             $time  = $slot['time']     ?? '';
@@ -963,7 +972,7 @@ class PF_Saver
             }
         }
 
-        // --- Clean up unscheduled blocks (delete remaining canonical matchNos) ---
+        // --- Clean up unscheduled blocks (delete the remaining canonical matchNos) ---
         foreach ($data['unscheduled'] ?? [] as $block) {
             if ($block['type'] === 'phase') {
                 $this->clearPhase($block, $errors);
@@ -974,9 +983,9 @@ class PF_Saver
     }
 
     /**
-     * Returns all GrMatchNo values associated with a phase (event + GrPhase)
-     * via Finals (individual) or TeamFinals (team).
-     * Used to identify iAnseo "mirror" matchNos to clean up.
+     * Returns every GrMatchNo associated with a phase (event + GrPhase),
+     * going through Finals (individual) or TeamFinals (team).
+     * Used to identify the iAnseo "mirror" matchNos to clean up.
      */
     private function getPhaseMatchNos(string $evCodeSafe, int $phase, int $teamEvent): array
     {
@@ -1001,75 +1010,125 @@ class PF_Saver
         return $nos;
     }
 
+    // FsLetter letter (excluding the target padding, added by SetTargetDbAssign) based on the
+    // official iAnseo bits EvFinalAthTarget (twoPerTarget) and EvMatchMultipleMatches (waves),
+    // same logic as SetTargetDb() in Final/LibFinals.php.
+    private function pfLetter(bool $twoPerTarget, int $waves, int $waveRow, bool $isMirror): string
+    {
+        if ($waves <= 1) {
+            if (!$twoPerTarget) return '';         // 1 archer/target, 1 wave: no letter
+            return $isMirror ? 'B' : 'A';          // 2 archers/target, 1 wave: A/B
+        }
+        $base = ($waveRow > 0) ? 'C' : 'A';        // "CD" wave -> C, "AB" wave -> A
+        if (!$twoPerTarget) {
+            return $base;                          // 1 archer/target, 2 waves: same letter on both sides
+        }
+        if (!$isMirror) return $base;
+        return $base === 'A' ? 'B' : 'D';          // 2 archers/target, 2 waves: A/B or C/D
+    }
+
+    // Compacts a list of targets into an "a-b,c-c,d-e" string, the native format of FinWarmup.FwTargets
+    // (the one expected by Fun_Scheduler.php and displayed as-is in Final/ManTraining.php, whose
+    // decodeRange() renders even a single target "n" as "n-n"): consecutive numbers
+    // are merged into an "a-b" range, a single target becomes "n-n".
+    private function compressTargetRanges(array $targets): string
+    {
+        $targets = array_values(array_unique(array_map('intval', $targets)));
+        sort($targets);
+        $ranges = [];
+        $start = null;
+        $prev = null;
+        foreach ($targets as $t) {
+            if ($start === null) {
+                $start = $t;
+                $prev = $t;
+                continue;
+            }
+            if ($t === $prev + 1) {
+                $prev = $t;
+                continue;
+            }
+            $ranges[] = "$start-$prev";
+            $start = $t;
+            $prev = $t;
+        }
+        if ($start !== null) {
+            $ranges[] = "$start-$prev";
+        }
+        return implode(',', $ranges);
+    }
+
+    // Writes/updates the schedule row (date/time/duration) of a matchNo, then delegates
+    // the target number + letter to the official iAnseo function SetTargetDbAssign()
+    // (Final/LibFinals.php), which applies the TargetNoPadding padding and the
+    // "target+letter" FSLetter format expected by the iAnseo grids and the ISK-NG API.
+    private function writeMatchSchedule(string $evRaw, string $evQuoted, int $team, int $matchNo, int $target, string $letter, string $dateSql, string $timeSql, int $dur): void
+    {
+        safe_w_sql("DELETE FROM FinSchedule
+            WHERE FSTournament=" . intval($this->tId) . "
+            AND FSEvent=$evQuoted AND FSMatchNo=$matchNo");
+        safe_w_sql("INSERT INTO FinSchedule
+            (FSTournament,FSEvent,FSMatchNo,FSTeamEvent,FSScheduledDate,FSScheduledTime,FSScheduledLen)
+            VALUES(" . intval($this->tId) . ",$evQuoted,$matchNo,$team,$dateSql,$timeSql," . intval($dur) . ")");
+        SetTargetDbAssign($evRaw, $team, $matchNo, $target, $letter);
+    }
+
     private function saveBlock(array $block, string $date, string $time, int $dur, int $waves, array &$errors, array $phaseCanonicals = [])
     {
         if ($block['type'] === 'phase') {
-            $evCode    = StrSafe_DB($block['event']);
-            $teamEvent = intval($block['teamEvent']);
-            $dateSql   = StrSafe_DB($date);
-            $timeSql   = StrSafe_DB($time . ':00');
+            $evCode       = StrSafe_DB($block['event']);
+            $evCodeRaw    = $block['event'];
+            $teamEvent    = intval($block['teamEvent']);
+            $dateSql      = StrSafe_DB($date);
+            $timeSql      = StrSafe_DB($time . ':00');
+            $waveRow      = intval($block['waveRow'] ?? 0);
+            $twoPerTarget = (bool)($block['twoPerTarget'] ?? true);
 
             $isCanonOnly  = !empty($block['_canonOnly']);
             $isMirrorOnly = !empty($block['_mirrorOnly']);
 
             if ($isMirrorOnly) {
-                // Mirror half-tile: save ONLY the mirror matchNo (canonical+1)
-                // at the canonical+1 target in this slot.
-                // The canonical N is not touched here (handled by _s0/_canonOnly).
+                // Mirror half-tile (segmentation specific to PlanFinales, with no official equivalent):
+                // save ONLY the mirror matchNo (canonical+1), at the target of
+                // canonical+1 in this time slot. The canonical N is not touched here (handled
+                // by the _s0/_canonOnly half-tile).
                 //
                 // Safety net: if noMirrorMatchNo=true (e.g. Bronze whose mirrorNo = Semis canonical),
-                // write nothing — there is no mirror FinSchedule entry for this match.
+                // write nothing - there is no separate mirror FinSchedule row for this match.
                 if (!empty($block['noMirrorMatchNo'])) {
                     return;
                 }
+                $letter = $this->pfLetter($twoPerTarget, $waves, $waveRow, true);
                 foreach ($block['matches'] ?? [] as $match) {
-                    $matchNo     = intval($match['matchNo']);
-                    $mirrorNo    = $matchNo + 1;
-                    $canonTarget = intval($match['target']);
-                    $mirrorTarget = $canonTarget + 1;
-                    $mTargetSql = sprintf("'%04d'", $mirrorTarget);
-                    $mLetterSql = sprintf("'%04dA'", $mirrorTarget);
-                    safe_w_sql("DELETE FROM FinSchedule
-                        WHERE FSTournament=" . intval($this->tId) . "
-                        AND FSEvent=$evCode AND FSMatchNo=$mirrorNo");
-                    safe_w_sql("INSERT INTO FinSchedule
-                        (FSTournament,FSEvent,FSMatchNo,FSTeamEvent,FSScheduledDate,FSScheduledTime,FSScheduledLen,FSTarget,FsLetter)
-                        VALUES(" . intval($this->tId) . ",$evCode,$mirrorNo,$teamEvent,
-                               $dateSql,$timeSql," . intval($dur) . ",$mTargetSql,$mLetterSql)");
+                    $matchNo      = intval($match['matchNo']);
+                    $mirrorNo     = $matchNo + 1;
+                    $canonTarget  = intval($match['target']);
+                    $mirrorTarget = $canonTarget > 0 ? $canonTarget + 1 : 0;
+                    $this->writeMatchSchedule($evCodeRaw, $evCode, $teamEvent, $mirrorNo, $mirrorTarget, $letter, $dateSql, $timeSql, $dur);
                 }
             } else {
+                $canonLetter = $this->pfLetter($twoPerTarget, $waves, $waveRow, false);
                 foreach ($block['matches'] ?? [] as $match) {
                     $matchNo = intval($match['matchNo']);
                     $target  = intval($match['target']);
-                    // FsLetter iAnseo : cible zero-paddée + 'A' (canonical = premier archer)
-                    $targetSql  = $target > 0 ? sprintf("'%04d'", $target) : 'NULL';
-                    $letterSql  = $target > 0 ? sprintf("'%04dA'", $target) : "'A'";
-                    safe_w_sql("DELETE FROM FinSchedule
-                        WHERE FSTournament=" . intval($this->tId) . "
-                        AND FSEvent=$evCode AND FSMatchNo=$matchNo");
-
-                    safe_w_sql("INSERT INTO FinSchedule
-                        (FSTournament,FSEvent,FSMatchNo,FSTeamEvent,FSScheduledDate,FSScheduledTime,FSScheduledLen,FSTarget,FsLetter)
-                        VALUES(" . intval($this->tId) . ",$evCode,$matchNo,$teamEvent,
-                               $dateSql,$timeSql," . intval($dur) . ",$targetSql,$letterSql)");
+                    $this->writeMatchSchedule($evCodeRaw, $evCode, $teamEvent, $matchNo, $target, $canonLetter, $dateSql, $timeSql, $dur);
                 }
 
-
                 if (!$isCanonOnly) {
-                    // --- iAnseo mirrors (canonical+1 matchNo) ---
+                    // --- iAnseo mirrors (matchNo canonical+1) ---
                     // iAnseo convention: even matchNo = canonical, odd matchNo = mirror.
-                    // For "1 archer per target" (twoPerTarget=false): the mirror must have
-                    // its own FinSchedule entry at the adjacent target (canonical+1 target).
-                    // For "2 archers per target" (twoPerTarget=true): the mirror is deleted.
+                    // The mirror ALWAYS has its own FinSchedule entry (it's a full archer seat
+                    // on the Grids side): at the SAME target as the canonical when
+                    // "2 archers per target" (letter A/B or C/D), or at the adjacent target
+                    // (canonical+1) when "1 archer per target" (same letter on both sides).
                     //
-                    // IMPORTANT (segments): a segmented block yields several sub-blocks with the same
-                    // event+phase. Each saveBlock must only process mirrors WHOSE CANONICAL
-                    // belongs to THIS sub-block — otherwise the matchNos of other sub-blocks would
-                    // be wrongly deleted during the mirrorNos = allMatchNos - canonicalNos calculation.
-                    // We therefore use the full set of canonicals for the phase (all segments
-                    // combined) to compute mirrorNos, and for twoPerTarget=false only process
-                    // mirrors whose canonical is in THIS sub-block.
-                    $twoPerTarget  = ($block['twoPerTarget'] ?? true);
+                    // IMPORTANT (segments): a segmented block produces several sub-blocks sharing the
+                    // same event+phase. Each saveBlock call must only handle the mirrors WHOSE CANONICAL
+                    // belongs to THIS sub-block - otherwise other sub-blocks' matchNos would be
+                    // deleted by mistake when computing mirrorNos = allMatchNos - canonicalNos.
+                    // So we use the full set of canonicals for the phase (across all segments
+                    // combined) to compute mirrorNos, and only handle the mirrors whose
+                    // canonical is in THIS sub-block.
                     $evCodeStr     = $block['event'];
                     $phase         = intval($block['phase'] ?? 0);
                     $allMatchNos   = $this->getPhaseMatchNos(StrSafe_DB($evCodeStr), $phase, $teamEvent);
@@ -1080,50 +1139,26 @@ class PF_Saver
                                      : $canonicalNos;
                     $mirrorNos     = array_values(array_diff($allMatchNos, $allCanonicals));
 
-                    $canonicalTargetMap = [];
-                    foreach ($block['matches'] ?? [] as $m) {
-                        $canonicalTargetMap[intval($m['matchNo'])] = intval($m['target']);
-                    }
-                    if (!$twoPerTarget && !empty($mirrorNos)) {
-                        // 1 archer per target: UPSERT the mirror of THIS block's canonical only.
+                    if (!empty($mirrorNos)) {
+                        $canonicalTargetMap = [];
+                        foreach ($block['matches'] ?? [] as $m) {
+                            $canonicalTargetMap[intval($m['matchNo'])] = intval($m['target']);
+                        }
+                        $mirrorLetter = $this->pfLetter($twoPerTarget, $waves, $waveRow, true);
                         foreach ($mirrorNos as $mn) {
                             $canonicalMn = $mn - 1;
                             $canonTgt    = $canonicalTargetMap[$canonicalMn] ?? 0;
                             if ($canonTgt <= 0) continue;
-                            $mirrorTarget = $canonTgt + 1;
-                            $mTargetSql = sprintf("'%04d'", $mirrorTarget);
-                            $mLetterSql = sprintf("'%04dA'", $mirrorTarget);
-                            safe_w_sql("DELETE FROM FinSchedule
-                                WHERE FSTournament=" . intval($this->tId) . "
-                                AND FSEvent=$evCode AND FSMatchNo=$mn");
-                            safe_w_sql("INSERT INTO FinSchedule
-                                (FSTournament,FSEvent,FSMatchNo,FSTeamEvent,FSScheduledDate,FSScheduledTime,FSScheduledLen,FSTarget,FsLetter)
-                                VALUES(" . intval($this->tId) . ",$evCode,$mn,$teamEvent,
-                                       $dateSql,$timeSql," . intval($dur) . ",$mTargetSql,$mLetterSql)");
-                        }
-                    } else {
-                        foreach ($mirrorNos as $mn) {
-                            $canonicalMn = $mn - 1;
-                            $canonTgt    = $canonicalTargetMap[$canonicalMn] ?? 0;
-                            safe_w_sql("DELETE FROM FinSchedule
-                                WHERE FSTournament=" . intval($this->tId) . "
-                                AND FSEvent=$evCode AND FSMatchNo=$mn");
-                            if ($canonTgt > 0) {
-                                $mTargetSql = sprintf("'%04d'", $canonTgt);
-                                $mLetterSql = sprintf("'%04dB'", $canonTgt);
-                                safe_w_sql("INSERT INTO FinSchedule
-                                    (FSTournament,FSEvent,FSMatchNo,FSTeamEvent,FSScheduledDate,FSScheduledTime,FSScheduledLen,FSTarget,FsLetter)
-                                    VALUES(" . intval($this->tId) . ",$evCode,$mn,$teamEvent,
-                                           $dateSql,$timeSql," . intval($dur) . ",$mTargetSql,$mLetterSql)");
-                            }
+                            $mirrorTarget = $twoPerTarget ? $canonTgt : $canonTgt + 1;
+                            $this->writeMatchSchedule($evCodeRaw, $evCode, $teamEvent, $mn, $mirrorTarget, $mirrorLetter, $dateSql, $timeSql, $dur);
                         }
                     }
                 }
             }
 
             // Update EvMatchMultipleMatches in Events.
-            // Same formula as PhaseDetails-actions.php: mask = max(1, phase × 2).
-            // The slot is in 2-wave mode ($waves > 1) → activate the bit for ALL
+            // Same formula as PhaseDetails-actions.php: mask = max(1, phase x 2).
+            // The time slot is in 2-wave mode ($waves > 1) -> set the bit for ALL
             // blocks it contains, regardless of their waveRow or baseBlockId.
             $phase     = intval($block['phase'] ?? 0);
             $phaseMask = max(1, $phase * 2);
@@ -1141,13 +1176,13 @@ class PF_Saver
         } elseif ($block['type'] === 'training') {
             $fwKey     = $block['fwKey'] ?? '';
             $targets   = array_map('intval', $block['targetList'] ?? []);
-            $targetStr = implode(',', $targets);
+            $targetStr = $this->compressTargetRanges($targets);
 
             if (!$fwKey) {
-                // New block created in PlanFinales → INSERT
+                // New block created in PlanFinales -> INSERT
                 $evCode    = StrSafe_DB($block['event'] ?? '');
                 $teamEvent = intval($block['teamEvent'] ?? 0);
-                // Unique FwMatchTime: uses a timestamp hash to avoid key conflicts
+                // Unique FwMatchTime: uses a hash of the current instant to avoid key conflicts
                 $matchTime = date('H:i:s', abs(crc32(uniqid('pf', true))) % 86400);
                 safe_w_sql("INSERT INTO FinWarmup
                     (FwTournament, FwDay, FwTime, FwDuration, FwTargets, FwTeamEvent, FwEvent, FwMatchTime, FwOptions)
@@ -1183,14 +1218,14 @@ class PF_Saver
         foreach ($block['matches'] ?? [] as $match) {
             $matchNo = intval($match['matchNo']);
             // Delete ALL records (including FSTeamEvent=NULL duplicates)
-            // for this match. An unscheduled match does not need a record
+            // for this match. An unscheduled match doesn't need a record
             // in FinSchedule (PlanFinales uses a LEFT JOIN).
             safe_w_sql("DELETE FROM FinSchedule
                 WHERE FSTournament=" . intval($this->tId) . "
                 AND FSEvent=$evCode AND FSMatchNo=$matchNo");
         }
 
-        // Unscheduled phase → deactivate the EvMatchMultipleMatches bit
+        // Unscheduled phase -> clear the EvMatchMultipleMatches bit
         $phase     = intval($block['phase'] ?? 0);
         $phaseMask = max(1, $phase * 2);
         safe_w_sql("UPDATE Events
