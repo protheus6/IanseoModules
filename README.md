@@ -7,6 +7,7 @@ Modules pour le projet I@nseo :
 
 ## Modules disponibles
 
-- [Target Plan](README_TP.md) — Affectation graphique des archers aux cibles par glisser-déposer.
+- [Drag Drop Target](README_TP.md) — Affectation graphique des archers aux cibles par glisser-déposer.
 - [Beursault](README_BSLT.md) — Saisie des scores pour le Beursault avec contrôle de cohérence.
-- [Impression](README_PRINT.md) — Rassemblement des impressions utiles sur une seule page simplifiée.
+- [Impression](Modules/Custom/Prints/README.md) — Rassemblement des impressions utiles sur une seule page simplifiée.
+- [Simulateur](Modules/Custom/FillPhase/README.md) — rempli automatiquement les différentes phase du concours.
