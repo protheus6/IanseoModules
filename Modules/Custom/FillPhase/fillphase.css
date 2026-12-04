@@ -1,0 +1,163 @@
+.fp-warning {
+    background: #fff3cd;
+    border: 1px solid #e0b000;
+    color: #6b5200;
+    padding: 8px 12px;
+    margin: 10px 0;
+    border-radius: 4px;
+    font-size: .9em;
+}
+
+.fp-section {
+    margin: 18px 0;
+}
+
+.fp-section-title {
+    font-weight: bold;
+    font-size: 1.05em;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.fp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-weight: normal;
+}
+
+.fp-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.fp-table th, .fp-table td {
+    border: 1px solid #ccc;
+    padding: 4px 8px;
+    text-align: left;
+    font-size: .9em;
+}
+
+.fp-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: .8em;
+    color: #fff;
+}
+
+.fp-badge-done    { background: #4a8a3a; }
+.fp-badge-ongoing { background: #c98a1b; }
+.fp-badge-waiting { background: #999; }
+
+/* Code couleur des boutons : vert = action à faire, gris = déjà fait / rien à faire,
+   orange = fait mais réversible (dévalider), rouge = destructif/irréversible. */
+.fp-btn-go {
+    background: #4a8a3a;
+    border-color: #2f5c25 !important;
+    border-top-color: #5da84c !important;
+    border-left-color: #5da84c !important;
+    color: #fff;
+}
+.fp-btn-go:hover { background: #3f7832; }
+
+.fp-btn-undo {
+    background: #c98a1b;
+    border-color: #92650f !important;
+    border-top-color: #e0a73c !important;
+    border-left-color: #e0a73c !important;
+    color: #fff;
+}
+.fp-btn-undo:hover { background: #ad7616; }
+
+.fp-btn-danger {
+    background: #b23b3b;
+    border-color: #7e2828 !important;
+    border-top-color: #cc5a5a !important;
+    border-left-color: #cc5a5a !important;
+    color: #fff;
+}
+.fp-btn-danger:hover { background: #99302f; }
+
+.fp-btn-done {
+    background: #e4e4e4;
+    border-color: #bbb !important;
+    border-top-color: #ddd !important;
+    border-left-color: #ddd !important;
+    color: #777;
+}
+
+.fp-row-session td {
+    font-weight: bold;
+    background: #eef3f8;
+}
+
+.fp-row-dist td {
+    color: #444;
+}
+
+.fp-row-dist td:nth-child(2) {
+    padding-left: 24px;
+}
+
+.fp-status {
+    margin-top: 10px;
+    font-size: .9em;
+    color: #333;
+    min-height: 1.2em;
+}
+
+.fp-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    transition: opacity .15s ease;
+}
+
+.fp-overlay.fp-hidden {
+    display: none;
+}
+
+.fp-overlay-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    background: rgba(255, 255, 255, .08);
+    padding: 28px 36px;
+    border-radius: 10px;
+}
+
+.fp-spinner {
+    width: 48px;
+    height: 48px;
+    border: 5px solid rgba(255, 255, 255, .25);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: fp-spin .8s linear infinite;
+}
+
+.fp-overlay-text {
+    color: #fff;
+    font-size: 1.05em;
+    text-align: center;
+    max-width: 320px;
+}
+
+.fp-overlay-error .fp-spinner {
+    display: none;
+}
+
+.fp-overlay-error .fp-overlay-text {
+    color: #ffb3b3;
+}
+
+@keyframes fp-spin {
+    to { transform: rotate(360deg); }
+}

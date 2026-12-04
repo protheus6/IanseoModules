@@ -1,0 +1,100 @@
+<?php
+require_once(dirname(__FILE__, 3) . '/config.php');
+require_once('Common/Fun_Sessions.inc.php');
+require_once('Common/Lib/CommonLib.php');
+
+CheckTourSession(true);
+checkFullACL(AclRoot, '', AclReadOnly);
+
+$PAGE_TITLE    = 'FillPhase — Simulateur de progression de tournoi';
+$IncludeJquery = true;
+
+$fpRoot = $CFG->ROOT_DIR . 'Modules/Custom/FillPhase/';
+
+$JS_SCRIPT = array(
+    '<link rel="stylesheet" href="' . $fpRoot . 'fillphase.css">',
+    '<script>var FP_AJAX = ' . json_encode($fpRoot . 'ajax.php') . ';</script>',
+    '<script src="' . $fpRoot . 'fillphase.js"></script>',
+);
+
+include('Common/Templates/head.php');
+?>
+
+<table class="Tabella" style="width:100%;">
+  <tr>
+    <th class="Title" colspan="3">FillPhase — Simulateur de progression de tournoi</th>
+  </tr>
+</table>
+
+<div class="fp-warning">
+  ⚠ Outil de simulation/dev — à utiliser uniquement sur un tournoi de test. Les actions écrivent
+  directement des scores aléatoires en base et sont irréversibles.
+  <br><br>
+  <input type="button" class="Button fp-btn-danger" value="Réinitialiser le concours" onclick="fpResetTournament()">
+  <span style="font-size:.85em;">(remet à zéro toutes les qualifications et toutes les finales de ce tournoi)</span>
+</div>
+
+<!-- =====================================================================
+     Qualifications
+     ===================================================================== -->
+<div class="fp-section">
+  <div class="fp-section-title">
+    Qualification
+    <input type="button" class="Button fp-btn-go" value="Remplir tous les départs restants" onclick="fpFillQualAll()">
+  </div>
+  <table class="Tabella fp-table" id="fpQualTable">
+    <thead>
+      <tr>
+        <th>Départ</th>
+        <th>Série</th>
+        <th>Archers</th>
+        <th>Remplis</th>
+        <th>Validés</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="fpQualBody">
+      <tr><td colspan="6"><em>Chargement...</em></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- =====================================================================
+     Finales
+     ===================================================================== -->
+<div class="fp-section">
+  <div class="fp-section-title">
+    Finales
+    <span class="fp-actions">
+      <input type="button" class="Button fp-btn-go" value="Initialiser les phases individuelles" onclick="fpInitFinalPhases(0)">
+      <input type="button" class="Button fp-btn-go" value="Initialiser les phases par équipes" onclick="fpInitFinalPhases(1)">
+      <input type="button" class="Button fp-btn-danger" value="Réinitialiser les finales individuelles" onclick="fpResetFinalsAll(0)">
+      <input type="button" class="Button fp-btn-danger" value="Réinitialiser les finales par équipes" onclick="fpResetFinalsAll(1)">
+    </span>
+  </div>
+  <table class="Tabella fp-table" id="fpFinalTable">
+    <thead>
+      <tr>
+        <th>Catégorie</th>
+        <th>Type</th>
+        <th>Phase en cours</th>
+        <th>Statut</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="fpFinalBody">
+      <tr><td colspan="5"><em>Chargement...</em></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div id="fpStatus" class="fp-status"></div>
+
+<div id="fpOverlay" class="fp-overlay fp-hidden">
+  <div class="fp-overlay-box">
+    <div class="fp-spinner"></div>
+    <div id="fpOverlayText" class="fp-overlay-text">Traitement...</div>
+  </div>
+</div>
+
+<?php include('Common/Templates/tail.php'); ?>

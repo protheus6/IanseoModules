@@ -1,0 +1,219 @@
+<?php
+require_once(dirname(__FILE__, 3) . '/config.php');
+require_once('Common/Fun_Sessions.inc.php');
+require_once('Common/Lib/CommonLib.php');
+
+CheckTourSession(true);
+checkFullACL(AclRoot, '', AclReadOnly);
+
+require_once(__DIR__ . '/lib/Fun_FillPhase.inc.php');
+
+header('Content-Type: application/json; charset=utf-8');
+
+$action = $_GET['action'] ?? '';
+$tourId = intval($_SESSION['TourId']);
+
+switch ($action) {
+
+    // ------------------------------------------------------------------
+    // status : retourne l'état des départs de qualification et des finales
+    // ------------------------------------------------------------------
+    case 'status':
+        echo json_encode(array(
+            'qual'  => FP_GetQualSessionsStatus($tourId),
+            'final' => FP_GetFinalEventsStatus($tourId),
+        ));
+        break;
+
+    // ------------------------------------------------------------------
+    // fillQual : remplit un départ de qualification
+    // ------------------------------------------------------------------
+    case 'fillQual':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètre session manquant.'));
+            break;
+        }
+        echo json_encode(FP_FillQualSession($_REQUEST['session'], $tourId));
+        break;
+
+    // ------------------------------------------------------------------
+    // fillQualDist : remplit une seule série (distance) d'un départ
+    // ------------------------------------------------------------------
+    case 'fillQualDist':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])
+            || !isset($_REQUEST['dist']) || !is_numeric($_REQUEST['dist'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètres session/dist manquants.'));
+            break;
+        }
+        echo json_encode(FP_FillQualDistance($_REQUEST['session'], $_REQUEST['dist'], $tourId));
+        break;
+
+    // ------------------------------------------------------------------
+    // fillQualAll : remplit tous les départs de qualification restants
+    // ------------------------------------------------------------------
+    case 'fillQualAll':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        $total = 0;
+        foreach (FP_GetQualSessionsStatus($tourId) as $ses) {
+            $res = FP_FillQualSession($ses['session'], $tourId);
+            if (!empty($res['error'])) {
+                echo json_encode($res);
+                exit;
+            }
+            $total += $res['filled'];
+        }
+        echo json_encode(array('filled' => $total));
+        break;
+
+    // ------------------------------------------------------------------
+    // validateQualDist : valide (ou dévalide si value=0) une seule série d'un départ
+    // ------------------------------------------------------------------
+    case 'validateQualDist':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])
+            || !isset($_REQUEST['dist']) || !is_numeric($_REQUEST['dist'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètres session/dist manquants.'));
+            break;
+        }
+        $validate = !isset($_REQUEST['value']) || $_REQUEST['value'] != '0';
+        echo json_encode(FP_SetQualDistValidation($_REQUEST['session'], $_REQUEST['dist'], $tourId, $validate));
+        break;
+
+    // ------------------------------------------------------------------
+    // validateQual : valide (ou dévalide si value=0) toutes les séries remplies d'un départ
+    // ------------------------------------------------------------------
+    case 'validateQual':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètre session manquant.'));
+            break;
+        }
+        $validate = !isset($_REQUEST['value']) || $_REQUEST['value'] != '0';
+        echo json_encode(FP_SetQualSessionValidation($_REQUEST['session'], $tourId, $validate));
+        break;
+
+    // ------------------------------------------------------------------
+    // fillFinal : fait avancer un tour de finale pour une catégorie
+    // ------------------------------------------------------------------
+    case 'fillFinal':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['event']) || !isset($_REQUEST['team'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètres event/team manquants.'));
+            break;
+        }
+        echo json_encode(FP_FillFinalRound($_REQUEST['event'], $_REQUEST['team'], $tourId));
+        break;
+
+    // ------------------------------------------------------------------
+    // fillFinalAll : fait avancer une catégorie jusqu'à la fin du tableau
+    // ------------------------------------------------------------------
+    case 'fillFinalAll':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['event']) || !isset($_REQUEST['team'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètres event/team manquants.'));
+            break;
+        }
+        $rounds = 0;
+        do {
+            $res = FP_FillFinalRound($_REQUEST['event'], $_REQUEST['team'], $tourId);
+            if (!empty($res['error'])) {
+                echo json_encode($res);
+                exit;
+            }
+            $rounds++;
+        } while ($res['status'] === 'ongoing' && $rounds < 10);
+        echo json_encode(array('rounds' => $rounds, 'status' => $res['status']));
+        break;
+
+    // ------------------------------------------------------------------
+    // resetTournament : remet à zéro qualifications et finales du tournoi
+    // ------------------------------------------------------------------
+    case 'resetTournament':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        echo json_encode(FP_ResetTournament($tourId));
+        break;
+
+    // ------------------------------------------------------------------
+    // resetFinalsAll : remet à zéro les finales d'un type (team=0/1) ; sans "team", les deux
+    // ------------------------------------------------------------------
+    case 'resetFinalsAll':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (isset($_REQUEST['team'])) {
+            echo json_encode(FP_ResetFinals($tourId, $_REQUEST['team']));
+        } else {
+            echo json_encode(FP_ResetAllFinals($tourId));
+        }
+        break;
+
+    // ------------------------------------------------------------------
+    // initFinalPhases : initialise (tirage) les catégories de finales pas encore tirées
+    // (ind. ou équipe), en pilotant directement Final/Individual/AbsIndividual.php ou
+    // Final/Team/AbsTeam.php — mêmes écritures en base qu'un usage manuel de ces écrans.
+    // ------------------------------------------------------------------
+    case 'initFinalPhases':
+        if (!isset($_REQUEST['team'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètre team manquant.'));
+            break;
+        }
+        $teamFlag = intval($_REQUEST['team']) ? 1 : 0;
+        checkFullACL($teamFlag ? AclTeams : AclIndividuals, '', AclReadWrite);
+
+        $built = FP_BuildFinalInitRequest($teamFlag, $tourId);
+        if (!count($built['R']) && !count($built['bSO'])) {
+            echo json_encode(array('initialized' => array(), 'unresolved' => array(), 'skipped' => $built['skipped']));
+            break;
+        }
+
+        $EventHandled     = array();
+        $UnresolvedEvents = array();
+
+        $_REQUEST['EventCodes'] = array_unique(array_merge(array_keys($built['R']), array_keys($built['bSO'])));
+        $_REQUEST['R']          = $built['R'];
+        if (count($built['bSO'])) {
+            $_REQUEST['bSO'] = $built['bSO'];
+        } else {
+            unset($_REQUEST['bSO']);
+        }
+        unset($_REQUEST['Advanced'], $_REQUEST['T'], $_REQUEST['C']);
+
+        ob_start();
+        require_once($teamFlag ? 'Final/Team/AbsTeam.php' : 'Final/Individual/AbsIndividual.php');
+        ob_end_clean();
+        // le script requis ci-dessus affiche sa propre page HTML (jetée via ob_*) et peut avoir
+        // redéfini le Content-Type au passage : on le réaffirme avant notre réponse JSON.
+        header('Content-Type: application/json; charset=utf-8');
+
+        echo json_encode(array(
+            'initialized' => array_keys($EventHandled),
+            'unresolved'  => $UnresolvedEvents,
+            'skipped'     => $built['skipped'],
+        ));
+        break;
+
+    // ------------------------------------------------------------------
+    // resetFinalEvent : remet à zéro les finales d'une seule catégorie
+    // ------------------------------------------------------------------
+    case 'resetFinalEvent':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['event']) || !isset($_REQUEST['team'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètres event/team manquants.'));
+            break;
+        }
+        echo json_encode(FP_ResetFinalEvent($_REQUEST['event'], $_REQUEST['team'], $tourId));
+        break;
+
+    default:
+        http_response_code(400);
+        echo json_encode(array('error' => 'Unknown action'));
+        break;
+}
