@@ -152,7 +152,7 @@ include('Common/Templates/head.php');
      ============================================================ -->
 <div class="qp-bandeau">
   <span class="qp-label"><?= get_text('Target') ?>&nbsp;:</span>
-  <span id="recapBlason" class="qp-recap"><?= get_text('Loading', 'Tournament') ?></span>
+  <span id="recapBlason" class="qp-recap"><?= qp_render_blason_recap($session) ?></span>
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('PrintTargets', 'Tournament')) ?>" onclick="printTargets()">
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('PrintTargetFacesSummary', 'Tournament')) ?>"          onclick="openGlobalRecap()">
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('TargetFacesOrder', 'Tournament')) ?>" onclick="openOrder()">
@@ -170,7 +170,7 @@ include('Common/Templates/head.php');
 <!-- Print cover page: target face summary with SVG images -->
 <div id="printBlasonRecap">
   <div class="pbr-title"><?= get_text('PrintTargetFacesSummaryHeader', 'Tournament') ?></div>
-  <div id="printBlasonBody"><!-- filled by AJAX blasonRecapPrint --></div>
+  <div id="printBlasonBody"><?= qp_render_blason_recap_print($session, $svgBase) ?></div>
 </div>
 
 <!-- ============================================================
@@ -194,6 +194,8 @@ include('Common/Templates/head.php');
         <?php foreach ($session->listByCategory() as $cat):
           $catDists = $cat->distances; ksort($catDists);
           $catDistStr = !empty($catDists) ? ' - ' . implode('/', $catDists) : '';
+          $catItems   = array_filter($session->participants, fn($p) => $p->getCategory() === $cat->name);
+          $catAffected = count(array_filter($catItems, fn($p) => $p->target > 0));
         ?>
           <div class="pq-halo-category qp-accordion-item" id="tcat-<?= htmlspecialchars($cat->name) ?>"
 		  data-pq-category="<?= $cat->name ?>"
@@ -202,7 +204,7 @@ include('Common/Templates/head.php');
                  onclick="qpToggle(this)">
               <span><?= htmlspecialchars($cat->name . $catDistStr) ?></span>
               <span class="qp-counts">
-                (<span class="memberAffectedCount">-</span>/<span class="memberCount">-</span>)
+                (<span class="memberAffectedCount<?= $catAffected != $cat->count ? ' memberAffectedCount-hl' : '' ?>"><?= $catAffected ?></span>/<span class="memberCount"><?= $cat->count ?></span>)
               </span>
               <span class="qp-chevron">▼</span>
             </div>
@@ -211,7 +213,7 @@ include('Common/Templates/head.php');
                    id="blsItem-<?= htmlspecialchars($cat->name) ?>"
                    data-category="<?= htmlspecialchars($cat->name) ?>"
                    data-blason="">
-                <div class="blasonContent dragula-container"></div>
+                <div class="blasonContent dragula-container"><?php foreach ($catItems as $item) qp_render_picking_item($item, $cat->name, $sortBy); ?></div>
               </div>
             </div>
           </div>
@@ -222,6 +224,9 @@ include('Common/Templates/head.php');
           $alias    = $group['alias'];
           $distance = $group['distance'];
           $label    = $alias . ($distance > 0 ? ' - ' . $group['distanceName'] : '');
+          $blItems    = array_filter($session->participants, fn($p) => isset($p->blason) && $p->blason->displayName() === $alias && $p->distance === $distance);
+          $blTotal    = count($blItems);
+          $blAffected = count(array_filter($blItems, fn($p) => $p->target > 0));
         ?>
           <div class="pq-halo-blason qp-accordion-item" id="tgl-<?= $blasonIdx ?>"
 		  data-pq-blason="<?= htmlspecialchars($alias, ENT_QUOTES) ?>"
@@ -231,7 +236,7 @@ include('Common/Templates/head.php');
                  onclick="qpToggle(this)">
               <span><?= htmlspecialchars($label) ?></span>
               <span class="qp-counts">
-                (<span class="memberAffectedCount">-</span>/<span class="memberCount">-</span>)
+                (<span class="memberAffectedCount<?= $blAffected != $blTotal ? ' memberAffectedCount-hl' : '' ?>"><?= $blAffected ?></span>/<span class="memberCount"><?= $blTotal ?></span>)
               </span>
               <span class="qp-chevron">▼</span>
             </div>
@@ -242,25 +247,30 @@ include('Common/Templates/head.php');
                    data-blason-alias="<?= htmlspecialchars($alias, ENT_QUOTES) ?>"
                    data-blason-distance="<?= $distance ?>"
                    data-category="">
-                <div class="blasonContent dragula-container"></div>
+                <div class="blasonContent dragula-container"><?php foreach ($blItems as $item) qp_render_picking_item($item, '', $sortBy); ?></div>
               </div>
             </div>
           </div>
         <?php endforeach; ?>
       <?php endif; ?>
 
-      <!-- Archers without session section (always shown, loaded separately) -->
-      <div class="qp-accordion-item qp-unassigned-section" id="tgl-unassigned">
+      <!-- Archers without session section -->
+      <?php
+        ob_start();
+        $unassignedCount = qp_render_unassigned_list($_SESSION['TourId']);
+        $unassignedHtml  = ob_get_clean();
+      ?>
+      <div class="qp-accordion-item qp-unassigned-section" id="tgl-unassigned" style="<?= $unassignedCount > 0 ? '' : 'display:none;' ?>">
         <div class="qp-accordion-header qp-unassigned-header" onclick="qpToggle(this)">
           <span><?= get_text('WithoutSession', 'DragDropTarget') ?></span>
           <span class="qp-counts">
-            (<span class="memberAffectedCount">0</span>/<span class="memberCount">?</span>)
+            (<span class="memberAffectedCount<?= $unassignedCount > 0 ? ' memberAffectedCount-hl' : '' ?>">0</span>/<span class="memberCount"><?= $unassignedCount ?></span>)
           </span>
           <span class="qp-chevron">▼</span>
         </div>
         <div class="qp-accordion-body qp-hidden">
           <div class="ddsrc" id="blsItem-unassigned" data-unassigned="1" data-blason="" data-blason-alias="" data-category="">
-            <div class="blasonContent dragula-container"></div>
+            <div class="blasonContent dragula-container"><?= $unassignedHtml ?></div>
           </div>
         </div>
       </div>
@@ -271,26 +281,11 @@ include('Common/Templates/head.php');
   <div class="qp-targets-col">
     <input type="hidden" id="departId" value="<?= $sessId ?>">
     <div id="targetsArea" class="qp-targets-area">
-      <?php for ($c = 1; $c <= $session->targets; $c++): ?>
+      <?php for ($c = 1; $c <= $session->targets; $c++):
+        $cible = new QP_Cible($_SESSION['TourId'], $sessId, $c, $session);
+      ?>
         <div id="Cible-<?= $c ?>" class="qp-cible-wrap">
-          <input type="hidden" class="cibleNum" value="<?= $c ?>">
-          <!-- Target card (placeholder, replaced by AJAX) -->
-          <div class="qp-cible-card qp-border-primary">
-            <div class="qp-cible-header">
-              <span><?= get_text('Target') ?> <?= $c ?></span>
-              <span class="btRm" onclick="removeCibleConfirm(this)" title="<?= get_text('UnassignTarget', 'DragDropTarget') ?>">✕</span>
-            </div>
-            <div class="qp-blasons-row" style="background:cornsilk; min-height:40px; display:flex; align-items:center; justify-content:center;">
-              <img src="<?= htmlspecialchars($svgBase . '0.svg') ?>"
-                   alt="" style="max-height:40px; max-width:40px; width:auto; height:auto; opacity:.2;">
-            </div>
-            <div style="text-align:center; padding:2px;">
-              <em style="color:#aaa; font-size:.75em;"><?= get_text('Loading', 'Tournament') ?></em>
-            </div>
-          </div>
-          <div id="cb<?= $c ?>" class="qp-cible-names nameArcher qp-border-primary">
-            <em style="color:#aaa; font-size:.75em;"><?= get_text('Loading', 'Tournament') ?></em>
-          </div>
+          <?php qp_render_cible($cible, $svgBase); ?>
         </div>
       <?php endfor; ?>
     </div>

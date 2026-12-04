@@ -4,25 +4,21 @@
    QP_ROOT, QP_SESS_ID, QP_SORT: injected by index.php
    ============================================================ */
 
-/* document.addEventListener('DOMContentLoaded', function () {
-    blasonRecap();
-    loadPickingList($('#PickingList'));
-    $('[id^=Cible-]').each(function () { getCible(this); });
-    loadDragula();
-
-}); */
-
+/* The picking list, the "without session" section, the target cards and the
+   target face recap are now rendered server-side by index.php (SSR), so the
+   initial load no longer needs blasonRecap()/loadPickingList()/
+   loadUnassignedSection()/getCible() — those stay in use for refreshing
+   content after an action (move, delete, clear…), see moveArcher() etc. */
 $(function () {
-    blasonRecap();
-    loadPickingList($('#PickingList'));
-    loadUnassignedSection();
-    $('[id^=Cible-]').each(function () { getCible(this); });
     loadDragula();
     pqInitHoverStructure();
 	pqInitHoverCategory();
 	pqInitHoverBlason();
 	pqInitHoverArcherOnCible();
     $('#qpSearch').on('input', filterPickingList);
+    hideSwitch();
+    hideAffectedSwitch();
+    filterPickingList();
 });
 
 
