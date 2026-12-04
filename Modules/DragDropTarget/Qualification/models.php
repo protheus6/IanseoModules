@@ -100,6 +100,13 @@ class QP_Blason
         return ($this->alias !== '') ? $this->alias : $this->name;
     }
 
+    // Compound ("CO") target face: flagged so the UI can highlight it, since it's
+    // easy to mix up with the look-alike CL face (same mechanism as the Final module).
+    public function isCO(): bool
+    {
+        return strpos($this->targetName, 'CO') !== false;
+    }
+
     /**
      * Physical compatibility key: two target faces with the same key
      * can coexist on the same column of a target.
@@ -1084,7 +1091,7 @@ function qp_render_blason_recap(QP_Session $session): string
     $items = $session->blasonCountGrouped();
     $html  = '';
     foreach ($items as $blId => $blason) {
-        $html .= '<span class="pq-halo-blason qp-recap-item"'
+        $html .= '<span class="pq-halo-blason qp-recap-item' . ($blason->isCO() ? ' qp-recap-item-co' : '') . '"'
                . ' data-blason-id="' . $blId . '"'
                . ' data-pq-blason="' . $blason->id . '"'
                . ' data-face="'     . htmlspecialchars($blason->displayName()) . '"'
@@ -1118,13 +1125,14 @@ function qp_render_blason_recap_print(QP_Session $session, string $svgBase): str
         $svgUrl   = $svgBase . $blason->svgFile;
         $imgSize  = $blason->imgTaille; // same value as in the targets
         $imgStyle = 'width:' . $imgSize . 'px; height:auto; display:block; margin:auto;';
+        $coStyle  = $blason->isCO() ? ' style="color:#c00;"' : '';
         $html   .= '<tr>'
                  . '<td class="pbr-svg-cell" style="width:' . $cellSize . 'px;height:' . $cellSize . 'px;text-align:center;vertical-align:middle;">'
                  . '<img src="' . htmlspecialchars($svgUrl) . '"'
                  . ' style="' . $imgStyle . '"'
                  . ' alt="'   . htmlspecialchars($blason->displayName()) . '">'
                  . '</td>'
-                 . '<td>' . htmlspecialchars($blason->displayName()) . '</td>'
+                 . '<td' . $coStyle . '>' . htmlspecialchars($blason->displayName()) . '</td>'
                  . '<td style="text-align:center;">' . $blason->imgNbArcher . '</td>'
                  . '<td style="text-align:center;font-weight:bold;">' . $blason->physicalCount . '</td>'
                  . '</tr>';
@@ -1444,7 +1452,7 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
                      alt="<?= htmlspecialchars($sbl->label) ?>"
                      title="<?= htmlspecialchars($sbl->name) ?>"
                      style="width:<?= $sbl->imgTaille ?>px; height:auto; display:block; margin:auto;">
-                <div class="qp-cible-subtitle"><?= htmlspecialchars($sbl->label) ?></div>
+                <div class="qp-cible-subtitle<?= $sbl->isCO() ? ' qp-cible-subtitle-co' : '' ?>"><?= htmlspecialchars($sbl->label) ?></div>
               <?php endif; ?>
             </div>
             <?php endforeach; ?>
@@ -1464,7 +1472,7 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
 			data-vague-orders="<?= implode(',', array_keys($cible->vagues)) ?>"
 			>
               <?php if ($isU11): ?>
-              <div class="qp-cible-subtitle"><?= htmlspecialchars($blasonUnique->label) ?></div>
+              <div class="qp-cible-subtitle<?= $blasonUnique->isCO() ? ' qp-cible-subtitle-co' : '' ?>"><?= htmlspecialchars($blasonUnique->label) ?></div>
               <?php endif; ?>
               <?php if ($svgBase): ?>
                 <img src="<?= htmlspecialchars($svgBase . $blasonUnique->svgFile) ?>"
@@ -1473,7 +1481,7 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
                      style="max-width:<?= $blasonUnique->imgTaille ?>px; max-height:106px; width:auto; height:auto; display:block; margin:auto;">
               <?php endif; ?>
               <?php if (!$isU11): ?>
-              <div class="qp-cible-subtitle"><?= htmlspecialchars($blasonUnique->label) ?></div>
+              <div class="qp-cible-subtitle<?= $blasonUnique->isCO() ? ' qp-cible-subtitle-co' : '' ?>"><?= htmlspecialchars($blasonUnique->label) ?></div>
               <?php endif; ?>
             </div>
           <?php else: ?>
@@ -1512,7 +1520,7 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
                            alt="<?= htmlspecialchars($blason->label) ?>"
                            title="<?= htmlspecialchars($blason->name) ?>"
                            style="width:<?= $blason->imgTaille ?>px; height:auto; display:block; margin:auto;">
-                      <div class="qp-cible-subtitle"><?= htmlspecialchars($blason->label) ?></div>
+                      <div class="qp-cible-subtitle<?= $blason->isCO() ? ' qp-cible-subtitle-co' : '' ?>"><?= htmlspecialchars($blason->label) ?></div>
                     </div>
                   <?php endif; ?>
                 <?php endforeach; ?>

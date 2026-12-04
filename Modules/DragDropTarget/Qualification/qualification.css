@@ -167,6 +167,14 @@
     color: #555;
     line-height: 1.1;
 }
+/* Compound ("CO") target face: highlighted, easy to mix up with the look-alike CL face */
+.qp-cible-subtitle-co {
+    color: #c00;
+}
+.qp-recap-item-co {
+    color: #c00;
+    font-weight: bold;
+}
 
 .qp-cible-wrap {
     display: flex;

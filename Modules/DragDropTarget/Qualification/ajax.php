@@ -59,7 +59,7 @@ switch ($action) {
             $html .= '<td style="text-align:center;vertical-align:middle;width:' . $cellSize . 'px;">'
                    . '<img src="' . htmlspecialchars($svgUrl) . '" style="' . $imgStyle . '" alt="' . htmlspecialchars($alias) . '">'
                    . '</td>';
-            $html .= '<td style="vertical-align:middle;">' . htmlspecialchars($alias) . '</td>';
+            $html .= '<td style="vertical-align:middle;' . ($blason->isCO() ? 'color:#c00;' : '') . '">' . htmlspecialchars($alias) . '</td>';
             foreach ($sessLabels as $sOrder => $label) {
                 $qty   = $row['sessions'][$sOrder] ?? 0;
                 $total += $qty;
