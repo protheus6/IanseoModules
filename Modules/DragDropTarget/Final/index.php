@@ -64,6 +64,7 @@ $JS_SCRIPT = [
 		'Lng_OrisFinals' => get_text('OrisFinals', 'Tournament'),
 		'Lng_Print' => get_text('Print', 'Tournament'),
 		'Lng_PrintFOP' => get_text('PrintFOP', 'Tournament'),
+		'Lng_PrintBlasonPlan' => get_text('PrintBlasonPlan', 'DragDropTarget'),
 		'Lng_WarmUp' => get_text('WarmUp', 'Tournament'),
 		'Lng_AddSlot' => get_text('AddSlot', 'DragDropTarget'),
 		'Lng_AddTarget' => get_text('AddTarget', 'DragDropTarget'),
@@ -75,6 +76,8 @@ $JS_SCRIPT = [
 		'Lng_ConfirmRemoveTarget' => get_text('ConfirmRemoveTarget', 'DragDropTarget'),
 		'Lng_Conflict' => get_text('Conflict', 'DragDropTarget'),
 		'Lng_LostUnsaved' => get_text('LostUnsaved', 'DragDropTarget'),
+		'Lng_NotScheduled' => get_text('NotScheduled', 'DragDropTarget'),
+		'Lng_TargetFree' => get_text('TargetFree', 'DragDropTarget'),
 		'Lng_RemovePhase' => get_text('RemovePhase', 'DragDropTarget'),
 		'Lng_RemoveSlot' => get_text('RemoveSlot', 'DragDropTarget'),
 		'Lng_RemoveTarget' => get_text('RemoveTarget', 'DragDropTarget'),
@@ -125,6 +128,7 @@ include('Common/Templates/head.php');
     <?= get_text('ShowFaces', 'DragDropTarget') ?>
   </label>
   <input type="button" class="Button" value="🖨 <?= get_text('Print', 'Tournament') ?>" onclick="pfPrint()" title="<?= get_text('PrintPlan', 'DragDropTarget') ?>">
+  <input type="button" class="Button" value="🎯 <?= get_text('PrintBlasonPlan', 'DragDropTarget') ?>" onclick="pfPrintBlasonPlan()" title="<?= get_text('PrintBlasonPlanTitle', 'DragDropTarget') ?>">
   <span id="pfStatus" class="pf-status"></span>
 </div>
 

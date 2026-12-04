@@ -14,6 +14,7 @@ var pfDirty             = false;  // unsaved changes
 var pfUnschedCollapsed  = {};     // {evCode: bool} — collapsed groups in the unscheduled panel
 var pfZoom              = 100;    // grid zoom level in % (50–150)
 var pfConflictIds       = {};     // {event|phase|teamEvent: message} — detected order conflicts
+var pfEventFacesCache   = null;   // {evCode: {svg, label}} — cached result of getTargetFaces
 
 /* ============================================================
    Layout adjustment (CSS flex handles height automatically)
@@ -1900,23 +1901,40 @@ function pfToggleBlasons(show) {
     pfShowBlason = show;
     if (show) {
         $('body').addClass('pf-show-blason');
-        $.getJSON(PF_AJAX + '?action=getTargetFaces', function (data) {
-            pfApplyBlasons(data.eventFaces || {});
+        pfFetchEventFaces(function (eventFaces) {
+            pfApplyBlasons(eventFaces);
         });
     } else {
         $('body').removeClass('pf-show-blason');
     }
 }
 
+/** Fetches (and caches) the evCode -> svg filename map, then calls back with it. */
+function pfFetchEventFaces(callback) {
+    if (pfEventFacesCache) {
+        callback(pfEventFacesCache);
+        return;
+    }
+    $.getJSON(PF_AJAX + '?action=getTargetFaces', function (data) {
+        pfEventFacesCache = data.eventFaces || {};
+        callback(pfEventFacesCache);
+    });
+}
+
+/** evCode for a tile's data-block-id: strips the phase_ prefix, wave suffixes (_w1…),
+ *  segment suffixes (_seg2…) and phase suffixes (_32…). */
+function pfBlockIdToEvCode(blockId) {
+    return (blockId || '')
+        .replace(/^phase_/, '')
+        .replace(/(_w\d+|_seg\d+)*$/, '')
+        .replace(/_\d+$/, '');
+}
+
 function pfApplyBlasons(eventFaces) {
     $('.pf-tile').each(function () {
-        var blockId = $(this).attr('data-block-id') || '';
-        // Strip prefix, wave suffixes (_w1…), segment suffixes (_seg2…) and phase suffixes (_32…)
-        var evCode = blockId
-            .replace(/^phase_/, '')
-            .replace(/(_w\d+|_seg\d+)*$/, '')
-            .replace(/_\d+$/, '');
-        var svg = eventFaces[evCode] || '0.svg';
+        var evCode = pfBlockIdToEvCode($(this).attr('data-block-id'));
+        var face = eventFaces[evCode];
+        var svg = face ? face.svg : '0.svg';
         $(this).find('.pf-tile-svg img').attr('src', PF_SVG + svg);
     });
 }
@@ -2173,6 +2191,211 @@ function pfPrint() {
       + '</body></html>'
     );
     win.document.close();
+}
+
+/** Printable "target face plan": NOT a shrunk copy of the big schedule table
+ *  (too large / cramped to be usable on paper). Instead, one simple section per
+ *  time slot (and per wave, if the slot has two), listing only the targets that
+ *  are actually in use that slot, each as a compact card: target number, large
+ *  blason icon, event code. Flows and wraps naturally, breaks across as many
+ *  pages as needed — built for a field crew reading it off a clipboard, not for
+ *  reproducing the editing grid. */
+function pfPrintBlasonPlan() {
+    if (!pfData) return;
+    pfFetchEventFaces(function (eventFaces) {
+        pfOpenBlasonPlanWindow(eventFaces);
+    });
+}
+
+function pfOpenBlasonPlanWindow(eventFaces) {
+    var targets = pfData.targets || [];
+    var slots   = pfData.slots || [];
+
+    var titleParts = [];
+    document.querySelectorAll('table.Tabella .Title').forEach(function (el) {
+        var t = el.textContent.trim();
+        if (t) titleParts.push(t);
+    });
+    var titleHtml = (titleParts.length
+        ? titleParts.map(function (t) { return '<div>' + t + '</div>'; }).join('')
+        : '<div>'+ Lng_PrintFOP +' — '+ Lng_OrisFinals +'</div>')
+        + '<div class="pb-subtitle">' + Lng_PrintBlasonPlan + '</div>';
+
+    var body = '';
+    for (var si = 0; si < slots.length; si++) {
+        body += pfBuildBlasonSlotSection(slots[si], targets, eventFaces);
+    }
+    if (!body) {
+        body = '<div class="pb-empty">' + Lng_NotScheduled + '</div>';
+    }
+
+    var printStyles = [
+        '@page { size: A4 portrait; margin: 12mm; }',
+        '*, *::before, *::after {',
+        '  print-color-adjust: exact !important;',
+        '  -webkit-print-color-adjust: exact !important;',
+        '}',
+        'html, body { background: #fff; color: #000; margin: 0; padding: 0;',
+        '  font-family: sans-serif; font-size: 12px; }',
+        '.pb-title { text-align: center; margin-bottom: 14px; color: #1e3a5a; line-height: 1.4; }',
+        '.pb-title div:first-child { font-size: 1.5em; font-weight: bold; }',
+        '.pb-title div:not(:first-child):not(.pb-subtitle) { font-size: 1.05em; }',
+        '.pb-subtitle { font-size: 1.15em; font-weight: bold; margin-top: 4px; }',
+        '.pb-empty { text-align: center; color: #777; margin-top: 2em; }',
+        '.pb-slot { break-inside: avoid; page-break-inside: avoid; margin-bottom: 14px; }',
+        '.pb-slot-hdr {',
+        '  display: flex; align-items: baseline; gap: 10px;',
+        '  background: #1e3a5a; color: #fff; padding: 4px 10px;',
+        '  border-radius: 4px 4px 0 0; font-weight: bold;',
+        '}',
+        '.pb-slot-date { font-size: .95em; }',
+        '.pb-slot-time { font-size: 1.15em; }',
+        '.pb-slot-wave { font-size: .85em; font-weight: normal; opacity: .85; }',
+        '.pb-slot-recap {',
+        '  display: flex; flex-wrap: wrap; gap: 5px;',
+        '  background: #eef2f6; border: 1px solid #ccc; border-top: 0;',
+        '  padding: 4px 8px; font-size: .85em;',
+        '}',
+        '.pb-slot-recap:empty { display: none; }',
+        '.pb-recap-badge {',
+        '  background: #fff; border: 1px solid #99a; border-radius: 10px;',
+        '  padding: 1px 8px; font-weight: bold; white-space: nowrap;',
+        '}',
+        '.pb-recap-badge-co { color: #c00; border-color: #c00; }',
+        '.pb-cards {',
+        '  display: flex; flex-wrap: wrap; gap: 6px;',
+        '  border: 1px solid #ccc; border-top: 0; border-radius: 0 0 4px 4px;',
+        '  padding: 8px;',
+        '}',
+        '.pb-card {',
+        '  width: 92px; box-sizing: border-box; border: 1px solid rgba(0,0,0,.25);',
+        '  border-radius: 4px; padding: 4px; text-align: center; break-inside: avoid;',
+        '}',
+        '.pb-card-target { font-weight: bold; font-size: 1.05em; }',
+        '.pb-card-img { display: flex; justify-content: center; align-items: center; gap: 3px; padding: 3px 0; }',
+        '.pb-card-img img { max-height: 54px; width: auto; }',
+        '.pb-card-img-x2 img { max-height: 42px; }', /* 2 faces on 1 target: slightly smaller so both fit side by side */
+        '.pb-card-face { font-size: .9em; font-weight: bold; color: #333; line-height: 1.15; }',
+        '.pb-card-face-co { color: #c00 !important; }',
+        '.pb-card-empty { background: #fafafa; border-style: dashed; display: flex;',
+        '  flex-direction: column; justify-content: center; min-height: 70px; opacity: .7; }',
+        '.pb-card-free { font-size: .8em; color: #777; font-style: italic; }',
+        '.pb-card-evcode { font-weight: bold; font-size: .88em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }',
+        '.pb-card-phase { font-size: .78em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+    ].join('\n');
+
+    var win = window.open('', '_blank', 'width=900,height=1100');
+    if (!win) {
+        alert('Autorisez les popups pour imprimer.');
+        return;
+    }
+
+    win.document.write(
+        '<!DOCTYPE html><html><head>'
+      + '<meta charset="utf-8">'
+      + '<title>'+ Lng_PrintBlasonPlan +' — '+ Lng_Print +'</title>'
+      + '<style>' + printStyles + '</style>'
+      + '</head><body>'
+      + '<div class="pb-title">' + titleHtml + '</div>'
+      + body
+      + '<script>window.addEventListener("load", function () { window.print(); });<\/script>'
+      + '</body></html>'
+    );
+    win.document.close();
+}
+
+/** Builds the HTML of one or more <div class="pb-slot"> sections (one per wave
+ *  that actually has something scheduled) for a single time slot. */
+function pfBuildBlasonSlotSection(slot, targets, eventFaces) {
+    var waveLabels = ['AB', 'CD', 'EF', 'GH'];
+
+    var waveGroups = {};
+    (slot.blocks || []).forEach(function (blk) {
+        var wr = blk.waveRow || 0;
+        if (!waveGroups[wr]) waveGroups[wr] = [];
+        waveGroups[wr].push(blk);
+    });
+
+    var waveRowNums = Object.keys(waveGroups).map(Number).sort(function (a, b) { return a - b; });
+    var totalWaves  = Math.max(slot.waves || 1, waveRowNums.length || 1);
+    var isMultiWave = totalWaves > 1;
+
+    var html = '';
+    for (var wr = 0; wr < totalWaves; wr++) {
+        var blocks = waveGroups[wr] || [];
+
+        // target -> block for this wave. Trainings (warm-up) are left off the blason
+        // plan: the field crew doesn't need to re-mount a face for a warm-up slot.
+        var byTarget = {};
+        blocks.forEach(function (blk) {
+            if (blk.type === 'training') return;
+            (blk.targetList || []).forEach(function (t) { byTarget[t] = blk; });
+        });
+        var hasAnyUsed = targets.some(function (t) { return byTarget[t]; });
+        if (!hasAnyUsed) continue; // nothing to place this wave: skip it entirely
+
+        var startTime = pfAddMinutes(slot.time, slot.duration * wr);
+        var endTime   = pfAddMinutes(slot.time, slot.duration * (wr + 1));
+        var waveTag   = isMultiWave
+            ? ('<span class="pb-slot-wave">' + (waveLabels[wr] || ('V' + (wr + 1))) + '</span>')
+            : '';
+
+        // All targets are listed (not just the used ones), so the field crew also
+        // sees which targets stay empty/free for this slot. Tally face types along
+        // the way, for the per-slot recap badge row.
+        var faceCounts = {}; // {label: {count, isCO}}
+        var cardsHtml = '';
+        targets.forEach(function (t) {
+            var blk = byTarget[t];
+            if (!blk) {
+                cardsHtml += '<div class="pb-card pb-card-empty">'
+                           + '<div class="pb-card-target">'+ Lng_Target +' ' + t + '</div>'
+                           + '<div class="pb-card-free">' + pfEscHtml(Lng_TargetFree) + '</div>'
+                           + '</div>';
+                return;
+            }
+            var evCode  = blk.event || '';
+            var face    = eventFaces[evCode];
+            var svg     = face ? face.svg   : '0.svg';
+            var faceLbl = face ? face.label : '';
+            var faceIsCO = !!(face && face.isCO);
+            var color   = blk.color || '#eee';
+            var label   = blk.phaseName || '';
+            // 2 archers per target (letters A/B, or C/D on the CD wave) means 2 faces
+            // physically needed on that one target. Team events always share a single
+            // target face regardless of team size, so this never applies to them.
+            var qty = (parseInt(blk.teamEvent, 10) !== 1 && blk.twoPerTarget) ? 2 : 1;
+            if (faceLbl) {
+                if (!faceCounts[faceLbl]) faceCounts[faceLbl] = { count: 0, isCO: faceIsCO };
+                faceCounts[faceLbl].count += qty;
+            }
+            var imgTag  = '<img src="' + PF_SVG + svg + '" alt="">';
+            cardsHtml += '<div class="pb-card" style="background:' + color + ';color:' + pfContrastColor(color) + ';">'
+                       + '<div class="pb-card-target">'+ Lng_Target +' ' + t + '</div>'
+                       + '<div class="pb-card-img' + (qty > 1 ? ' pb-card-img-x2' : '') + '">' + (qty > 1 ? (imgTag + imgTag) : imgTag) + '</div>'
+                       + (faceLbl ? '<div class="pb-card-face' + (faceIsCO ? ' pb-card-face-co' : '') + '">' + pfEscHtml(faceLbl) + '</div>' : '')
+                       + '<div class="pb-card-evcode">' + pfEscHtml(evCode) + '</div>'
+                       + (label ? '<div class="pb-card-phase">' + pfEscHtml(label) + '</div>' : '')
+                       + '</div>';
+        });
+
+        var recapHtml = Object.keys(faceCounts).sort().map(function (lbl) {
+            var fc = faceCounts[lbl];
+            return '<span class="pb-recap-badge' + (fc.isCO ? ' pb-recap-badge-co' : '') + '">'
+                 + pfEscHtml(lbl) + ' × ' + fc.count + '</span>';
+        }).join('');
+
+        html += '<div class="pb-slot">'
+              +   '<div class="pb-slot-hdr">'
+              +     '<span class="pb-slot-date">' + pfEscHtml(slot.date) + '</span>'
+              +     '<span class="pb-slot-time">' + startTime + ' – ' + endTime + '</span>'
+              +     waveTag
+              +   '</div>'
+              +   '<div class="pb-slot-recap">' + recapHtml + '</div>'
+              +   '<div class="pb-cards">' + cardsHtml + '</div>'
+              + '</div>';
+    }
+    return html;
 }
 
 /* Warn when leaving with unsaved changes */

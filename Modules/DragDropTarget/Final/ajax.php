@@ -77,17 +77,9 @@ switch ($action) {
     // getBlasonSvg : returns the SVG of a target face (for display in tiles)
     // ------------------------------------------------------------------
     case 'getTargetFaces':
-        // Returns the list of TargetFaces
-        $rs = safe_r_sql("SELECT T.TarId, T.TarDescr,E.EvTargetSize
-                          FROM Events E
-                          LEFT JOIN Targets T ON E.EvFinalTargetType = T.TarId 
-                          WHERE E.EvTournament=" . intval($tourId)."
-                          ORDER BY T.TarId");
-        $faces = [];
-        while ($r = safe_fetch($rs)) {
-            $key  = $r->TarDescr . '-' . intval($r->EvTargetSize);
-            $svgMap = [
-			'TrgIndComplete-40'  => '1.svg', //'D40.svg',
+        // "type" (TarDescr) -> SVG file
+        $svgMap = [
+            'TrgIndComplete-40'  => '1.svg', //'D40.svg',
             'TrgIndSmall-40'     => '2.svg', //'D40TCL.svg',
             'TrgCOIndSmall-40'   =>  '4.svg', //'D40TCO.svg',
             'TrgProAMIndVegasSmall-40'  => '16.svg', //'D40V.svg',
@@ -98,23 +90,57 @@ switch ($action) {
             'TrgOutdoor-80'      => '1.svg', //'D80.svg',
             'TrgOutdoor-122'     => '5.svg', //'D122.svg',
             'TrgFrBeursault-45'  => '27.svg',//'Beursault.svg',
-            ];
+        ];
+        // Same compact "type + diameter" label as the Qualification module's
+        // target face tiles (QP_Blason::loadBlasons $imgMap), e.g. "CL ⌀40", "⌀80".
+        $labelMap = [
+            'TrgIndComplete-40'        => '⌀40',
+            'TrgIndSmall-40'           => 'CL ⌀40',
+            'TrgCOIndSmall-40'         => 'CO ⌀40',
+            'TrgProAMIndVegasSmall-40' => 'Vegas ⌀40',
+            'TrgIndComplete-60'        => '⌀60',
+            'TrgIndSmall-60'           => '⌀60T',
+            'TrgIndComplete-80'        => '⌀80',
+            'TrgCOOutdoor-80'          => 'CO ⌀80',
+            'TrgOutdoor-80'            => '⌀80',
+            'TrgOutdoor-122'           => '⌀122',
+            'TrgFrBeursault-45'        => 'Beursault ⌀45',
+        ];
+
+        // One row per TarId (type), only to list the distinct face types (used by
+        // 'faces' below). The diameter is NOT taken from here: EvTargetSize is set
+        // per event (e.g. U15 can shoot the same "TrgIndSmall" type at 60cm while
+        // others shoot it at 40cm), so it must be read per event, not per type.
+        $rs = safe_r_sql("SELECT DISTINCT T.TarId, T.TarDescr
+                          FROM Events E
+                          LEFT JOIN Targets T ON E.EvFinalTargetType = T.TarId
+                          WHERE E.EvTournament=" . intval($tourId));
+        $faces = [];
+        while ($r = safe_fetch($rs)) {
             $faces[$r->TarId] = [
                 'id'      => $r->TarId,
                 'name'    => $r->TarDescr,
-                'svg'     => $svgMap[$key] ?? '0.svg',
                 'classes' => 'None',
             ];
         }
-        // Associate each event with its TargetFace
+
+        // Associate each event with its TargetFace (svg + human label), keyed on
+        // that event's own TarDescr + EvTargetSize.
         $evFaces = [];
-        $rs2 = safe_r_sql("SELECT EvCode, EvTeamEvent,EvFinalTargetType
-                           FROM Events 
-                           WHERE EvTournament = " . intval($tourId) . "
-                           AND EvFinalFirstPhase != 0");
+        $rs2 = safe_r_sql("SELECT E.EvCode, E.EvTeamEvent, E.EvTargetSize, T.TarDescr
+                           FROM Events E
+                           LEFT JOIN Targets T ON E.EvFinalTargetType = T.TarId
+                           WHERE E.EvTournament = " . intval($tourId) . "
+                           AND E.EvFinalFirstPhase != 0");
         while ($r = safe_fetch($rs2)) {
-            $tfId = intval($r->EvFinalTargetType);
-            $evFaces[$r->EvCode] = isset($faces[$tfId]) ? $faces[$tfId]['svg'] : '0.svg';
+            $key = $r->TarDescr . '-' . intval($r->EvTargetSize);
+            $evFaces[$r->EvCode] = [
+                'svg'   => $svgMap[$key] ?? '0.svg',
+                'label' => $labelMap[$key] ?? ($r->TarDescr ? '⌀' . intval($r->EvTargetSize) : ''),
+                // Compound ("CO") target face: flagged so the UI can highlight it,
+                // since it's easy to mix up with the look-alike CL face.
+                'isCO'  => (strpos($r->TarDescr ?? '', 'CO') !== false),
+            ];
         }
         $JSON['error'] = 0;
         JsonOut(array_merge($JSON, ['faces' => $faces, 'eventFaces' => $evFaces]));
