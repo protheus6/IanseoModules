@@ -475,6 +475,11 @@ col.pf-col-add    { width: var(--pf-col-add);     }
 }
 .pf-slot-header.editing .pf-slot-inputs  { display: flex; }
 .pf-slot-header.editing .pf-slot-display { display: none; }
+/* Hide the add/remove/clear row buttons while editing: they are absolutely
+   positioned over the cell and would otherwise overlap the edit form / Ok button. */
+.pf-slot-header.editing .pf-slot-rm-btn,
+.pf-slot-header.editing .pf-slot-clear-btn,
+.pf-slot-header.editing .pf-slot-insert-btn { display: none; }
 .pf-slot-display {
     padding: 15px;
     margin-right: 15px;
