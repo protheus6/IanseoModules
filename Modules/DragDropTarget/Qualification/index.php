@@ -34,14 +34,12 @@ foreach ($session->participants as $p) {
         $colorIdx++;
     }
 }
-// Archers without a session (absent from the current session)
-$rsAllStruct = safe_r_sql(
-    "SELECT DISTINCT E.EnCountry
-     FROM Entries E
-     LEFT JOIN Qualifications Q ON E.EnId = Q.QuId
-     WHERE E.EnAthlete = 1 AND E.EnTournament = " . intval($_SESSION['TourId']) . "
-       AND (Q.QuId IS NULL OR Q.QuSession = 0 OR Q.QuSession IS NULL)"
-);
+// Archers sans départ (absents de la session courante)
+$rsAllStruct = safe_r_sql("SELECT EnCountry
+    FROM Entries
+    INNER JOIN Qualifications ON EnId = QuId and QuSession = 0
+    WHERE EnAthlete = 1 AND EnTournament = {$_SESSION['TourId']}
+    group by EnCountry");
 while ($rAllStruct = safe_fetch($rsAllStruct)) {
     $sid = intval($rAllStruct->EnCountry);
     if (!isset($structColors[$sid])) {
@@ -50,7 +48,7 @@ while ($rAllStruct = safe_fetch($rsAllStruct)) {
     }
 }
 
-$PAGE_TITLE = 'Plan de cible';
+$PAGE_TITLE = get_text('MenuLM_DragDropTarget');
 $IncludeJquery = true;
 //$svgBase = $CFG->ROOT_DIR . 'Modules/Custom/PlanQualifs/svg/';
 $svgBase = $CFG->ROOT_DIR . 'Common/Images/Targets/';
@@ -104,7 +102,7 @@ include('Common/Templates/head.php');
 <table class="Tabella">
   <tr>
     <th class="Title" colspan="3">
-      Plan de cible — <?= htmlspecialchars($session->tour->name) ?>
+      <?= $PAGE_TITLE ?>
     </th>
   </tr>
   <tr>
@@ -145,10 +143,6 @@ include('Common/Templates/head.php');
         <input type="checkbox" id="toggleArcher" checked onchange="hideSwitch()">
         <?= get_text('ShowParticipants', 'Tournament') ?>
       </label>
-      <label style="font-size:.85em; display:block;">
-        <input type="checkbox" id="toggleAffected" checked onchange="hideAffectedSwitch()">
-        <?= get_text('ShowAssignedParticipants', 'Tournament') ?>
-      </label>
     </td>
   </tr>
 </table>
@@ -186,6 +180,10 @@ include('Common/Templates/head.php');
 
   <!-- Left column: picking list -->
   <div class="qp-picking-col">
+      <label style="font-size:.85em; display:block; margin-bottom: 4px;">
+        <input type="checkbox" id="toggleAffected" checked onchange="hideAffectedSwitch()">
+        <?= get_text('ShowAssignedParticipants', 'Tournament') ?>
+      </label>
     <div class="qp-search-wrap">
       <input type="text" id="qpSearch" placeholder="<?= htmlspecialchars(get_text('DragDropSearchPlaceholder', 'Tournament')) ?>…" autocomplete="off">
       <span id="qpSearchClear" title="<?= htmlspecialchars(get_text('CmdClear')) ?>" onclick="clearSearch()">✕</span>
@@ -195,7 +193,7 @@ include('Common/Templates/head.php');
         <!-- Grouped by category -->
         <?php foreach ($session->listByCategory() as $cat):
           $catDists = $cat->distances; ksort($catDists);
-          $catDistStr = !empty($catDists) ? ' - ' . implode('/', $catDists) . 'm' : '';
+          $catDistStr = !empty($catDists) ? ' - ' . implode('/', $catDists) : '';
         ?>
           <div class="pq-halo-category qp-accordion-item" id="tcat-<?= htmlspecialchars($cat->name) ?>"
 		  data-pq-category="<?= $cat->name ?>"
@@ -223,7 +221,7 @@ include('Common/Templates/head.php');
         <?php $blasonIdx = 0; foreach ($session->blasonDistanceGroups() as $group): $blasonIdx++;
           $alias    = $group['alias'];
           $distance = $group['distance'];
-          $label    = $alias . ($distance > 0 ? ' - ' . $distance . 'm' : '');
+          $label    = $alias . ($distance > 0 ? ' - ' . $group['distanceName'] : '');
         ?>
           <div class="pq-halo-blason qp-accordion-item" id="tgl-<?= $blasonIdx ?>"
 		  data-pq-blason="<?= htmlspecialchars($alias, ENT_QUOTES) ?>"
@@ -280,7 +278,7 @@ include('Common/Templates/head.php');
           <div class="qp-cible-card qp-border-primary">
             <div class="qp-cible-header">
               <span><?= get_text('Target') ?> <?= $c ?></span>
-              <span class="btRm" onclick="removeCibleConfirm(this)" title="Désaffecter tout">✕</span>
+              <span class="btRm" onclick="removeCibleConfirm(this)" title="<?= get_text('UnassignTarget', 'DragDropTarget') ?>">✕</span>
             </div>
             <div class="qp-blasons-row" style="background:cornsilk; min-height:40px; display:flex; align-items:center; justify-content:center;">
               <img src="<?= htmlspecialchars($svgBase . '0.svg') ?>"
@@ -305,22 +303,24 @@ include('Common/Templates/head.php');
      ============================================================ -->
 <div id="orderModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.4);
      align-items:center; justify-content:center; padding:1rem; z-index:2000;">
-  <div id="orderCard" style="background:#fff; width:min(800px,95vw); max-height:90vh;
+  <div id="orderCard" style="position:relative; background:#fff; width:min(800px,95vw); max-height:90vh;
        overflow:auto; border-radius:4px; box-shadow:0 6px 24px rgba(0,0,0,.3); padding:1rem;">
+    <!-- Coefficients info (tooltip) -->
+    <span title="<?= htmlspecialchars(QP_Blason::aliasForKey('TrgCOIndSmall-40')) ?> → ×5&#10;40cm → ×2"
+          style="position:absolute;top:.65rem;right:2.4rem;width:1.1rem;height:1.1rem;line-height:1.1rem;
+                 border:1px solid #888;border-radius:50%;color:#666;text-align:center;
+                 font:italic bold .8rem Georgia,serif;cursor:help;">i</span>
     <button type="button"
             style="position:absolute;top:.5rem;right:.5rem;border:none;background:transparent;font-size:1.2rem;cursor:pointer;"
             onclick="closeOrder()">✕</button>
     <h3 style="text-align:center; margin:0 0 .5rem 0; font-size:1.1em;"><?= get_text('OrderFaces', 'DragDropTarget') ?></h3>
 
     <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; margin-bottom:.5rem;">
-      <label style="font-size:.85em;">Coeff global</label>
+      <label style="font-size:.85em;"><?= get_text('GlobalCoeff', 'DragDropTarget') ?></label>
       <input id="globalCoeff" type="number" step="1" min="0" value="1" style="width:5em;"
              oninput="applyGlobalCoeff(this.value)">
-      <input type="button" class="Button" value="<?= htmlspecialchars(get_text('CmdRefresh')) ?>" onclick="refreshFromRecap()">
-      <input type="button" class="Button" value="+ <?= htmlspecialchars(get_text('CmdAdd', 'Tournament')) ?>"    onclick="addOrderRow()">
-      <span style="font-size:.75em; color:#666; margin-left:auto;">
-        40cm Trispot CO → ×5 &nbsp;|&nbsp; 40cm → ×2 &nbsp;|&nbsp; 60/80cm Unique → ÷4
-      </span>
+      <input type="button" class="Button" value="<?= get_text('CmdRefresh') ?>" onclick="refreshFromRecap()">
+      <input type="button" class="Button" value="<?= get_text('AddRow', 'DragDropTarget') ?>"    onclick="addOrderRow()">
     </div>
 
     <table class="Tabella" id="orderTable">

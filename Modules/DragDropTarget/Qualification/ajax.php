@@ -26,31 +26,10 @@ switch ($action) {
     //  global summarize : Array with all Session and all Faces
     // ---------------------------------------------------------------
     case 'blasonRecapGlobal':
-        $tour     = new QP_TourInfo($tourId);
-        $sessions = $tour->sessions; // [ sessOrder => stdClass(id, name) ]
-
-        // Load each session grouped by Alias
-        // Structure : $matrix[alias] = ['blason'=>QP_Blason, 'sessions'=>[sessOrder=>physicalCount]]
-        $matrix   = [];
-        $sessLabels = [];
-        foreach ($sessions as $sOrder => $sInfo) {
-            $sess  = new QP_Session($tourId, $sOrder);
-            $label = !empty($sInfo->name) ? $sInfo->name : 'Départ ' . $sOrder;
-            $sessLabels[$sOrder] = $label;
-            foreach ($sess->blasonCountGrouped() as $alias => $blason) {
-                if (!isset($matrix[$alias])) {
-                    $matrix[$alias] = ['blason' => $blason, 'sessions' => []];
-                }
-                $matrix[$alias]['sessions'][$sOrder] = $blason->physicalCount;
-                // Keep the face with the largest imgTaille for the picture
-                if ($blason->imgTaille > $matrix[$alias]['blason']->imgTaille) {
-                    $matrix[$alias]['blason'] = $blason;
-                }
-            }
-        }
+        list($matrix, $sessLabels) = qp_blason_matrix($tourId);
 
         if (empty($matrix)) {
-            echo '<em style="color:#999;">'.get_text('NoFaceInvolved').'</em>';
+            echo '<em style="color:#999;">'.get_text('NoFaceInvolved', 'DragDropTarget').'</em>';
             break;
         }
 
@@ -105,6 +84,41 @@ switch ($action) {
 
         $html .= '</tbody></table>';
         echo $html;
+        break;
+
+    // ---------------------------------------------------------------
+    // Faces order : all faces of the tournament (all sessions)
+    // ---------------------------------------------------------------
+    case 'blasonOrder':
+        list($matrix) = qp_blason_matrix($tourId);
+        $items = [];
+        foreach ($matrix as $alias => $row) {
+            $key = $row['blason']->targetName . '-' . $row['blason']->diameter;
+            $items[$alias] = ['face'  => $alias,
+                              'count' => array_sum($row['sessions']),
+                              'coeff' => QP_Blason::orderCoeffForKey($key)];
+        }
+        // Faces defined in the tournament but used by no archer → quantity 0
+        $rsB = safe_r_sql("SELECT TF.TfName, TF.TfW1, T.TarDescr
+                           FROM TargetFaces TF
+                           INNER JOIN Targets T ON T.TarId = TF.TfT1
+                           WHERE TF.TfTournament = " . intval($tourId) . "
+                           ORDER BY TF.TfId");
+        while ($rB = safe_fetch($rsB)) {
+            $key      = $rB->TarDescr . '-' . intval($rB->TfW1);
+            $b        = new QP_Blason();
+            $b->name  = $rB->TfName;
+            $b->alias = QP_Blason::aliasForKey($key);
+            $alias    = $b->displayName();
+            if (!isset($items[$alias])) {
+                $items[$alias] = ['face'  => $alias,
+                                  'count' => 0,
+                                  'coeff' => QP_Blason::orderCoeffForKey($key)];
+            }
+        }
+        $JSON['error'] = 0;
+        $JSON['items'] = array_values($items);
+        JsonOut($JSON);
         break;
 
     // ---------------------------------------------------------------
@@ -297,7 +311,7 @@ switch ($action) {
               </div>
               <!-- Row for picking list (dispsrc) -->
               <div class="dispsrc bgstru<?= $structId ?> qp-src-card" data-struct="<?= $structId ?>">
-                <span class="qp-del-archer" title="<?= htmlspecialchars(get_text('CmdDelete')) ?>">✕</span>
+                <span class="qp-del-archer" title="<?= htmlspecialchars(get_text('CmdDelete', 'Tournament')) ?>">✕</span>
                 <span class="archers"><?= htmlspecialchars($cat . ' — ' . $nomCourt) ?></span><br>
                 <span class="archers" style="color:#555;"><?= htmlspecialchars($r->CoName) ?></span>
               </div>
@@ -340,25 +354,25 @@ switch ($action) {
         if ($src <= 0 || $dst <= 0 || $src === $dst) { http_response_code(400); break; }
         $tmp = 99999;
         // Park archers to Temporary target
-        safe_w_sql("UPDATE Qualifications Q INNER JOIN Entries E ON E.EnId = Q.QuId SET Q.QuTarget = $tmp WHERE E.EnTournament = $tourId AND Q.QuSession = $sess AND Q.QuTarget = $src");
+        safe_w_sql("UPDATE Qualifications SET QuTarget = $tmp WHERE QuSession = $sess AND QuTarget = $src");
         if ($src < $dst) {
             // move to right : shift src+1..dst to left
             for ($i = $src; $i < $dst; $i++) {
-                safe_w_sql("UPDATE Qualifications Q INNER JOIN Entries E ON E.EnId = Q.QuId SET Q.QuTarget = $i WHERE E.EnTournament = $tourId AND Q.QuSession = $sess AND Q.QuTarget = " . ($i + 1));
+                safe_w_sql("UPDATE Qualifications SET QuTarget = $i WHERE QuSession = $sess AND QuTarget = " . ($i + 1));
             }
         } else {
             // move to left : shift dst..src-1 to right (reverse ordrer)
             for ($i = $src; $i > $dst; $i--) {
-                safe_w_sql("UPDATE Qualifications Q INNER JOIN Entries E ON E.EnId = Q.QuId SET Q.QuTarget = $i WHERE E.EnTournament = $tourId AND Q.QuSession = $sess AND Q.QuTarget = " . ($i - 1));
+                safe_w_sql("UPDATE Qualifications SET QuTarget = $i WHERE QuSession = $sess AND QuTarget = " . ($i - 1));
             }
         }
         // set the target source to destination
-        safe_w_sql("UPDATE Qualifications Q INNER JOIN Entries E ON E.EnId = Q.QuId SET Q.QuTarget = $dst WHERE E.EnTournament = $tourId AND Q.QuSession = $sess AND Q.QuTarget = $tmp");
+        safe_w_sql("UPDATE Qualifications SET QuTarget = $dst WHERE QuSession = $sess AND QuTarget = $tmp");
         // Recalculate QuTargetNo for the complet range
         $minC = min($src, $dst);
         $maxC = max($src, $dst);
-        safe_w_sql("UPDATE Qualifications Q INNER JOIN Entries E ON E.EnId = Q.QuId SET Q.QuTargetNo = CONCAT($sess, LPAD(Q.QuTarget, 3, '0'), Q.QuLetter)
-                    WHERE E.EnTournament = $tourId AND Q.QuSession = $sess AND Q.QuTarget BETWEEN $minC AND $maxC");
+        safe_w_sql("UPDATE Qualifications SET QuTargetNo = CONCAT($sess, LPAD(QuTarget, 3, '0'), QuLetter)
+                    WHERE QuSession = $sess AND QuTarget BETWEEN $minC AND $maxC");
         http_response_code(200);
         break;
 
@@ -420,6 +434,33 @@ switch ($action) {
 }
 
 // ---------------------------------------------------------------
+// Faces of all sessions grouped by Alias
+// Structure : $matrix[alias] = ['blason'=>QP_Blason, 'sessions'=>[sessOrder=>physicalCount]]
+// ---------------------------------------------------------------
+function qp_blason_matrix(int $tourId): array
+{
+    $tour       = new QP_TourInfo($tourId);
+    $matrix     = [];
+    $sessLabels = [];
+    foreach ($tour->sessions as $sOrder => $sInfo) {
+        $sess  = new QP_Session($tourId, $sOrder);
+        $label = !empty($sInfo->name) ? $sInfo->name : 'Départ ' . $sOrder;
+        $sessLabels[$sOrder] = $label;
+        foreach ($sess->blasonCountGrouped() as $alias => $blason) {
+            if (!isset($matrix[$alias])) {
+                $matrix[$alias] = ['blason' => $blason, 'sessions' => []];
+            }
+            $matrix[$alias]['sessions'][$sOrder] = $blason->physicalCount;
+            // Keep the face with the largest imgTaille for the picture
+            if ($blason->imgTaille > $matrix[$alias]['blason']->imgTaille) {
+                $matrix[$alias]['blason'] = $blason;
+            }
+        }
+    }
+    return [$matrix, $sessLabels];
+}
+
+// ---------------------------------------------------------------
 // Parse HTML for Target
 // ---------------------------------------------------------------
 function qp_render_cible(QP_Cible $cible, string $svgBase = '')
@@ -437,7 +478,7 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
 
       <div class="qp-cible-header">
         <span class="qp-cible-move-handle" draggable="true" title="<?= htmlspecialchars(get_text('MoveTarget', 'DragDropTarget')) ?>">⠿</span>
-        <span><?= get_text('Target') ?> <?= $cible->num ?> (<?= $cible->distance->distance ?>m)</span>
+        <span><?= get_text('IskTargetTitle','Api', $cible->num) ?><?= $cible->distance->name !== '' ? ' (' . htmlspecialchars($cible->distance->name) . ')' : '' ?></span>
         <span class="btRm" onclick="removeCibleConfirm(this)" title="<?= htmlspecialchars(get_text('UnassignTarget', 'DragDropTarget')) ?>">✕</span>
       </div>
 
