@@ -291,7 +291,7 @@ switch ($action) {
             $blasonType = $blason ? 'acc-' . $blason->imgH . '-' . $blason->imgV : '';
             $structId   = intval($r->EnCountry);
             $cat        = $r->EnClass . $r->EnDivision;
-            $nomCourt   = substr($r->EnFirstName, 0, 1) . '.' . $r->EnName;
+            $nomCourt   = mb_substr($r->EnFirstName, 0, 1) . '.' . $r->EnName;
             ?>
             <div class="pq-halo-archer qp-picker-item bgstru<?= $structId ?>"
                 data-pq-struct="<?= $structId ?>"

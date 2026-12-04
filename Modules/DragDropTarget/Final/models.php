@@ -146,9 +146,9 @@ class PF_Plan
     private function getTrainColor(string $evCode, bool $isTeam): string
     {
         $base = $this->getEventColor($evCode, $isTeam);
-        $r = hexdec(substr($base, 1, 2));
-        $g = hexdec(substr($base, 3, 2));
-        $b = hexdec(substr($base, 5, 2));
+        $r = hexdec(mb_substr($base, 1, 2));
+        $g = hexdec(mb_substr($base, 3, 2));
+        $b = hexdec(mb_substr($base, 5, 2));
         return sprintf('rgba(%d,%d,%d,0.45)', $r, $g, $b);
     }
 
@@ -209,7 +209,7 @@ class PF_Plan
         $rs = safe_r_sql($sqlWarm);
         while ($r = safe_fetch($rs)) {
             $date = $r->FwDay;
-            $time = substr($r->FwTime, 0, 5);
+            $time = mb_substr($r->FwTime, 0, 5);
             $dur  = intval($r->FwDuration);
             $key  = $date . '|' . $time . '|' . $dur;
 
@@ -321,13 +321,13 @@ class PF_Plan
                 // SetTargetDbAssign(), Final/LibFinals.php. We only extract the
                 // letter suffix from it, the same way the ISK-NG API does (substr(FsLetter, length(FsTarget)+1, 1)).
                 $rawTarget  = (string)($r->FSTarget ?? '');
-                $m->letter  = $rawTarget !== '' ? substr((string)($r->FsLetter ?? ''), strlen($rawTarget)) : '';
+                $m->letter  = $rawTarget !== '' ? mb_substr((string)($r->FsLetter ?? ''), mb_strlen($rawTarget)) : '';
                 $evPhases[$evCode][$phase]['matchMap'][$matchNo] = $m;
                 // Store the FinSchedule schedule by matchNo (1st occurrence only)
                 if (!empty($r->FSScheduledDate)) {
                     $evPhases[$evCode][$phase]['schedByMatch'][$matchNo] = [
                         'date' => $r->FSScheduledDate,
-                        'time' => substr($r->FSScheduledTime ?? '00:00:00', 0, 5),
+                        'time' => mb_substr($r->FSScheduledTime ?? '00:00:00', 0, 5),
                         'dur'  => intval($r->FSScheduledLen) ?: 30,
                     ];
                 }
@@ -394,7 +394,7 @@ class PF_Plan
                 $mirrorSchedule[$evCode][intval($rm->FSMatchNo)] = [
                     'target' => intval($rm->FSTarget),
                     'date'   => $rm->FSScheduledDate ?? null,
-                    'time'   => substr($rm->FSScheduledTime ?? '00:00:00', 0, 5),
+                    'time'   => mb_substr($rm->FSScheduledTime ?? '00:00:00', 0, 5),
                     'dur'    => intval($rm->FSScheduledLen) ?: 30,
                 ];
             }
