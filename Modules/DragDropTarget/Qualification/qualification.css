@@ -385,9 +385,44 @@
     font-size: .7em;
     writing-mode: vertical-lr;
 }
+/* Wheelchair icon, inline before the category/name text: .archers is
+   vertical-lr, so without this the icon glyph would rotate sideways with the
+   text and become unreadable. inline-block + its own writing-mode keeps it
+   upright and clearly visible, stacked right before the text it precedes. */
+.ddtrg .archers .fa-wheelchair {
+    display: inline-block;
+    writing-mode: horizontal-tb;
+    font-size: 1.6em;
+    color: var(--header-dark);
+    margin-bottom: 2px;
+}
 .ddsrc .archers {
     font-size: .78em;
     font-weight: bold;
+}
+/* Placeholder shown on an empty back-row slot (C/D) whose paired front-row
+   slot (A/B) holds a wheelchair archer: that archer occupies both lines, so
+   the back row is reserved/unusable even though no one is assigned there. */
+.disptrg.wchair-reserved {
+    border-style: dashed !important;
+    background: repeating-linear-gradient(135deg, var(--input-border) 0 6px, transparent 6px 12px);
+    opacity: .75;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex: 1;
+    width: 100%;
+}
+.disptrg.wchair-reserved .archers {
+    writing-mode: horizontal-tb;
+}
+/* Its container normally only grows to fit the icon; make it (and so the
+   placeholder) stretch down the whole column, like an occupied slot does. */
+.dragula-container:has(> .disptrg.wchair-reserved) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
 }
 
 /* ----------------------------------------------------------

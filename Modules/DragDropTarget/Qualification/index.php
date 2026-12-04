@@ -50,6 +50,7 @@ while ($rAllStruct = safe_fetch($rsAllStruct)) {
 
 $PAGE_TITLE = get_text('MenuLM_DragDropTarget');
 $IncludeJquery = true;
+$IncludeFA = true; // needed for the wheelchair icon (fa-wheelchair) on archer cards
 //$svgBase = $CFG->ROOT_DIR . 'Modules/Custom/PlanQualifs/svg/';
 $svgBase = $CFG->ROOT_DIR . 'Common/Images/Targets/';
 

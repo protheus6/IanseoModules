@@ -4,6 +4,8 @@
  *
  */
 
+require_once('Common/Fun_Sessions.inc.php'); // GetSessions(), used by QP_TourInfo
+
 // ---------------------------------------------------------------
 // QP_TourInfo : tournament info + session list
 // ---------------------------------------------------------------
@@ -33,13 +35,9 @@ class QP_TourInfo
             $this->code      = $r->ToCode;
         }
 
-        $sql = "SELECT SesOrder, SesName
-                FROM Session
-                WHERE SesTournament = " . intval($this->id) . "
-                AND SesType = 'Q'
-                ORDER BY SesOrder";
-        $rs = safe_r_sql($sql);
-        while ($r = safe_fetch($rs)) {
+        // Reuses the shared Session helper (Common/Fun_Sessions.inc.php) instead of
+        // a hand-rolled query: it already selects/filters/orders qualification sessions.
+        foreach (GetSessions('Q', false, null, $this->id) as $r) {
             $s       = new stdClass();
             $s->id   = intval($r->SesOrder);
             $s->name = $r->SesName;
@@ -201,6 +199,7 @@ class QP_Participant
     public $targetId     = 0;
     public $blason       = null;  // QP_Blason
     public $isUnassigned = false; // true if QuSession = 0 (no session assigned)
+    public $wheelchair   = false; // true if Entries.EnWChair = 1
 
     public function getCible(): string
     {
@@ -393,7 +392,7 @@ class QP_Session
     {
         $sql = "SELECT E.EnId, E.EnCode, E.EnDivision, E.EnClass,
                        E.EnCountry, E.EnName, E.EnFirstName,
-                       E.EnTargetFace,
+                       E.EnTargetFace, E.EnWChair,
                        C.CoName,
                        Q.QuSession, Q.QuTarget, Q.QuLetter,
                        TF.TfId, TF.TfName,
@@ -442,6 +441,7 @@ class QP_Session
             $p->distance    = $rDistance;
             $p->distanceName = (string)$r->Td1;
             $p->blason      = $this->blasons[$p->targetId] ?? null;
+            $p->wheelchair  = !empty($r->EnWChair);
 
             // Filter by category if requested
             if ($cat !== '' && $p->getCategory() !== $cat) {
@@ -595,14 +595,10 @@ class QP_Cible
         $this->order    = $sessOrder;
         $this->num      = $cibleNum;
         $this->distance = new QP_Distance();
-        if ($shared !== null) {
-            $this->loadFromSession($shared);
-        } else {
-            $this->tour = new QP_TourInfo($tId);
-            $this->loadSession();
-            $this->loadBlasons();
-            $this->loadParticipants($cibleNum);
-        }
+        // Always goes through QP_Session, scoped to this one target when no shared
+        // session is given: it already has the loadSession()/loadBlasons()/
+        // loadParticipants() logic, so QP_Cible doesn't need its own copy of it.
+        $this->loadFromSession($shared ?? new QP_Session($tId, $sessOrder, 0, $cibleNum));
         $this->makeVagues();
         $this->setDistance();
         $this->setWarnLevel();
@@ -634,132 +630,6 @@ class QP_Cible
         foreach ($session->participants as $p) {
             if ($p->target === $this->num) {
                 $this->participants[$p->id] = $p;
-            }
-        }
-    }
-
-    private function loadSession()
-    {
-        $sql = "SELECT D.DiDistance, D.DiDay, D.DiWarmStart, D.DiStart,
-                       S.SesOrder, S.SesTar4Session, S.SesAth4Target
-                FROM DistanceInformation D
-                INNER JOIN Session S
-                    ON S.SesType = 'Q'
-                    AND S.SesOrder = D.DiSession
-                    AND S.SesTournament = D.DiTournament
-                WHERE D.DiTournament = " . intval($this->tour->id) . "
-                  AND S.SesOrder = " . intval($this->order) . "
-                ORDER BY D.DiSession, D.DiDistance";
-        $rs = safe_r_sql($sql);
-        if ($r = safe_fetch($rs)) {
-            $this->ath                   = intval($r->SesAth4Target);
-            $this->distance->id          = $r->DiDistance;
-            $this->distance->day         = $r->DiDay;
-            $this->distance->warmStart   = $r->DiWarmStart;
-            $this->distance->start       = $r->DiStart;
-            $this->distance->targets     = intval($r->SesTar4Session);
-            $this->distance->ath         = intval($r->SesAth4Target);
-        }
-    }
-
-    private function loadBlasons()
-    {
-        static $imgMap = [
-            'TrgIndComplete-40'  => [1, 2, '⌀40'],
-            'TrgIndSmall-40'     => [2, 1, 'CL'],
-            'TrgCOIndSmall-40'   => [2, 1, 'CO'],
-            'TrgProAMIndVegasSmall-40'  => [1, 2, 'Vegas'],
-            'TrgIndComplete-60'  => [2, 2, '⌀60'],
-            'TrgIndSmall-60'     => [2, 2, '⌀60T'],
-            'TrgIndComplete-80'  => [2, 4, '⌀80'],
-            'TrgCOOutdoor-80'    => [1, 2, '⌀80CO'],
-            'TrgOutdoor-80'      => [2, 4, '⌀80'],
-            'TrgOutdoor-122'     => [2, 4, '⌀122'],
-            'TrgFrBeursault-45'  => [2, 4, 'Beursault'],
-        ];
-        $sql = "SELECT TF.TfId, TF.TfName, TF.TfClasses,
-                       TF.TfT1, TF.TfW1, T.TarId, T.TarDescr
-                FROM TargetFaces TF
-                INNER JOIN Targets T ON T.TarId = TF.TfT1
-                WHERE TF.TfTournament = " . intval($this->tour->id) . "
-                ORDER BY TF.TfId";
-        $rs = safe_r_sql($sql);
-        while ($r = safe_fetch($rs)) {
-            $b             = new QP_Blason();
-            $b->id         = intval($r->TfId);
-            $b->name       = $r->TfName;
-            $b->classes    = $r->TfClasses;
-            $b->targetName = $r->TarDescr;
-            $b->targetId   = intval($r->TarId);
-            $b->diameter   = intval($r->TfW1);
-            $key           = $r->TarDescr . '-' . intval($r->TfW1);
-            if (isset($imgMap[$key])) {
-                $b->imgH  = $imgMap[$key][0];
-                $b->imgV  = $imgMap[$key][1];
-                $b->label = $imgMap[$key][2];
-            } else {
-                $b->imgH  = 1;
-                $b->imgV  = 2;
-                $b->label = '⌀' . $b->diameter;
-            }
-            $b->svgFile   = QP_Blason::svgForKey($key);
-            $b->imgTaille = QP_Blason::tailleForKey($key);
-            $b->alias     = QP_Blason::aliasForKey($key);
-            $b->calcNbArcher();
-            $this->blasons[$b->id] = $b;
-        }
-    }
-
-    private function loadParticipants(int $cibleNum)
-    {
-        $sql = "SELECT E.EnId, E.EnCode, E.EnDivision, E.EnClass,
-                       E.EnCountry, E.EnName, E.EnFirstName, E.EnTargetFace,
-                       C.CoName,
-                       Q.QuSession, Q.QuTarget, Q.QuLetter,
-                       TF.TfId,
-                       TD.TdDist1,
-                       TD.Td1
-                FROM Entries E
-                INNER JOIN Countries C
-                    ON E.EnCountry = C.CoId AND E.EnTournament = C.CoTournament
-                INNER JOIN TargetFaces TF
-                    ON E.EnTargetFace = TF.TfId AND E.EnTournament = TF.TfTournament
-                INNER JOIN Qualifications Q
-                    ON E.EnId = Q.QuId
-                INNER JOIN TournamentDistances TD
-                    ON E.EnTournament = TD.TdTournament
-                    AND CONCAT(TRIM(E.EnDivision), TRIM(E.EnClass)) LIKE TD.TdClasses
-                WHERE E.EnAthlete = 1 AND E.EnTournament = " . intval($this->tour->id) . "
-                  AND Q.QuSession = " . intval($this->order);
-        if ($cibleNum > 0) {
-            $sql .= " AND Q.QuTarget = " . intval($cibleNum);
-        }
-        $sql .= " ORDER BY Q.QuTarget, Q.QuLetter";
-
-        $rs = safe_r_sql($sql);
-        while ($r = safe_fetch($rs)) {
-			$rDistance = intval($r->TdDist1);
-			if($rDistance === 0) {
-				$rDistance = intval($r->Td1);
-			}
-            $p             = new QP_Participant();
-            $p->id         = intval($r->EnId);
-            $p->structId   = intval($r->EnCountry);
-            $p->targetId   = intval($r->TfId);
-            $p->nom        = $r->EnFirstName;
-            $p->prenom     = $r->EnName;
-            $p->license    = $r->EnCode;
-            $p->structName = $r->CoName;
-            $p->arme       = $r->EnDivision;
-            $p->classe     = $r->EnClass;
-            $p->target     = intval($r->QuTarget);
-            $p->distance   =  $rDistance;
-            $p->distanceName = (string)$r->Td1;
-            $p->letter     = $r->QuLetter;
-            $p->blason     = $this->blasons[$p->targetId] ?? null;
-            $this->participants[$p->id] = $p;
-            if (isset($this->blasons[$p->targetId])) {
-                $this->blasons[$p->targetId]->count++;
             }
         }
     }
@@ -822,6 +692,75 @@ class QP_Cible
         if (count($letters) !== count(array_unique($letters))) {
             $this->warnLevel = 6;
         }
+
+        // Wheelchair conflict on a column (A/C or B/D): either the wheelchair
+        // archer himself is on the back row, or he is on the front row and
+        // someone else is right behind him on the back row — he cannot vacate
+        // the lane between the two waves, so that back spot must stay empty
+        // either way. Highest priority: overrides every other level.
+        foreach ($this->vagues as $v) {
+            if (!$this->isBackRowOrder($v->order)) continue;
+            $backIsWheelchair = isset($v->participant) && $v->participant->wheelchair;
+            if ($backIsWheelchair || (isset($v->participant) && $this->isPairedWheelchairBlock($v->order))) {
+                $this->warnLevel = 7;
+                break;
+            }
+        }
+    }
+
+    private static $columnPair = [1 => 3, 2 => 4, 3 => 1, 4 => 2]; // A<->C, B<->D
+
+    /**
+     * True if $order is a "back row" position (C/D) on a standard 4-position
+     * target (A/B shoot first, C/D shoot behind them in a second wave).
+     */
+    public function isBackRowOrder(int $order): bool
+    {
+        return count($this->vagues) === 4 && in_array($order, [3, 4], true);
+    }
+
+    /** True if $order is a "front row" position (A/B) on a 4-position target. */
+    public function isFrontRowOrder(int $order): bool
+    {
+        return count($this->vagues) === 4 && in_array($order, [1, 2], true);
+    }
+
+    /** The vague on the other row of the same column (A<->C, B<->D), or null. */
+    private function pairedVague(int $order): ?QP_Vague
+    {
+        $paired = self::$columnPair[$order] ?? null;
+        return $paired !== null ? ($this->vagues[$paired] ?? null) : null;
+    }
+
+    /** The front-row vague (A or B) of the column $order (a back-row order) belongs to. */
+    private function frontOfColumn(int $order): ?QP_Vague
+    {
+        return $this->isBackRowOrder($order) ? $this->pairedVague($order) : null;
+    }
+
+    /**
+     * True if $order is a back-row slot (C/D) whose paired front-row slot
+     * (A/B) already holds a wheelchair archer: no one — wheelchair or not —
+     * can be dropped there, since the front archer cannot step aside for the
+     * second wave.
+     */
+    public function isPairedWheelchairBlock(int $order): bool
+    {
+        $front = $this->frontOfColumn($order);
+        return $front !== null && isset($front->participant) && $front->participant->wheelchair;
+    }
+
+    /**
+     * True if $order is a front-row slot (A/B) whose paired back-row slot
+     * (C/D) is already occupied: a wheelchair archer cannot be dropped there
+     * either, for the same reason (can't vacate the lane for the archer
+     * already behind him).
+     */
+    public function isPairedOccupiedBlock(int $order): bool
+    {
+        if (!$this->isFrontRowOrder($order)) return false;
+        $back = $this->pairedVague($order);
+        return $back !== null && isset($back->participant);
     }
 
     /**
@@ -944,6 +883,7 @@ class QP_UpdateParticipant
     private $tour;
     private $participant = null;
     private $order;
+    private $ath = 0; // SesAth4Target for this session, used for the wheelchair back-row guard
     private static $letters = [1 => 'A', 2 => 'B', 3 => 'C', 4 => 'D', 5 => 'E', 6 => 'F', 7 => 'G', 8 => 'H'];
 
     public function __construct(int $tId, int $partId, int $sessOrder = 1)
@@ -951,12 +891,13 @@ class QP_UpdateParticipant
         $this->tour  = new QP_TourInfo($tId);
         $this->order = $sessOrder;
         $this->loadParticipant($partId);
+        $this->loadAth();
     }
 
     private function loadParticipant(int $partId)
     {
         // Look in the current session OR among archers without a session (QuSession=0)
-        $sql = "SELECT E.EnId, Q.QuTarget, Q.QuLetter, Q.QuSession
+        $sql = "SELECT E.EnId, E.EnWChair, Q.QuTarget, Q.QuLetter, Q.QuSession
                 FROM Entries E
                 INNER JOIN Qualifications Q ON E.EnId = Q.QuId
                 WHERE E.EnAthlete = 1 AND  E.EnTournament = " . intval($this->tour->id) . "
@@ -969,13 +910,99 @@ class QP_UpdateParticipant
             $p->target       = intval($r->QuTarget);
             $p->letter       = $r->QuLetter;
             $p->isUnassigned = (intval($r->QuSession) === 0);
+            $p->wheelchair   = !empty($r->EnWChair);
             $this->participant = $p;
         }
     }
 
-    public function updateParticipant(int $cNum, int $cLetter)
+    private function loadAth()
     {
-        if (!$this->participant) return;
+        $sql = "SELECT SesAth4Target FROM Session
+                WHERE SesType = 'Q' AND SesTournament = " . intval($this->tour->id) . "
+                  AND SesOrder = " . intval($this->order);
+        $rs = safe_r_sql($sql);
+        if ($r = safe_fetch($rs)) {
+            $this->ath = intval($r->SesAth4Target);
+        }
+    }
+
+    private static $columnPair = [1 => 3, 2 => 4, 3 => 1, 4 => 2]; // A<->C, B<->D
+
+    /**
+     * True if $cLetter is a "back row" position (C/D) on a standard 4-position
+     * target, mirroring QP_Cible::isBackRowOrder().
+     */
+    private function isBackRowOrder(int $cLetter): bool
+    {
+        return $this->ath === 4 && in_array($cLetter, [3, 4], true);
+    }
+
+    /** True if $cLetter is a "front row" position (A/B), mirroring QP_Cible::isFrontRowOrder(). */
+    private function isFrontRowOrder(int $cLetter): bool
+    {
+        return $this->ath === 4 && in_array($cLetter, [1, 2], true);
+    }
+
+    /** True if the archer currently at ($cNum, $order) in this session is a wheelchair user. */
+    private function wheelchairAt(int $cNum, int $order): bool
+    {
+        $letter = self::$letters[$order] ?? '';
+        if ($letter === '') return false;
+        $sql = "SELECT E.EnWChair
+                FROM Entries E
+                INNER JOIN Qualifications Q ON E.EnId = Q.QuId
+                WHERE E.EnTournament = " . intval($this->tour->id) . "
+                  AND Q.QuSession = " . intval($this->order) . "
+                  AND Q.QuTarget = " . intval($cNum) . "
+                  AND Q.QuLetter = " . StrSafe_DB($letter);
+        $rs = safe_r_sql($sql);
+        return ($r = safe_fetch($rs)) ? !empty($r->EnWChair) : false;
+    }
+
+    /** True if ($cNum, $order) in this session is currently occupied by anyone. */
+    private function isOccupied(int $cNum, int $order): bool
+    {
+        $letter = self::$letters[$order] ?? '';
+        if ($letter === '') return false;
+        // QuSession/QuTarget/QuLetter are only unique within a tournament, so the
+        // join on Entries + EnTournament is required here (as in wheelchairAt());
+        // without it this matched the same spot reused by another tournament.
+        $sql = "SELECT Q.QuId
+                FROM Qualifications Q
+                INNER JOIN Entries E ON E.EnId = Q.QuId
+                WHERE E.EnTournament = " . intval($this->tour->id) . "
+                  AND Q.QuSession = " . intval($this->order) . "
+                  AND Q.QuTarget = " . intval($cNum) . "
+                  AND Q.QuLetter = " . StrSafe_DB($letter);
+        return safe_num_rows(safe_r_sql($sql)) > 0;
+    }
+
+    /**
+     * Moves the archer to target $cNum / position $cLetter (0 = unassign).
+     * Returns false without writing anything on a wheelchair conflict on the
+     * destination column (A/C or B/D) — mirrors the client-side drag & drop
+     * guard in qualification.js, as a safety net for requests that bypass the
+     * UI:
+     *  - this archer is a wheelchair user and $cLetter is the back row (C/D);
+     *  - $cLetter is the back row and the paired front-row spot already holds
+     *    a wheelchair archer (he can't vacate the lane for a second wave);
+     *  - this archer is a wheelchair user, $cLetter is the front row (A/B),
+     *    and the paired back-row spot is already occupied by someone else.
+     */
+    public function updateParticipant(int $cNum, int $cLetter): bool
+    {
+        if (!$this->participant) return false;
+
+        if ($cNum > 0) {
+            if ($this->isBackRowOrder($cLetter)) {
+                $pairedFront = self::$columnPair[$cLetter] ?? null;
+                if ($this->participant->wheelchair) return false;
+                if ($pairedFront !== null && $this->wheelchairAt($cNum, $pairedFront)) return false;
+            } elseif ($this->participant->wheelchair && $this->isFrontRowOrder($cLetter)) {
+                $pairedBack = self::$columnPair[$cLetter] ?? null;
+                if ($pairedBack !== null && $this->isOccupied($cNum, $pairedBack)) return false;
+            }
+        }
 
         $letterStr = self::$letters[$cLetter] ?? '';
 
@@ -1016,6 +1043,7 @@ class QP_UpdateParticipant
                       AND QuSession = " . intval($this->order);
         }
         safe_w_sql($sql);
+        return true;
     }
 
     private function getExistingAtSpot(int $cNum, string $letter): array
@@ -1039,6 +1067,14 @@ class QP_UpdateParticipant
 // ---------------------------------------------------------------
 // Shared rendering helpers (used by ajax.php AND index.php for SSR)
 // ---------------------------------------------------------------
+
+// Wheelchair icon shown next to an archer's name, wherever it appears
+// (picking list and target card: both reuse this same markup).
+function qp_wchair_icon(bool $wheelchair): string
+{
+    if (!$wheelchair) return '';
+    return '<i class="fa fa-wheelchair" title="' . htmlspecialchars(get_text('WheelChair', 'Tournament'), ENT_QUOTES) . '"></i> ';
+}
 
 // ---------------------------------------------------------------
 // Faces Summarize (banner, #recapBlason)
@@ -1117,13 +1153,14 @@ function qp_render_picking_item(QP_Participant $item, string $cat, int $sort): v
     data-pq-name="<?= htmlspecialchars($item->getNomCourt(), ENT_QUOTES) ?>"
     data-pq-license="<?= $item->license ?>"
     data-pq-struct-name="<?= htmlspecialchars($item->structName, ENT_QUOTES) ?>"
+    data-pq-wchair="<?= $item->wheelchair ? 1 : 0 ?>"
     >
       <input type="hidden" class="archerId"   value="<?= $item->id ?>">
       <input type="hidden" class="cibleNum"   value="<?= $item->target ?>">
       <input type="hidden" class="blasonType" value="<?= $blasonType ?>">
       <!-- Row visible in target zone (ddtrg) -->
       <div class="<?= $bgcol ?> disptrg" data-struct="<?= $item->structId ?>">
-        <span class="archers"><?= htmlspecialchars($item->getCategory() . ' - ' . $item->getNomCourt()) ?></span>
+        <span class="archers"><?= qp_wchair_icon($item->wheelchair) ?><?= htmlspecialchars($item->getCategory() . ' - ' . $item->getNomCourt()) ?></span>
       </div>
       <!-- Row visible in picking list (dispsrc) -->
       <div class="dispsrc <?= $bgcol ?> qp-src-card"
@@ -1133,6 +1170,7 @@ function qp_render_picking_item(QP_Participant $item, string $cat, int $sort): v
           <span class="qp-check">✔</span>
         <?php endif; ?>
         <span class="archers">
+          <?= qp_wchair_icon($item->wheelchair) ?>
           <?php
             if ($sort == 1) {
                 echo htmlspecialchars($item->getNomCourt() . ' (' . $item->getCible() . ')');
@@ -1269,8 +1307,8 @@ function qp_blason_matrix(int $tourId): array
 // ---------------------------------------------------------------
 function qp_render_cible(QP_Cible $cible, string $svgBase = '')
 {
-    $warnColors = [0 => 'primary', 1 => 'success', 2 => 'warning', 3 => 'danger', 4 => 'danger', 5 => 'danger', 6 => 'danger'];
-    $warnLabels = [0 => get_text('TargetFree', 'DragDropTarget'), 1 => get_text('TargetFull', 'DragDropTarget'), 2 => get_text('TargetMajority', 'DragDropTarget'), 3 => get_text('TargetUnique', 'DragDropTarget'), 4 => get_text('TargetMixDistance', 'DragDropTarget'), 5 => get_text('TargetWrongTargetFace', 'DragDropTarget'), 6 => get_text('TargetSameLetter', 'DragDropTarget')];
+    $warnColors = [0 => 'primary', 1 => 'success', 2 => 'warning', 3 => 'danger', 4 => 'danger', 5 => 'danger', 6 => 'danger', 7 => 'danger'];
+    $warnLabels = [0 => get_text('TargetFree', 'DragDropTarget'), 1 => get_text('TargetFull', 'DragDropTarget'), 2 => get_text('TargetMajority', 'DragDropTarget'), 3 => get_text('TargetUnique', 'DragDropTarget'), 4 => get_text('TargetMixDistance', 'DragDropTarget'), 5 => get_text('TargetWrongTargetFace', 'DragDropTarget'), 6 => get_text('TargetSameLetter', 'DragDropTarget'), 7 => get_text('TargetWChairBackRow', 'DragDropTarget')];
     $wc = $warnColors[$cible->warnLevel] ?? 'primary';
     $wl = $warnLabels[$cible->warnLevel] ?? '';
     ?>
@@ -1521,20 +1559,21 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
             <input type="hidden" class="cibleNum"    value="<?= $vague->target ?>">
             <input type="hidden" class="cibleLetter" value="<?= $vague->order ?>">
             <div class="qp-vague-slot-label"><?= $vague->label ?></div>
-            <div class="dragula-container ddtrg <?= $blasonType ?>" style="min-height:50px;">
+            <div class="dragula-container ddtrg <?= $blasonType ?>" style="min-height:50px;" data-wchair-block="<?= $cible->isBackRowOrder($vague->order) ? 1 : 0 ?>">
               <?php if (isset($vague->participant)): ?>
                 <div class="pq-halo-archer qp-picker-item" id="archer-container"
                      data-pq-struct="<?= $vague->participant->structId ?>"
                      data-pq-category="<?= $vague->participant->getCategory() ?>"
                      data-pq-blason="<?= isset($vague->blason) ? $vague->blason->id : 0 ?>"
                      data-pq-blason-alias="<?= htmlspecialchars($vague->blason ? $vague->blason->displayName() : '', ENT_QUOTES) ?>"
-                     data-pq-distance="<?= $vague->participant->distance ?>">
+                     data-pq-distance="<?= $vague->participant->distance ?>"
+                     data-pq-wchair="<?= $vague->participant->wheelchair ? 1 : 0 ?>">
                   <input type="hidden" class="blasonType" value="<?= $blasonType ?>">
                   <input type="hidden" class="archerId"   value="<?= $vague->participant->id ?>">
                   <input type="hidden" class="cibleNum"   value="<?= $vague->participant->target ?>">
                   <div class="<?= $bgcol ?> disptrg" data-struct="<?= $vague->participant->structId ?>">
                     <span class="archers">
-                      <?= htmlspecialchars($vague->participant->getCategory() . ' — ' . $vague->participant->getNomCourt()) ?>
+                      <?= qp_wchair_icon($vague->participant->wheelchair) ?><?= htmlspecialchars($vague->participant->getCategory() . ' — ' . $vague->participant->getNomCourt()) ?>
                     </span>
                   </div>
                 </div>
@@ -1554,23 +1593,31 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
               <input type="hidden" class="cibleNum"    value="<?= $vague->target ?>">
               <input type="hidden" class="cibleLetter" value="<?= $vague->order ?>">
               <div class="qp-vague-slot-label"><?= $vague->label ?></div>
-              <div class="dragula-container ddtrg <?= $blasonType ?>" style="min-height:50px;">
+              <div class="dragula-container ddtrg <?= $blasonType ?>" style="min-height:50px;"
+                   data-wchair-block="<?= $cible->isBackRowOrder($vague->order) ? 1 : 0 ?>"
+                   data-wchair-paired-block="<?= $cible->isPairedWheelchairBlock($vague->order) ? 1 : 0 ?>"
+                   data-wchair-front-block="<?= $cible->isPairedOccupiedBlock($vague->order) ? 1 : 0 ?>">
                 <?php if (isset($vague->participant)): ?>
                   <div class="pq-halo-archer qp-picker-item" id="archer-container"
                        data-pq-struct="<?= $vague->participant->structId ?>"
                        data-pq-category="<?= $vague->participant->getCategory() ?>"
                        data-pq-blason="<?= $vague->blason->id ?>"
                        data-pq-blason-alias="<?= htmlspecialchars($vague->blason ? $vague->blason->displayName() : '', ENT_QUOTES) ?>"
-                       data-pq-distance="<?= $vague->participant->distance ?>">
+                       data-pq-distance="<?= $vague->participant->distance ?>"
+                       data-pq-wchair="<?= $vague->participant->wheelchair ? 1 : 0 ?>">
                     <input type="hidden" class="blasonType" value="<?= $blasonType ?>">
                     <input type="hidden" class="archerId"   value="<?= $vague->participant->id ?>">
                     <input type="hidden" class="cibleNum"   value="<?= $vague->participant->target ?>">
                     <div class="<?= $bgcol ?> disptrg"
                          data-struct="<?= $vague->participant->structId ?>">
                       <span class="archers">
-                        <?= htmlspecialchars($vague->participant->getCategory() . ' — ' . $vague->participant->getNomCourt()) ?>
+                        <?= qp_wchair_icon($vague->participant->wheelchair) ?><?= htmlspecialchars($vague->participant->getCategory() . ' — ' . $vague->participant->getNomCourt()) ?>
                       </span>
                     </div>
+                  </div>
+                <?php elseif ($cible->isPairedWheelchairBlock($vague->order)): ?>
+                  <div class="disptrg wchair-reserved" title="<?= htmlspecialchars(get_text('TargetWChairBackRow', 'DragDropTarget'), ENT_QUOTES) ?>">
+                    <span class="archers"><?= qp_wchair_icon(true) ?></span>
                   </div>
                 <?php endif; ?>
               </div>

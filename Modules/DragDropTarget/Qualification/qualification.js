@@ -155,13 +155,17 @@ function getCible(item) {
 function moveArcher(archer, source, target) {
     var cNum    = (target && ($(target).closest('[id^=Cible-]').attr('id') || '').replace('Cible-', '')) || '0';
     var cLetter = (target && $(target).parent().find('.cibleLetter').val()) || '0';
+    // .always(): even if the server refuses the move (e.g. wheelchair archer on
+    // the back row — rejected with 409 as a safety net, normally already blocked
+    // by dragula's accepts()), the UI must be refreshed to match the real DB
+    // state, since dragula already moved the element optimistically on drop.
     $.get(QP_ROOT + 'ajax.php', {
         action:   'moveArcher',
         sessId:   $('#departId').val(),
         archerId: $(archer).find('.archerId').val(),
         cNum:     cNum,
         cLetter:  cLetter
-    }, function () {
+    }).always(function () {
         if (target) getCible($(target).parent().closest('[id^=Cible-]'));
         if (source) getCible($(source).parent().closest('[id^=Cible-]'));
         var oldCible = $(archer).find('input.cibleNum').val();
@@ -542,6 +546,23 @@ function loadDragula() {
             return el.classList.contains('dragula-container');
         },
         accepts: function (el, target) {
+            var dragIsWchair = $(el).attr('data-pq-wchair') === '1';
+            // A wheelchair archer cannot go to a back-row slot (C/D on a 4-position
+            // target): that row shoots in a second wave, behind the front row.
+            if (dragIsWchair && $(target).attr('data-wchair-block') === '1') {
+                return false;
+            }
+            // Nobody — wheelchair or not — can go to a back-row slot whose paired
+            // front-row slot (same column) already holds a wheelchair archer: he
+            // cannot step aside between the two waves.
+            if ($(target).attr('data-wchair-paired-block') === '1') {
+                return false;
+            }
+            // Symmetric case: a wheelchair archer cannot go to a front-row slot
+            // whose paired back-row slot is already occupied by someone else.
+            if (dragIsWchair && $(target).attr('data-wchair-front-block') === '1') {
+                return false;
+            }
             var srcCls = $(el).find('.blasonType').val();
             if (!srcCls) return true;
             if (!$(target).attr('class') || $(target).attr('class').indexOf('acc-') === -1) return true;
