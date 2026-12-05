@@ -284,6 +284,7 @@ class QP_Session
     public $warmStart    = '';
     public $start        = '';
     public $targets      = 0;
+    public $firstTarget  = 1; // Session.SesFirstTarget: real number of the session's first target (targets are numbered firstTarget..firstTarget+targets-1, not always 1..targets)
     public $ath          = 0;
     public $order        = 0;
     public $distances    = [];
@@ -312,7 +313,7 @@ class QP_Session
     private function loadSession()
     {
         $sql = "SELECT D.DiSession, D.DiDistance, D.DiDay, D.DiWarmStart, D.DiStart,
-                       S.SesOrder, S.SesName, S.SesTar4Session, S.SesAth4Target
+                       S.SesOrder, S.SesName, S.SesTar4Session, S.SesAth4Target, S.SesFirstTarget
                 FROM DistanceInformation D
                 INNER JOIN Session S
                     ON S.SesType = 'Q'
@@ -329,8 +330,9 @@ class QP_Session
                 $this->day       = $r->DiDay;
                 $this->warmStart = $r->DiWarmStart;
                 $this->start     = $r->DiStart;
-                $this->targets   = intval($r->SesTar4Session);
-                $this->ath       = intval($r->SesAth4Target);
+                $this->targets     = intval($r->SesTar4Session);
+                $this->ath         = intval($r->SesAth4Target);
+                $this->firstTarget = max(1, intval($r->SesFirstTarget));
                 $first = false;
             }
             $d              = new QP_Distance();

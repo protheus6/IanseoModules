@@ -282,7 +282,7 @@ include('Common/Templates/head.php');
   <div class="qp-targets-col">
     <input type="hidden" id="departId" value="<?= $sessId ?>">
     <div id="targetsArea" class="qp-targets-area">
-      <?php for ($c = 1; $c <= $session->targets; $c++):
+      <?php for ($c = $session->firstTarget; $c < $session->firstTarget + $session->targets; $c++):
         $cible = new QP_Cible($_SESSION['TourId'], $sessId, $c, $session);
       ?>
         <div id="Cible-<?= $c ?>" class="qp-cible-wrap">
