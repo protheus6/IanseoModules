@@ -90,6 +90,39 @@ include('Common/Templates/head.php');
 
 <div id="fpStatus" class="fp-status"></div>
 
+<div id="fpCompleteModal" class="fp-modal fp-hidden">
+  <div class="fp-modal-box">
+    <div class="fp-modal-title">Compléter le départ <span id="fpCompleteModalSession"></span></div>
+    <div class="fp-modal-field">
+      <label>Catégorie d'âge</label>
+      <div id="fpCompleteClass" class="fp-checklist"></div>
+    </div>
+    <div class="fp-modal-field">
+      <label>Genre</label>
+      <div id="fpCompleteSex" class="fp-checklist">
+        <label><input type="checkbox" value="0"> Homme</label>
+        <label><input type="checkbox" value="1"> Femme</label>
+      </div>
+    </div>
+    <div class="fp-modal-field">
+      <label>Arme</label>
+      <div id="fpCompleteDivision" class="fp-checklist"></div>
+    </div>
+    <div class="fp-modal-field">
+      <label for="fpCompleteClubPrefix">Préfixe n° de structure</label>
+      <input type="text" id="fpCompleteClubPrefix" placeholder="ex. 0893">
+    </div>
+    <div class="fp-modal-field">
+      <label for="fpCompleteCount">Nombre d'archers</label>
+      <input type="number" id="fpCompleteCount" min="1" value="1">
+    </div>
+    <div class="fp-modal-actions">
+      <input type="button" class="Button" value="Annuler" onclick="fpCloseCompleteModal()">
+      <input type="button" class="Button fp-btn-go" value="Compléter" onclick="fpSubmitCompleteModal()">
+    </div>
+  </div>
+</div>
+
 <div id="fpOverlay" class="fp-overlay fp-hidden">
   <div class="fp-overlay-box">
     <div class="fp-spinner"></div>

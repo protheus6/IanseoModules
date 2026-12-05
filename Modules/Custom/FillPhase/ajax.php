@@ -70,6 +70,52 @@ switch ($action) {
         break;
 
     // ------------------------------------------------------------------
+    // qualFilterOptions : catégories d'âge et armes actives du tournoi (pour le formulaire
+    // "Compléter le départ")
+    // ------------------------------------------------------------------
+    case 'qualFilterOptions':
+        echo json_encode(FP_GetQualFilterOptions($tourId));
+        break;
+
+    // ------------------------------------------------------------------
+    // completeQualSession : complète un départ avec des archers pris au hasard (filtrés par
+    // catégorie/genre/arme/club), parmi ceux déjà inscrits au tournoi mais pas encore affectés à
+    // un départ, et les licenciés de la base fédérale (LookUpEntries) pas encore inscrits à ce
+    // tournoi (nouvelle inscription créée à la volée pour ceux-là)
+    // ------------------------------------------------------------------
+    case 'completeQualSession':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètre session manquant.'));
+            break;
+        }
+        echo json_encode(FP_CompleteQualSession(
+            $_REQUEST['session'],
+            $tourId,
+            $_REQUEST['class'] ?? array(),
+            $_REQUEST['sex'] ?? array(),
+            $_REQUEST['division'] ?? array(),
+            $_REQUEST['clubPrefix'] ?? '',
+            $_REQUEST['count'] ?? 0
+        ));
+        break;
+
+    // ------------------------------------------------------------------
+    // emptyQualSession : supprime complètement (Entries+Qualifications) tous les archers d'un
+    // départ, quelle que soit leur origine — action irréversible
+    // ------------------------------------------------------------------
+    case 'emptyQualSession':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètre session manquant.'));
+            break;
+        }
+        echo json_encode(FP_EmptyQualSession($_REQUEST['session'], $tourId));
+        break;
+
+    // ------------------------------------------------------------------
     // validateQualDist : valide (ou dévalide si value=0) une seule série d'un départ
     // ------------------------------------------------------------------
     case 'validateQualDist':

@@ -161,3 +161,79 @@
 @keyframes fp-spin {
     to { transform: rotate(360deg); }
 }
+
+.fp-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9998;
+}
+
+.fp-modal.fp-hidden {
+    display: none;
+}
+
+.fp-modal-box {
+    background: #fff;
+    color: #222;
+    padding: 20px 24px;
+    border-radius: 8px;
+    min-width: 320px;
+    max-width: 420px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .3);
+}
+
+.fp-modal-title {
+    font-weight: bold;
+    font-size: 1.05em;
+    margin-bottom: 14px;
+}
+
+.fp-modal-field {
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.fp-modal-field label {
+    font-size: .85em;
+    color: #555;
+}
+
+.fp-modal-field select,
+.fp-modal-field input[type="number"],
+.fp-modal-field input[type="text"] {
+    padding: 4px 6px;
+    font-size: .95em;
+}
+
+.fp-checklist {
+    max-height: 140px;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: .9em;
+}
+
+.fp-checklist label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: normal;
+    color: #222;
+}
+
+.fp-modal-actions {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}

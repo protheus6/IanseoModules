@@ -1,9 +1,3 @@
-# Module Impression,
-c'est un plugin pour I@nseo, le système de gestion des compétitions de Tir à l'Arc. Retrouver ce projet ici.  
-- https://www.ianseo.net/
-- https://www.facebook.com/ianseoarchery 
-
-
 # FillPhase — Simulateur de progression de tournoi
 
 Outil d'**admin/dev** pour iAnseo qui simule la progression complète d'un tournoi (qualifications
@@ -32,7 +26,7 @@ page).
 ### 1. Qualification
 
 Pour chaque départ/série non remplie :
-- **Remplir cette série / tout le départ** : génère un `ArrowString` aléatoire mais cohérent avec
+- **Saisir cette série / tout le départ** : génère un `ArrowString` aléatoire mais cohérent avec
   le blason de chaque archer (lettres valides uniquement), calcule les scores, et recalcule les
   classements — exactement comme le ferait une vraie saisie ISK. N'écrit QUE les scores : les
   feuilles de marque ne sont PAS validées (comportement volontaire, voir plus bas).
@@ -42,6 +36,38 @@ Pour chaque départ/série non remplie :
   (bascule dans les deux sens).
 - **Remplir tous les départs restants** : enchaîne le remplissage sur tout ce qui n'est pas encore
   fait.
+- **Compléter le départ** : ouvre un formulaire pour placer au hasard des archers dans les places
+  libres (cible+lettre) du départ. Le vivier combine deux sources :
+  - les archers déjà inscrits au tournoi (import/saisie des participants) mais pas encore affectés
+    à un départ — simple affectation d'une inscription existante ;
+  - les licenciés de la base fédérale (recherche identique à la fenêtre "Rechercher un archer" des
+    écrans Participants) pas encore inscrits à ce tournoi — une nouvelle inscription est alors
+    créée à la volée, comme un ajout manuel de participant.
+
+  Le formulaire permet de restreindre le vivier par :
+  - **Catégorie d'âge** (à cases à cocher, sélection multiple, sans le genre — ex. "Senior 1" couvre
+    hommes et femmes) ;
+  - **Genre** (à cases à cocher, sélection multiple) ;
+  - **Arme** (à cases à cocher, sélection multiple) ;
+  - **Préfixe du numéro de structure** (ex. `0893`) : ne garde que les archers dont le club commence
+    par ce préfixe ;
+  - **Nombre d'archers** à ajouter (par défaut : toutes les places libres).
+
+  Ne rien cocher dans une liste = pas de filtre sur ce critère ; cocher plusieurs cases dans une
+  même liste = n'importe laquelle d'entre elles convient (OU), les différents critères se combinant
+  entre eux (ET). Pour un licencié fédéral (pas encore inscrit à CE tournoi), la base fédérale ne
+  connaît pas son arme ni sa catégorie de compétition (propres à chaque tournoi, pas à la licence) :
+  la catégorie d'âge est donc déduite de sa date de naissance/son genre, et l'arme est tirée au
+  sort parmi celles cochées (ou toutes les armes actives) compatibles avec la catégorie retenue. Si
+  le vivier filtré est plus petit que demandé, l'action ajoute ce qu'elle peut et l'indique dans le
+  message de statut.
+
+  Une fois le départ complet (plus aucune place libre), ce même bouton devient **"Vider le
+  départ"** (rouge) : il **supprime entièrement** tous les archers de ce départ (inscription et
+  scores compris), pas seulement leur affectation cible/lettre — qu'ils aient été ajoutés via
+  "Compléter" ou qu'ils soient là depuis l'import/saisie initial des participants. Action
+  irréversible. Un départ sans aucune cible configurée reste affiché "Départ complet" (grisé, rien
+  à faire).
 
 Remplir et valider sont deux actions séparées exprès : dans le vrai flux, les scores sont saisis
 (sur tablette ISK ou sur papier) puis validés séparément en scannant la feuille. Le module respecte

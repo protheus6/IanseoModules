@@ -18,6 +18,8 @@ require_once('Qualification/Fun_Qualification.local.inc.php');
 require_once('Api/ISK-NG/Lib.php');
 require_once('Final/Fun_MatchTotal.inc.php');
 require_once('Final/Fun_ChangePhase.inc.php');
+require_once('Common/Lib/Fun_FormatText.inc.php');
+require_once('Partecipants/Fun_Targets.php');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // QUALIFICATIONS
@@ -57,6 +59,16 @@ function FP_GetQualSessionsStatus($tourId) {
         $r = safe_fetch($rs);
         $total = intval($r->Nb ?? 0);
 
+        // capacité physique du départ (nb cibles x archers/cible) et places encore libres, pour le
+        // bouton "Compléter le départ" (nombre de places par défaut, désactivation si complet).
+        $capacity = 0;
+        $rsCap = safe_r_sql("SELECT SesTar4Session, SesAth4Target FROM Session
+            WHERE SesTournament={$tourId} AND SesOrder={$sesOrder} AND SesType='Q'");
+        if ($rCap = safe_fetch($rsCap)) {
+            $capacity = intval($rCap->SesTar4Session) * intval($rCap->SesAth4Target);
+        }
+        $emptySlots = max(0, $capacity - $total);
+
         $perDist = array();
         foreach (array_keys($dists) as $dist) {
             $dist = intval($dist);
@@ -78,16 +90,408 @@ function FP_GetQualSessionsStatus($tourId) {
         }
 
         $out[] = array(
-            'session'   => $sesOrder,
-            'label'     => $ses->Descr,
-            'total'     => $total,
-            'filled'    => intval($r->NbFilled ?? 0),
-            'confirmed' => intval($r->NbConfirmed ?? 0),
-            'distances' => $perDist,
+            'session'    => $sesOrder,
+            'label'      => $ses->Descr,
+            'total'      => $total,
+            'filled'     => intval($r->NbFilled ?? 0),
+            'confirmed'  => intval($r->NbConfirmed ?? 0),
+            'distances'  => $perDist,
+            'capacity'   => $capacity,
+            'emptySlots' => $emptySlots,
         );
     }
 
     return $out;
+}
+
+/**
+ * Catégories d'âge et armes actives de ce tournoi (listes pour le formulaire "Compléter le
+ * départ") ; le genre n'a pas besoin d'être lu en base, c'est un choix binaire fixe (Entries.EnSex
+ * 0=Homme/1=Femme).
+ */
+function FP_GetQualFilterOptions($tourId) {
+    $tourId = intval($tourId);
+
+    // Les "classes" iAnseo encodent l'âge ET le genre dans un même code (ex. S1H/S1F = Senior 1
+    // Homme/Femme) : on les regroupe par tranche d'âge réelle (ClAgeFrom/ClAgeTo) pour présenter
+    // une liste de catégories d'âge SANS le genre (demande explicite de l'utilisateur) — le genre
+    // reste un filtre complètement indépendant (Entries.EnSex). Un groupe expose tous les ClId
+    // qu'il réunit (en pratique un par genre) : le filtrage se fait ensuite par EnClass IN (...),
+    // sans jamais recombiner avec le genre choisi (deux critères indépendants, comme demandé).
+    $rows = array();
+    $rs = safe_r_sql("SELECT ClId, ClDescription, ClAgeFrom, ClAgeTo FROM Classes
+        WHERE ClTournament={$tourId} AND ClAthlete='1' ORDER BY ClViewOrder, ClId");
+    while ($r = safe_fetch($rs)) $rows[] = $r;
+
+    $groups = array();
+    foreach ($rows as $r) {
+        $key = intval($r->ClAgeFrom) . '-' . intval($r->ClAgeTo);
+        if (!isset($groups[$key])) {
+            $groups[$key] = array('label' => trim($r->ClDescription), 'classIds' => array(), 'descs' => array());
+        }
+        $groups[$key]['classIds'][] = trim($r->ClId);
+        $groups[$key]['descs'][]    = trim($r->ClDescription);
+    }
+    $classes = array();
+    foreach ($groups as $g) {
+        $label = count($g['descs']) > 1 ? FP_CommonWordPrefix($g['descs']) : $g['label'];
+        $classes[] = array('label' => ($label !== '' ? $label : $g['label']), 'classIds' => $g['classIds']);
+    }
+
+    $divisions = array();
+    $rs = safe_r_sql("SELECT DivId, DivDescription FROM Divisions
+        WHERE DivTournament={$tourId} AND DivAthlete='1' ORDER BY DivViewOrder, DivId");
+    while ($r = safe_fetch($rs)) $divisions[] = array('id' => trim($r->DivId), 'label' => $r->DivDescription);
+
+    return array('classes' => $classes, 'divisions' => $divisions);
+}
+
+/**
+ * Préfixe de mots commun à une liste de libellés (ex. ["U11 Femme","U11 Homme"] -> "U11"), pour
+ * dériver un libellé "catégorie d'âge" sans la mention du genre à partir d'un groupe de classes.
+ * Retourne '' si les libellés n'ont aucun mot de préfixe commun (groupe hétérogène).
+ */
+function FP_CommonWordPrefix($strings) {
+    if (!count($strings)) return '';
+    $words0 = explode(' ', $strings[0]);
+    $prefixLen = count($words0);
+    foreach ($strings as $s) {
+        $words = explode(' ', $s);
+        $len = 0;
+        while ($len < $prefixLen && $len < count($words) && $words[$len] === $words0[$len]) $len++;
+        $prefixLen = $len;
+    }
+    return trim(implode(' ', array_slice($words0, 0, $prefixLen)));
+}
+
+/**
+ * Résout l'id Countries (club/structure) pour ce tournoi à partir d'un code (CoCode), en créant
+ * la ligne si besoin — même principe que la résolution club de Partecipants/PopEdit.php (recherche
+ * par CoCode+CoTournament, sinon INSERT, puis UPDATE du nom dans tous les cas).
+ */
+function FP_ResolveClubCountryId($tourId, $code, $name) {
+    $tourId = intval($tourId);
+    $code   = mb_convert_case(trim((string) $code), MB_CASE_UPPER, 'UTF-8');
+    if ($code === '') return 0;
+
+    $rs = safe_r_sql("SELECT CoId FROM Countries WHERE CoCode=" . StrSafe_DB($code) . " AND CoTournament={$tourId}");
+    if ($r = safe_fetch($rs)) {
+        $coId = intval($r->CoId);
+    } else {
+        safe_w_sql("INSERT INTO Countries (CoTournament,CoCode) VALUES ({$tourId}," . StrSafe_DB($code) . ")");
+        $coId = intval(safe_w_last_id());
+    }
+    safe_w_sql("UPDATE Countries SET CoName=" . StrSafe_DB(AdjustCaseTitle((string) $name)) . "
+        WHERE CoId={$coId} AND CoTournament={$tourId}");
+    return $coId;
+}
+
+/**
+ * Choisit au hasard une classe (catégorie d'âge/genre) et une division (arme) valides pour un
+ * licencié de la base fédérale. LookUpEntries.LueDivision/LueClass sont en pratique toujours vides
+ * sur cette installation (constaté en base — l'arme et la catégorie d'âge sont des choix propres
+ * à chaque compétition, pas un attribut de licence), donc la catégorie d'âge est dérivée comme le
+ * fait le cœur d'iAnseo pour l'auto-complétion de classe (Partecipants/CheckCtrlCode.php,
+ * Participants/lib.php) : year(Tournament.ToWhenTo)-year(date de naissance) entre ClAgeFrom et
+ * ClAgeTo, avec ClSex compatible (-1 = unisexe). $classIds/$divIds (vides = tout ce qui est actif
+ * dans le tournoi) restreignent le choix ; la division est en plus restreinte par
+ * Classes.ClDivisionsAllowed quand la classe choisie en a une. Retourne array($classId,$divId) ou
+ * null si aucune combinaison valide (classe compatible avec l'âge/genre, puis division compatible
+ * avec cette classe et le filtre arme).
+ */
+function FP_PickClassAndDivisionForArcher($tourId, $sex, $dob, $classIds, $divIds) {
+    $tourId = intval($tourId);
+    $sex    = intval($sex);
+    $dob    = StrSafe_DB($dob);
+
+    $where = "ClTournament={$tourId} AND ClAthlete='1' AND ClSex IN (-1,{$sex})
+        AND (YEAR((SELECT ToWhenTo FROM Tournament WHERE ToId={$tourId})) - YEAR({$dob})) BETWEEN ClAgeFrom AND ClAgeTo";
+    if (count($classIds)) {
+        $where .= ' AND ClId IN (' . implode(',', array_map('StrSafe_DB', $classIds)) . ')';
+    }
+
+    $classes = array();
+    $rs = safe_r_sql("SELECT ClId, ClDivisionsAllowed FROM Classes WHERE {$where}");
+    while ($r = safe_fetch($rs)) $classes[] = $r;
+    if (!count($classes)) return null;
+
+    $cl = $classes[array_rand($classes)];
+
+    $divWhere = "DivTournament={$tourId} AND DivAthlete='1'";
+    if (count($divIds)) {
+        $divWhere .= ' AND DivId IN (' . implode(',', array_map('StrSafe_DB', $divIds)) . ')';
+    }
+    if (trim($cl->ClDivisionsAllowed) !== '') {
+        $allowed = array_map('trim', explode(',', $cl->ClDivisionsAllowed));
+        $divWhere .= ' AND DivId IN (' . implode(',', array_map('StrSafe_DB', $allowed)) . ')';
+    }
+
+    $divs = array();
+    $rs = safe_r_sql("SELECT DivId FROM Divisions WHERE {$divWhere}");
+    while ($r = safe_fetch($rs)) $divs[] = trim($r->DivId);
+    if (!count($divs)) return null;
+
+    return array(trim($cl->ClId), $divs[array_rand($divs)]);
+}
+
+/**
+ * Crée une nouvelle inscription (Entries+Qualifications, QuSession=0) dans ce tournoi à partir
+ * d'une ligne de la base fédérale LookUpEntries (licencié pas encore inscrit à CE tournoi) — même
+ * champs/logique que Partecipants/PopEdit.php pour une inscription neuve ($id==0) : résolution du
+ * club (FP_ResolveClubCountryId), classe/division via FP_PickClassAndDivisionForArcher(), EnAthlete
+ * via le croisement Divisions/Classes du tournoi, blason par défaut via
+ * Partecipants/Fun_Targets.php::getTargets() (même mécanisme de repli que
+ * Fun_Partecipants.local.inc.php::GetRows() pour une EnTargetFace absente/invalide). $defTargets
+ * est le résultat de getTargets() (calculé une seule fois par appelant, pas par archer). Retourne
+ * null si aucune classe/division valide n'a pu être choisie (voir FP_PickClassAndDivisionForArcher).
+ */
+function FP_CreateEntryFromLue($lue, $tourId, $classIds, $divIds, $defTargets) {
+    $tourId = intval($tourId);
+    $sex    = intval($lue->LueSex);
+    $dob    = trim((string) $lue->LueCtrlCode);
+    if ($dob === '' || $dob === '0000-00-00') return null;
+
+    $pick = FP_PickClassAndDivisionForArcher($tourId, $sex, $dob, $classIds, $divIds);
+    if ($pick === null) return null;
+    list($class, $division) = $pick;
+
+    $t = safe_r_sql("SELECT DivAthlete and ClAthlete as Athlete FROM Divisions
+        INNER JOIN Classes ON DivTournament=ClTournament
+        WHERE DivTournament={$tourId} AND DivId=" . StrSafe_DB($division) . " AND ClId=" . StrSafe_DB($class));
+    $u         = safe_fetch($t);
+    $enAthlete = ($u && $u->Athlete) ? 1 : 0;
+
+    $coId = FP_ResolveClubCountryId($tourId, $lue->LueCountry, $lue->LueCoShort !== '' ? $lue->LueCoShort : $lue->LueCoDescr);
+
+    $targetFace = 0;
+    if (!empty($defTargets[$division][$class])) {
+        reset($defTargets[$division][$class]);
+        $targetFace = intval(key($defTargets[$division][$class]));
+    }
+
+    $now = date('Y-m-d H:i:s');
+    safe_w_sql("INSERT INTO Entries SET
+        EnTimestamp=" . StrSafe_DB($now) . ",
+        EnMainInfoUpdate=" . StrSafe_DB($now) . ",
+        EnTournament={$tourId},
+        EnDivision=" . StrSafe_DB($division) . ",
+        EnClass=" . StrSafe_DB($class) . ",
+        EnAthlete={$enAthlete},
+        EnSubClass='',
+        EnAgeClass=" . StrSafe_DB($class) . ",
+        EnCountry={$coId},
+        EnIocCode=" . StrSafe_DB(trim($lue->LueIocCode)) . ",
+        EnDob=" . StrSafe_DB($dob) . ",
+        EnCode=" . StrSafe_DB(trim($lue->LueCode)) . ",
+        EnName=" . StrSafe_DB(AdjustCaseTitle(trim($lue->LueFamilyName))) . ",
+        EnFirstName=" . StrSafe_DB(AdjustCaseTitle(trim($lue->LueName))) . ",
+        EnSex={$sex},
+        EnTargetFace={$targetFace},
+        EnStatus=0,
+        EnIndClEvent=1, EnTeamClEvent=1, EnIndFEvent=1, EnTeamFEvent=1, EnTeamMixEvent=1");
+
+    $enId = intval(safe_w_last_id());
+    safe_w_sql("INSERT INTO Qualifications (QuId, QuSession) VALUES ({$enId}, 0)");
+
+    return $enId;
+}
+
+/**
+ * Complète un départ de qualification en affectant des archers pris au hasard dans les
+ * emplacements libres (cible+lettre). Le vivier combine deux sources :
+ *  - les archers déjà inscrits au tournoi mais pas encore affectés à un départ
+ *    (Qualifications.QuSession=0 — "orphelins" venus de la saisie/import des participants) :
+ *    simple affectation d'une inscription existante, même principe que QP_UpdateParticipant
+ *    (Modules/Custom/PlanQualifs/lib/models.php) ;
+ *  - les licenciés de la base fédérale (table LookUpEntries, LueDefault='1' = fiche courante)
+ *    PAS encore inscrits à ce tournoi : pour chacun sélectionné, une nouvelle inscription
+ *    (Entries+Qualifications) est créée au préalable via FP_CreateEntryFromLue(), comme le ferait
+ *    un ajout manuel de participant (Partecipants/PopEdit.php) à partir d'une recherche dans la
+ *    base fédérale (Partecipants/SearchArcher.php) — puis affectée exactement comme un orphelin.
+ * $classIds/$sexList/$divIds (tableaux ; vide = pas de filtre sur ce critère) filtrent le vivier —
+ * chaque liste admet une sélection multiple (OR au sein d'une même liste, AND entre listes).
+ * $clubPrefix (chaîne, vide = pas de filtre) restreint aux archers dont le numéro de structure
+ * commence par ce préfixe (Countries.CoCode pour les orphelins, LookUpEntries.LueCountry pour les
+ * licenciés fédéraux). $count (0/null = toutes les places libres) borne le nombre d'archers
+ * ajoutés — si le vivier filtré est plus petit que le nombre demandé/de places libres, on ajoute
+ * ce qu'on peut et on le signale dans le retour plutôt que d'échouer.
+ */
+function FP_CompleteQualSession($session, $tourId, $classIds, $sexList, $divIds, $clubPrefix, $count) {
+    $session = intval($session);
+    $tourId  = intval($tourId);
+
+    $toArray = function ($v) {
+        if (is_array($v)) return array_filter($v, fn($x) => $x !== '' && $x !== null);
+        return ($v !== '' && $v !== null) ? array($v) : array();
+    };
+    $classIds   = $toArray($classIds);
+    $sexList    = $toArray($sexList);
+    $divIds     = $toArray($divIds);
+    $clubPrefix = trim((string) $clubPrefix);
+
+    checkFullACL(AclRoot, '', AclReadWrite);
+    if (IsBlocked(BIT_BLOCK_QUAL)) {
+        return array('error' => 'Les qualifications sont verrouillées pour ce tournoi.');
+    }
+
+    $rs  = safe_r_sql("SELECT SesTar4Session, SesAth4Target, SesFirstTarget FROM Session
+        WHERE SesTournament={$tourId} AND SesOrder={$session} AND SesType='Q'");
+    $ses = safe_fetch($rs);
+    if (!$ses) return array('error' => 'Départ introuvable.');
+
+    $targets      = intval($ses->SesTar4Session);
+    $athPerTarget = intval($ses->SesAth4Target);
+    $firstTarget  = max(1, intval($ses->SesFirstTarget));
+    if ($targets <= 0 || $athPerTarget <= 0) {
+        return array('error' => 'Départ sans cible configurée.');
+    }
+
+    // même table de lettres que QP_UpdateParticipant (Modules/Custom/PlanQualifs/lib/models.php)
+    $letters = array(1 => 'A', 2 => 'B', 3 => 'C', 4 => 'D', 5 => 'E', 6 => 'F', 7 => 'G', 8 => 'H');
+
+    $occupied = array();
+    $rsOcc = safe_r_sql("SELECT QuTarget, QuLetter FROM Qualifications
+        INNER JOIN Entries ON QuId=EnId
+        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1
+          AND QuSession={$session} AND QuTarget!=0 AND QuLetter!=''");
+    while ($r = safe_fetch($rsOcc)) $occupied[intval($r->QuTarget) . '|' . $r->QuLetter] = true;
+
+    // les cibles d'un départ sont numérotées [SesFirstTarget .. SesFirstTarget+SesTar4Session-1],
+    // PAS [1..SesTar4Session] — confirmé par Partecipants/TargetFromRank.php, qui rejette toute
+    // cible hors de cet intervalle (`SesFirstTarget > destFrom` ou `SesTar4Session+SesFirstTarget-1
+    // < destTo`). `Tournament/ManSessions.php` permet de régler "Première Cible" par départ
+    // (ex. départ 2 commence à la cible 6) pour que plusieurs départs successifs sur le même
+    // créneau se partagent la même salle sans se chevaucher physiquement.
+    $emptySlots = array();
+    for ($t = $firstTarget; $t <= $firstTarget + $targets - 1; $t++) {
+        for ($l = 1; $l <= min($athPerTarget, count($letters)); $l++) {
+            $letter = $letters[$l];
+            if (!isset($occupied["{$t}|{$letter}"])) {
+                $emptySlots[] = array('target' => $t, 'letter' => $letter);
+            }
+        }
+    }
+    if (!count($emptySlots)) {
+        return array('assigned' => 0, 'requested' => 0, 'emptySlots' => 0, 'available' => 0);
+    }
+
+    // vivier 1 : archers déjà inscrits à ce tournoi mais pas encore affectés à un départ
+    $join  = 'INNER JOIN Qualifications ON QuId=EnId';
+    $where = "EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1 AND QuSession=0";
+    if (count($classIds)) {
+        $where .= ' AND EnClass IN (' . implode(',', array_map('StrSafe_DB', $classIds)) . ')';
+    }
+    if (count($sexList)) {
+        $where .= ' AND EnSex IN (' . implode(',', array_map('intval', $sexList)) . ')';
+    }
+    if (count($divIds)) {
+        $where .= ' AND EnDivision IN (' . implode(',', array_map('StrSafe_DB', $divIds)) . ')';
+    }
+    if ($clubPrefix !== '') {
+        $join  .= ' INNER JOIN Countries ON CoId=EnCountry AND CoTournament=EnTournament';
+        $where .= ' AND CoCode LIKE ' . StrSafe_DB($clubPrefix . '%');
+    }
+
+    $pool = array();
+    $rsPool = safe_r_sql("SELECT EnId FROM Entries {$join} WHERE {$where}");
+    while ($r = safe_fetch($rsPool)) $pool[] = array('type' => 'existing', 'enId' => intval($r->EnId));
+
+    // vivier 2 : licenciés fédéraux (LookUpEntries) pas encore inscrits à ce tournoi. LueDivision/
+    // LueClass n'y sont en pratique jamais renseignés (constaté en base) : l'éligibilité "catégorie
+    // d'âge" est donc dérivée de la date de naissance + sexe (même règle que
+    // FP_PickClassAndDivisionForArcher, qui fera le choix précis division/classe à la création) ;
+    // l'arme n'est filtrable qu'au moment de ce choix, pas sur le vivier.
+    $lueWhere = "Lue.LueDefault='1'
+        AND Lue.LueCtrlCode IS NOT NULL AND Lue.LueCtrlCode!='0000-00-00'
+        AND NOT EXISTS (SELECT 1 FROM Entries ex WHERE ex.EnTournament={$tourId} AND ex.EnCode=Lue.LueCode AND ex.EnIocCode=Lue.LueIocCode)
+        AND EXISTS (
+            SELECT 1 FROM Classes
+            WHERE ClTournament={$tourId} AND ClAthlete='1' AND ClSex IN (-1,Lue.LueSex)
+              AND (YEAR(T.ToWhenTo) - YEAR(Lue.LueCtrlCode)) BETWEEN ClAgeFrom AND ClAgeTo"
+              . (count($classIds) ? ' AND ClId IN (' . implode(',', array_map('StrSafe_DB', $classIds)) . ')' : '') . "
+        )";
+    if (count($sexList)) {
+        $lueWhere .= ' AND Lue.LueSex IN (' . implode(',', array_map('intval', $sexList)) . ')';
+    }
+    if ($clubPrefix !== '') {
+        $lueWhere .= ' AND Lue.LueCountry LIKE ' . StrSafe_DB($clubPrefix . '%');
+    }
+
+    $rsLue = safe_r_sql("SELECT Lue.* FROM LookUpEntries Lue
+        INNER JOIN Tournament T ON T.ToId={$tourId}
+        WHERE {$lueWhere}");
+    while ($r = safe_fetch($rsLue)) $pool[] = array('type' => 'lue', 'lue' => $r);
+
+    shuffle($pool);
+    shuffle($emptySlots);
+
+    $requested = intval($count) > 0 ? intval($count) : count($emptySlots);
+    $maxSlots  = min($requested, count($emptySlots));
+
+    $defTargets = getTargets();
+    $created    = 0;
+    $assigned   = 0;
+    $slotIdx    = 0;
+
+    foreach ($pool as $item) {
+        if ($assigned >= $maxSlots) break;
+
+        if ($item['type'] === 'lue') {
+            $archer = FP_CreateEntryFromLue($item['lue'], $tourId, $classIds, $divIds, $defTargets);
+            if ($archer === null) continue;
+            $created++;
+        } else {
+            $archer = intval($item['enId']);
+        }
+
+        $slot     = $emptySlots[$slotIdx++];
+        $targetNo = $session . str_pad((string) $slot['target'], 3, '0', STR_PAD_LEFT) . $slot['letter'];
+        safe_w_sql("UPDATE Qualifications
+            SET QuSession={$session}, QuTarget=" . intval($slot['target']) . ",
+                QuLetter=" . StrSafe_DB($slot['letter']) . ",
+                QuTargetNo=" . StrSafe_DB($targetNo) . "
+            WHERE QuId={$archer} AND QuSession=0");
+        $assigned++;
+    }
+
+    return array(
+        'assigned'   => $assigned,
+        'requested'  => $requested,
+        'emptySlots' => count($emptySlots),
+        'available'  => count($pool),
+        'created'    => $created,
+    );
+}
+
+/**
+ * Vide un départ de qualification : supprime complètement (Entries+Qualifications) TOUS les
+ * archers actuellement sur ce départ, qu'ils aient été ajoutés par "Compléter le départ" (base
+ * fédérale ou orphelins réaffectés) ou qu'ils soient là depuis la saisie/import initial des
+ * participants — choix explicite de l'utilisateur (outil de simulation sur tournoi de test,
+ * "vider" = l'archer disparaît du tournoi, pas juste du départ). Irréversible : contrairement au
+ * reste du module, il n'y a pas de "dé-vider" possible une fois les lignes supprimées.
+ */
+function FP_EmptyQualSession($session, $tourId) {
+    $session = intval($session);
+    $tourId  = intval($tourId);
+
+    checkFullACL(AclRoot, '', AclReadWrite);
+    if (IsBlocked(BIT_BLOCK_QUAL)) {
+        return array('error' => 'Les qualifications sont verrouillées pour ce tournoi.');
+    }
+
+    $ids = array();
+    $rs = safe_r_sql("SELECT EnId FROM Entries INNER JOIN Qualifications ON QuId=EnId
+        WHERE EnTournament={$tourId} AND QuSession={$session}");
+    while ($r = safe_fetch($rs)) $ids[] = intval($r->EnId);
+
+    if (count($ids)) {
+        $list = implode(',', $ids);
+        safe_w_sql("DELETE FROM Qualifications WHERE QuId IN ({$list})");
+        safe_w_sql("DELETE FROM Entries WHERE EnId IN ({$list})");
+    }
+
+    return array('emptied' => count($ids));
 }
 
 /**

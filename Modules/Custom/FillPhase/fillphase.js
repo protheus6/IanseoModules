@@ -42,10 +42,21 @@
         return el('span', { className: 'fp-badge fp-badge-' + status, text: labels[status] || status });
     }
 
+    // Sérialise params en query string ; une valeur tableau devient plusieurs paires key[]=valeur
+    // (PHP reconstitue alors $_REQUEST['key'] comme un tableau côté serveur).
     function doFetch(action, params) {
-        var qs = Object.keys(params || {}).map(function (k) {
-            return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
-        }).join('&');
+        var parts = [];
+        Object.keys(params || {}).forEach(function (k) {
+            var v = params[k];
+            if (Array.isArray(v)) {
+                v.forEach(function (item) {
+                    parts.push(encodeURIComponent(k + '[]') + '=' + encodeURIComponent(item));
+                });
+            } else {
+                parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+            }
+        });
+        var qs  = parts.join('&');
         var url = FP_AJAX + '?action=' + encodeURIComponent(action) + (qs ? '&' + qs : '');
         return fetch(url).then(function (r) { return r.json(); });
     }
@@ -292,6 +303,139 @@
         call('resetFinalEvent', { event: event, team: team }, null, 'Réinitialisation de « ' + label + ' »...');
     };
 
+    // Formulaire "Compléter le départ" : place au hasard des archers déjà inscrits au tournoi
+    // mais pas encore affectés à un départ, dans les emplacements (cible+lettre) encore libres.
+    var fpCompleteSession     = null;
+    var fpFilterOptionsCache  = null;
+
+    // Catégories d'âge : une case par tranche d'âge (sans le genre, déjà regroupé côté serveur —
+    // chaque case porte en data-attribute la liste des ClId qu'elle représente, en pratique un par
+    // genre). Armes : une case par arme, valeur = DivId directement.
+    function populateClassChecklist(container, groups) {
+        container.innerHTML = '';
+        (groups || []).forEach(function (g) {
+            var lbl = el('label');
+            var cb  = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.dataset.classIds = JSON.stringify(g.classIds || []);
+            lbl.appendChild(cb);
+            lbl.appendChild(document.createTextNode(' ' + (g.label || '')));
+            container.appendChild(lbl);
+        });
+    }
+
+    function populateDivisionChecklist(container, divisions) {
+        container.innerHTML = '';
+        (divisions || []).forEach(function (d) {
+            var lbl = el('label');
+            var cb  = document.createElement('input');
+            cb.type  = 'checkbox';
+            cb.value = d.id;
+            lbl.appendChild(cb);
+            lbl.appendChild(document.createTextNode(' ' + (d.label || d.id)));
+            container.appendChild(lbl);
+        });
+    }
+
+    function checkedValues(containerId) {
+        return Array.prototype.slice.call(
+            document.querySelectorAll('#' + containerId + ' input[type="checkbox"]:checked')
+        );
+    }
+
+    function showCompleteModal(session, emptySlots, options) {
+        fpCompleteSession = session;
+        document.getElementById('fpCompleteModalSession').textContent = session;
+        populateClassChecklist(document.getElementById('fpCompleteClass'), options.classes);
+        populateDivisionChecklist(document.getElementById('fpCompleteDivision'), options.divisions);
+        checkedValues('fpCompleteSex').forEach(function (cb) { cb.checked = false; });
+        document.getElementById('fpCompleteClubPrefix').value = '';
+        var countInput = document.getElementById('fpCompleteCount');
+        countInput.value = emptySlots > 0 ? emptySlots : 1;
+        countInput.max = emptySlots > 0 ? emptySlots : '';
+        document.getElementById('fpCompleteModal').classList.remove('fp-hidden');
+    }
+
+    window.fpOpenCompleteModal = function (session, emptySlots) {
+        if (fpFilterOptionsCache) {
+            showCompleteModal(session, emptySlots, fpFilterOptionsCache);
+            return;
+        }
+        doFetch('qualFilterOptions', {}).then(function (data) {
+            fpFilterOptionsCache = data;
+            showCompleteModal(session, emptySlots, data);
+        }).catch(function (e) {
+            showFetchError(null, e);
+        });
+    };
+
+    window.fpCloseCompleteModal = function () {
+        document.getElementById('fpCompleteModal').classList.add('fp-hidden');
+    };
+
+    window.fpSubmitCompleteModal = function () {
+        var session = fpCompleteSession;
+
+        var classIds = [];
+        checkedValues('fpCompleteClass').forEach(function (cb) {
+            (JSON.parse(cb.dataset.classIds || '[]')).forEach(function (id) { classIds.push(id); });
+        });
+        var sexList     = checkedValues('fpCompleteSex').map(function (cb) { return cb.value; });
+        var divIds      = checkedValues('fpCompleteDivision').map(function (cb) { return cb.value; });
+        var clubPrefix  = document.getElementById('fpCompleteClubPrefix').value.trim();
+        var count       = parseInt(document.getElementById('fpCompleteCount').value, 10) || 0;
+
+        window.fpCloseCompleteModal();
+        setStatus('Traitement...');
+        showOverlay('Complétion du départ ' + session + '...');
+        doFetch('completeQualSession', {
+            session: session, class: classIds, sex: sexList, division: divIds,
+            clubPrefix: clubPrefix, count: count
+        }).then(function (data) {
+            if (data && data.error) {
+                showFetchError(data);
+                fpLoadStatus(function () { hideOverlay(); });
+                return;
+            }
+            var msg;
+            if (data.emptySlots === 0 && data.assigned === 0) {
+                msg = 'Départ déjà complet, rien à ajouter.';
+            } else if (data.assigned < data.requested) {
+                msg = data.assigned + ' archer(s) ajouté(s) sur ' + data.requested + ' demandé(s) ' +
+                    '(seulement ' + data.available + ' disponible(s) avec ces filtres).';
+            } else {
+                msg = data.assigned + ' archer(s) ajouté(s) au départ ' + session + '.';
+            }
+            setStatus(msg);
+            showOverlay('Mise à jour de l’affichage...');
+            fpLoadStatus(function () { hideOverlay(); });
+        }).catch(function (e) {
+            showFetchError(null, e);
+        });
+    };
+
+    window.fpEmptyQualSession = function (session) {
+        if (!window.confirm('Vider le départ ' + session + ' ? Tous les archers qui y sont affectés ' +
+            'seront entièrement supprimés du tournoi (inscription et scores compris), pas seulement ' +
+            'retirés de ce départ. Action irréversible.')) {
+            return;
+        }
+        setStatus('Traitement...');
+        showOverlay('Vidage du départ ' + session + '...');
+        doFetch('emptyQualSession', { session: session }).then(function (data) {
+            if (data && data.error) {
+                showFetchError(data);
+                fpLoadStatus(function () { hideOverlay(); });
+                return;
+            }
+            setStatus(data.emptied + ' archer(s) supprimé(s) du départ ' + session + '.');
+            showOverlay('Mise à jour de l’affichage...');
+            fpLoadStatus(function () { hideOverlay(); });
+        }).catch(function (e) {
+            showFetchError(null, e);
+        });
+    };
+
     function renderQual(rows) {
         var body = document.getElementById('fpQualBody');
         body.innerHTML = '';
@@ -314,7 +458,7 @@
 
             var tdAction = el('td');
             var filledDone = ses.total > 0 && ses.filled >= ses.total;
-            var btnFill = button(filledDone ? 'Déjà rempli' : 'Remplir tout le départ', function () {
+            var btnFill = button(filledDone ? 'Déjà saisi' : 'Saisir tout le départ', function () {
                 window.fpFillQual(ses.session);
             }, filledDone ? 'fp-btn-done' : 'fp-btn-go');
             if (filledDone) btnFill.disabled = true;
@@ -335,6 +479,24 @@
             );
             if (!anyFilledSes) btnValidate.disabled = true;
             tdAction.appendChild(btnValidate);
+            tdAction.appendChild(document.createTextNode(' '));
+
+            // "Compléter"/"Vider" sont le même bouton : une fois le départ complet (plus de place
+            // libre, et au moins une cible physique), il sert à le vider plutôt qu'à le compléter.
+            // Un départ sans aucune cible configurée (capacity=0) reste "Départ complet" désactivé,
+            // comme avant — il n'y a jamais rien à compléter ni à vider.
+            var emptySlots = ses.emptySlots || 0;
+            var noCapacity = !ses.capacity;
+            var isFull     = !noCapacity && emptySlots <= 0;
+            var btnComplete = button(
+                isFull ? 'Vider le départ' : (emptySlots > 0 ? 'Compléter le départ' : 'Départ complet'),
+                isFull
+                    ? function () { window.fpEmptyQualSession(ses.session); }
+                    : function () { window.fpOpenCompleteModal(ses.session, emptySlots); },
+                isFull ? 'fp-btn-danger' : (emptySlots > 0 ? 'fp-btn-go' : 'fp-btn-done')
+            );
+            if (noCapacity) btnComplete.disabled = true;
+            tdAction.appendChild(btnComplete);
             trHead.appendChild(tdAction);
 
             body.appendChild(trHead);
@@ -350,7 +512,7 @@
 
                 var tdDistAction = el('td');
                 var distFilledDone = d.total > 0 && d.filled >= d.total;
-                var btnDistFill = button(distFilledDone ? 'Déjà remplie' : 'Remplir cette série', function () {
+                var btnDistFill = button(distFilledDone ? 'Déjà saisie' : 'Saisir cette série', function () {
                     window.fpFillQualDist(ses.session, d.dist);
                 }, distFilledDone ? 'fp-btn-done' : 'fp-btn-go');
                 if (distFilledDone) btnDistFill.disabled = true;
