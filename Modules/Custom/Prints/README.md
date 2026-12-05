@@ -27,11 +27,22 @@ menus d'iAnseo. Accessible depuis le menu **Outils → Impression**.
     supplémentaires d'un archer qui comptent pas pour le classement
     officiel). Filtrables par nombre de places, région/dépt, et
     recalcul du classement.
-- **Finales individuelles / par équipes** *(si activées)* :
+- **Finales individuelles / par équipes** *(si activées, ou si une
+  épreuve est en Round Robin)* :
   - Tableau des feuilles de marque de finales, organisé par catégorie et
     session, avec un code couleur (en attente / en cours / terminé) mis à
     jour automatiquement.
-  - Résultats des finales.
+  - Résultats des finales : une ligne avec les épreuves principales
+    (pas les sous-épreuves de classement) et « Toutes les épreuves ».
+    Un clic ouvre un seul PDF (`PrnBracketFull.php`) qui contient :
+    - les poules et matchs Round Robin de l'épreuve, s'il y en a ;
+    - son **tableau complet** : une colonne par tour, tous les matchs du
+      tour rangés par place (sous-épreuves incluses), cible, tête de
+      série, drapeau, club, score et barrage ; trait vert vers le match
+      suivant du vainqueur, trait rouge vers celui du perdant. Sans
+      sous-épreuve, les perdants apparaissent avec leur classement. Les
+      BYE sont déduits automatiquement. A4 paysage jusqu'à 32 places,
+      A3 au-delà (`&Format=A4` ou `&Format=A3` pour forcer).
 - **Fin du concours** : livret complet des résultats (qualifs + finales),
   et liste des médailles, filtrables par nombre de places et région/dépt.
 

@@ -240,6 +240,54 @@ foreach ($_fstSessions as $_sk => $_s) {
 $_fstFilledParam = $_fstFilled ? '&amp;ScoreFilled=1' : '';
 $_fstQRParam     = ($_iskIsNgLite && !$_fstFilled) ? '&amp;QRCode[]=ISK-NG' : '';
 
+// ── Données pour « Résultats Finales » ─────────────────────────────────────────
+// Seules les épreuves principales (sans épreuve parente) sont listées. Le PDF
+// PrnBracketFull.php gère tout le reste : poules Round Robin s'il y en a, puis
+// le tableau complet avec toutes les sous-épreuves de classement.
+$_resRoots  = array(0 => array(), 1 => array());
+$_resEvents = array(0 => array(), 1 => array());
+$_resRs = safe_r_sql(
+	'SELECT EvCode, EvEventName, EvTeamEvent, EvCodeParent'
+	. ' FROM Events'
+	. ' WHERE EvTournament=' . StrSafe_DB($_SESSION['TourId'])
+	. '   AND (EvFinalFirstPhase!=0 OR EvElimType=5)'
+	. ' ORDER BY EvProgr, EvCode'
+);
+while ($_resRow = safe_fetch($_resRs)) {
+	$_resEvents[$_resRow->EvTeamEvent ? 1 : 0][$_resRow->EvCode] = $_resRow;
+}
+safe_free_result($_resRs);
+foreach ($_resEvents as $_resTeam => $_resList) {
+	foreach ($_resList as $_resCode => $_resEv) {
+		$_resParent = (string)$_resEv->EvCodeParent;
+		if ($_resParent === '' || $_resParent === (string)$_resCode || !isset($_resList[$_resParent])) {
+			$_resRoots[$_resTeam][$_resCode] = $_resEv;
+		}
+	}
+	// Parentés en boucle (données incohérentes) : tout afficher plutôt que rien
+	if (!$_resRoots[$_resTeam] && $_resList) $_resRoots[$_resTeam] = $_resList;
+}
+
+/**
+ * Liste « Résultats Finales » sur une seule ligne, comme les autres sections :
+ * « Toutes les épreuves », puis un lien par épreuve principale (nom complet en
+ * info-bulle). Le PDF contient Round Robin, tableau complet et sous-épreuves.
+ */
+function _prnResList($roots, $team, $pdfImg) {
+	if (empty($roots)) {
+		echo '<em>Aucune épreuve avec tableau ou Round Robin.</em>';
+		return;
+	}
+	$url = 'PrnBracketFull.php?Team=' . ($team ? 1 : 0);
+	echo '	<a href="' . $url . '" class="Link" target="PrintOut" style="white-space:nowrap">' . $pdfImg . '&nbsp;Toutes les épreuves</a>';
+	foreach ($roots as $code => $ev) {
+		echo '	&nbsp;&nbsp;';
+		echo '	<a href="' . $url . '&amp;Event[]=' . rawurlencode($code) . '" class="Link" target="PrintOut" style="white-space:nowrap"'
+			. ' title="' . htmlspecialchars($code . ' - ' . get_text($ev->EvEventName, '', '', true)) . '">'
+			. $pdfImg . '&nbsp;' . htmlspecialchars($code) . '</a>';
+	}
+}
+
 $IncludeJquery = true;
 include('Common/Templates/head.php');
 
@@ -659,7 +707,8 @@ echo '<script>
 </script>';
 
 
-if ($_SESSION['MenuFinIDo'] ) {
+// Section affichée aussi pour les épreuves 100 % Round Robin (sans phase finale)
+if (!empty($_SESSION['MenuFinIDo']) || !empty($_resRoots[0])) {
 	
 	// ── Finales Individuelles ────────────────────────────────────────────────────────────
 	echo '<tr class="acc-title"><th class="Title">Finales Individuelles</th></tr>';
@@ -813,16 +862,17 @@ if ($_SESSION['MenuFinIDo'] ) {
 		echo '</td></tr>';
 	}
 
-	// ── Résultats Finales ─────────────────────────────────────────────────────────
-	echo '<tr class="acc-header"><th class="SubTitle">Résultats Finales</th></tr>';
+	// ── Résultats Finales : une ligne par épreuve principale → PDF complet (Round Robin + tableau) ──
+	echo '<tr class="acc-header"><th class="SubTitle">Résultats Finales Individuelles</th></tr>';
 	echo '<tr class="acc-body"><td class="Center" style="padding:8px">';
-	echo '	<a href="PrnRankingNoBrk.php" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Individuel</a>';
+	_prnResList($_resRoots[0], 0, $pdf_img);
 	echo '</td></tr>';
 
 }
 
 
-if ($_SESSION['MenuFinTDo'] ) {
+// Section affichée aussi pour les épreuves 100 % Round Robin (sans phase finale)
+if (!empty($_SESSION['MenuFinTDo']) || !empty($_resRoots[1])) {
 
 	// ── Finales par Équipes ────────────────────────────────────────────────────────────
 	echo '<tr class="acc-title"><th class="Title">Finales par Équipes</th></tr>';
@@ -971,10 +1021,10 @@ if ($_SESSION['MenuFinTDo'] ) {
 		echo '</td></tr>';
 	}
 
-	// ── Résultats Finales ─────────────────────────────────────────────────────────
-	echo '<tr class="acc-header"><th class="SubTitle">Résultats Finales</th></tr>';
+	// ── Résultats Finales : une ligne par épreuve principale → PDF complet (Round Robin + tableau) ──
+	echo '<tr class="acc-header"><th class="SubTitle">Résultats Finales par Équipes</th></tr>';
 	echo '<tr class="acc-body"><td class="Center" style="padding:8px">';
-	echo '	<a href="PrnRankingTeamNoBrk.php" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Équipe</a>';
+	_prnResList($_resRoots[1], 1, $pdf_img);
 	echo '</td></tr>';
 
 }
