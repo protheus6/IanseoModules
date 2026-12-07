@@ -547,8 +547,5 @@
 		return box;
 	}
 
-	window.addEventListener("beforeunload", function (e) {
-		if (editor && editor.dirty) { e.preventDefault(); e.returnValue = ""; }
-	});
 	render();
 })();
