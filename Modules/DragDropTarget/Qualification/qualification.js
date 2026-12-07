@@ -6,9 +6,9 @@
 
 /* The picking list, the "without session" section, the target cards and the
    target face recap are now rendered server-side by index.php (SSR), so the
-   initial load no longer needs blasonRecap()/loadPickingList()/
-   loadUnassignedSection()/getCible() — those stay in use for refreshing
-   content after an action (move, delete, clear…), see moveArcher() etc. */
+   initial load no longer needs blasonRecap()/getCible() — those stay in use
+   for refreshing content after an action (move, delete, clear…), with
+   reloadPickingList() for the whole left column, see moveArcher() etc. */
 $(function () {
     loadDragula();
     pqInitHoverStructure();
@@ -69,12 +69,56 @@ function blasonRecap() {
 }
 
 /* ----------------------------------------------------------
-   Full picking list (session groups)
+   Full picking list (groups + "without session" section)
+   Rebuilt server-side after each change ('pickingListAll'), so that a
+   new target face, distance or category gets its group (e.g. archer
+   added or edited in PopEdit) and an emptied group disappears.
+   Open groups, scroll position, search and "assigned" filter are kept.
 ---------------------------------------------------------- */
-function loadPickingList(container) {
-    $(container).find('[id^=blsItem-]').not('#blsItem-unassigned').each(function () {
-        loadOnePickingItem(this);
+var _pickingListReq     = 0;     // number of the latest refresh request
+var _pickingListPending = null;  // {req, html} received during a drag, applied at dragend
+
+function pickingGroupKey(item) {
+    var $i = $(item);
+    if ($i.is('#tgl-unassigned'))      return 'unassigned';
+    if ($i.is('[data-pq-category]'))   return 'cat:' + $i.attr('data-pq-category');
+    return 'face:' + $i.attr('data-pq-blason') + '||' + $i.attr('data-pq-distance');
+}
+
+function reloadPickingList() {
+    var req = ++_pickingListReq;
+    $.get(QP_ROOT + 'ajax.php', {
+        action: 'pickingListAll',
+        sessId: $('#departId').val(),
+        sort:   QP_SORT,
+        _ts:    Date.now()
+    }, function (html) {
+        if (req !== _pickingListReq) return;   // a more recent refresh is on its way
+        if (drakeInstance && drakeInstance.dragging) {
+            _pickingListPending = { req: req, html: html };   // never replace the list under a dragged card
+            return;
+        }
+        _pickingListPending = null;
+        applyPickingList(html);
     });
+}
+
+function applyPickingList(html) {
+    var list = $('#PickingList');
+    var open = {};
+    list.find('.qp-accordion-item.qp-open').each(function () { open[pickingGroupKey(this)] = true; });
+    var scroll = list.scrollTop();
+
+    list.html(html);
+
+    list.find('.qp-accordion-item').each(function () {
+        if (open[pickingGroupKey(this)]) {
+            $(this).addClass('qp-open').find('.qp-accordion-body').first().removeClass('qp-hidden');
+        }
+    });
+    list.scrollTop(scroll);
+    filterPickingList();   // search + "show assigned" toggle
+    loadDragula();
 }
 
 function loadOnePickingItem(elt) {
@@ -170,8 +214,7 @@ function moveArcher(archer, source, target) {
         if (source) getCible($(source).parent().closest('[id^=Cible-]'));
         var oldCible = $(archer).find('input.cibleNum').val();
         if (oldCible && oldCible !== '0') getCible($('#Cible-' + oldCible));
-        loadPickingList($('#PickingList'));
-        loadUnassignedSection();
+        reloadPickingList();
         blasonRecap();
     });
 }
@@ -189,8 +232,7 @@ function removeCible(item) {
         _ts:      Date.now()
     }, function () {
         getCible(cible);
-        loadPickingList($('#PickingList'));
-        loadUnassignedSection();
+        reloadPickingList();
         blasonRecap();
     });
 }
@@ -249,7 +291,7 @@ $(document).on('drop', '.qp-cible-wrap', function (e) {
         for (var c = minC; c <= maxC; c++) {
             getCible($('#Cible-' + c)[0]);
         }
-        loadPickingList($('#PickingList'));
+        reloadPickingList();
         blasonRecap();
     });
 });
@@ -264,8 +306,7 @@ function clearAllCibles() {
         sessId: $('#departId').val()
     }, function () {
         $('[id^=Cible-]').each(function () { getCible(this); });
-        loadPickingList($('#PickingList'));
-        loadUnassignedSection();
+        reloadPickingList();
         blasonRecap();
     });
 }
@@ -577,6 +618,17 @@ function loadDragula() {
     drakeInstance.on('remove', function (el, container, source) {
         moveArcher(el, source, null);
     });
+    // Picking list refreshed during the drag: apply it once the drag is over
+    // (deferred: loadDragula() must not destroy the drake inside its own event)
+    drakeInstance.on('dragend', function () {
+        if (_pickingListPending === null) return;
+        setTimeout(function () {
+            var p = _pickingListPending;
+            if (p === null || (drakeInstance && drakeInstance.dragging)) return;
+            _pickingListPending = null;
+            if (p.req === _pickingListReq) applyPickingList(p.html);   // else a newer list is coming (e.g. after the drop)
+        }, 0);
+    });
 }
 
 /* ============================================================
@@ -724,8 +776,7 @@ $(function () {
         document.getElementById('qpPeModal').style.display = 'none';
         document.getElementById('qpPeIframe').src = 'about:blank';
         $('[id^=Cible-]').each(function () { getCible(this); });
-        loadPickingList($('#PickingList'));
-        loadUnassignedSection();
+        reloadPickingList();
         blasonRecap();
     };
 
@@ -784,8 +835,7 @@ $(function () {
         $.get(QP_ROOT + 'ajax.php', { action: 'deleteArcher', athId: athId, sessId: QP_SESS_ID })
             .always(function () {
                 $('[id^=Cible-]').each(function () { getCible(this); });
-                loadPickingList($('#PickingList'));
-                loadUnassignedSection();
+                reloadPickingList();
                 blasonRecap();
             });
     });

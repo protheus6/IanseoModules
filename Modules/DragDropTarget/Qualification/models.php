@@ -1638,3 +1638,100 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
     </div>
     <?php
 }
+
+// ---------------------------------------------------------------
+// Whole picking list (left column): one accordion group per target face x distance
+// (sort 0) or per category (sort 1), then the "without session" section.
+// Used for the first display (index.php) and by the 'pickingListAll' action after
+// each change, so that a new target face, distance or category gets its group and
+// an emptied group disappears.
+// ---------------------------------------------------------------
+function qp_render_picking_list(QP_Session $session, int $sortBy, int $tourId): void
+{
+    if ($sortBy == 1): ?>
+        <!-- Grouped by category -->
+        <?php foreach ($session->listByCategory() as $cat):
+          $catDists = $cat->distances; ksort($catDists);
+          $catDistStr = !empty($catDists) ? ' - ' . implode('/', $catDists) : '';
+          $catItems   = array_filter($session->participants, fn($p) => $p->getCategory() === $cat->name);
+          $catAffected = count(array_filter($catItems, fn($p) => $p->target > 0));
+        ?>
+          <div class="pq-halo-category qp-accordion-item" id="tcat-<?= htmlspecialchars($cat->name) ?>"
+		  data-pq-category="<?= $cat->name ?>"
+		  >
+            <div class="qp-accordion-header"
+                 onclick="qpToggle(this)">
+              <span><?= htmlspecialchars($cat->name . $catDistStr) ?></span>
+              <span class="qp-counts">
+                (<span class="memberAffectedCount<?= $catAffected != $cat->count ? ' memberAffectedCount-hl' : '' ?>"><?= $catAffected ?></span>/<span class="memberCount"><?= $cat->count ?></span>)
+              </span>
+              <span class="qp-chevron">▼</span>
+            </div>
+            <div class="qp-accordion-body qp-hidden">
+              <div class="ddsrc"
+                   id="blsItem-<?= htmlspecialchars($cat->name) ?>"
+                   data-category="<?= htmlspecialchars($cat->name) ?>"
+                   data-blason="">
+                <div class="blasonContent dragula-container"><?php foreach ($catItems as $item) qp_render_picking_item($item, $cat->name, $sortBy); ?></div>
+              </div>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      <?php else: ?>
+        <!-- Grouped by target face (physical type) × distance -->
+        <?php $blasonIdx = 0; foreach ($session->blasonDistanceGroups() as $group): $blasonIdx++;
+          $alias    = $group['alias'];
+          $distance = $group['distance'];
+          $label    = $alias . ($distance > 0 ? ' - ' . $group['distanceName'] : '');
+          $blItems    = array_filter($session->participants, fn($p) => isset($p->blason) && $p->blason->displayName() === $alias && $p->distance === $distance);
+          $blTotal    = count($blItems);
+          $blAffected = count(array_filter($blItems, fn($p) => $p->target > 0));
+        ?>
+          <div class="pq-halo-blason qp-accordion-item" id="tgl-<?= $blasonIdx ?>"
+		  data-pq-blason="<?= htmlspecialchars($alias, ENT_QUOTES) ?>"
+		  data-pq-distance="<?= $distance ?>"
+		  >
+            <div class="qp-accordion-header"
+                 onclick="qpToggle(this)">
+              <span><?= htmlspecialchars($label) ?></span>
+              <span class="qp-counts">
+                (<span class="memberAffectedCount<?= $blAffected != $blTotal ? ' memberAffectedCount-hl' : '' ?>"><?= $blAffected ?></span>/<span class="memberCount"><?= $blTotal ?></span>)
+              </span>
+              <span class="qp-chevron">▼</span>
+            </div>
+            <div class="qp-accordion-body qp-hidden">
+              <div class="ddsrc"
+                   id="blsItem-<?= $blasonIdx ?>"
+                   data-blason=""
+                   data-blason-alias="<?= htmlspecialchars($alias, ENT_QUOTES) ?>"
+                   data-blason-distance="<?= $distance ?>"
+                   data-category="">
+                <div class="blasonContent dragula-container"><?php foreach ($blItems as $item) qp_render_picking_item($item, '', $sortBy); ?></div>
+              </div>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      <?php endif; ?>
+
+      <!-- Archers without session section -->
+      <?php
+        ob_start();
+        $unassignedCount = qp_render_unassigned_list($tourId);
+        $unassignedHtml  = ob_get_clean();
+      ?>
+      <div class="qp-accordion-item qp-unassigned-section" id="tgl-unassigned" style="<?= $unassignedCount > 0 ? '' : 'display:none;' ?>">
+        <div class="qp-accordion-header qp-unassigned-header" onclick="qpToggle(this)">
+          <span><?= get_text('WithoutSession', 'DragDropTarget') ?></span>
+          <span class="qp-counts">
+            (<span class="memberAffectedCount<?= $unassignedCount > 0 ? ' memberAffectedCount-hl' : '' ?>">0</span>/<span class="memberCount"><?= $unassignedCount ?></span>)
+          </span>
+          <span class="qp-chevron">▼</span>
+        </div>
+        <div class="qp-accordion-body qp-hidden">
+          <div class="ddsrc" id="blsItem-unassigned" data-unassigned="1" data-blason="" data-blason-alias="" data-category="">
+            <div class="blasonContent dragula-container"><?= $unassignedHtml ?></div>
+          </div>
+        </div>
+      </div>
+    <?php
+}

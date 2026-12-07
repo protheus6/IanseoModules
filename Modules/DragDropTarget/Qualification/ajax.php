@@ -154,6 +154,17 @@ switch ($action) {
         break;
 
     // ---------------------------------------------------------------
+    // Whole picking list (groups + archers without session), rebuilt after each
+    // change: a new target face / distance / category gets its group, an emptied
+    // group disappears (same rendering as index.php)
+    // ---------------------------------------------------------------
+    case 'pickingListAll':
+        $sort    = isset($_GET['sort']) ? intval($_GET['sort']) : 0;
+        $session = new QP_Session($tourId, $sessId);
+        qp_render_picking_list($session, $sort, $tourId);
+        break;
+
+    // ---------------------------------------------------------------
     // Archers list without session (QuSession = 0)
     // ---------------------------------------------------------------
     case 'unassignedList':
