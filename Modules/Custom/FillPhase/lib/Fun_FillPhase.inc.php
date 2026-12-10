@@ -4,8 +4,10 @@
  * et avancement auto des matchs de finales), pour tester un tournoi rapidement.
  *
  * Toute l'écriture en base réutilise les chemins existants du cœur d'iAnseo :
- *  - Qualifications : même requête/UPDATE que Api/ISK-NG/Lib.php::DoImportData() (case 'Q'),
- *    puis CalculateRanks() (même fichier) pour tous les recalculs de classement.
+ *  - Qualifications : même requête/UPDATE que Api/ISK-NG/Lib.php::DoImportData() (case 'Q'), puis
+ *    FP_RecalcQualRanks() qui rejoue CalcRank() (Qualification/Fun_Qualification.local.inc.php,
+ *    les mêmes fonctions que les liens "Classement par distance"/"Classement général" de
+ *    Qualification/index.php) pour tous les recalculs de classement.
  *  - Finales : Final/Fun_MatchTotal.inc.php::UpdateArrowString() (qui appelle EvaluateMatch())
  *    puis Final/Fun_ChangePhase.inc.php::move2NextPhase()/move2NextPhaseTeam().
  */
@@ -516,11 +518,29 @@ function FP_FillQualSession($session, $tourId) {
 }
 
 /**
+ * Relance le calcul du classement exactement comme le ferait un clic sur les liens "Classement
+ * par distance" puis "Classement général" de Qualification/index.php (CalcRank.php, fonction
+ * CalcRank() de Qualification/Fun_Qualification.local.inc.php) : classement par division/classe
+ * pour la série $dist, puis classement général (toutes séries confondues, dist=0) — ce second
+ * appel est celui qui recalcule aussi le classement absolu et remet à jour les barrages
+ * (ResetShootoff/ResetElimRows) des catégories dont le classement a changé. CalcRank() ne prend
+ * pas de tournoi en paramètre (elle lit $_SESSION['TourId']) : comme FillPhase ne travaille
+ * jamais que sur le tournoi en session, c'est cohérent sans le passer explicitement.
+ */
+function FP_RecalcQualRanks($dist) {
+    $dist = intval($dist);
+    if (CalcRank($dist)) return false;
+    if (CalcRank(0))     return false;
+    return true;
+}
+
+/**
  * Remplit une seule série (distance) non remplie d'un départ de qualification avec des
- * flèches valides tirées au sort, puis recalcule les classements. Idempotent (ne touche pas
- * les feuilles qui ont déjà un score). Ne valide pas les feuilles de marque — l'utilisateur
- * les valide lui-même (écran standard ou bouton "Valider" de ce module), comme dans le vrai
- * flux de travail (saisie des scores, puis validation séparée par scan de code-barres).
+ * flèches valides tirées au sort, puis recalcule les classements (par série, puis général —
+ * voir FP_RecalcQualRanks()). Idempotent (ne touche pas les feuilles qui ont déjà un score). Ne
+ * valide pas les feuilles de marque — l'utilisateur les valide lui-même (écran standard ou
+ * bouton "Valider" de ce module), comme dans le vrai flux de travail (saisie des scores, puis
+ * validation séparée par scan de code-barres).
  */
 function FP_FillQualDistance($session, $dist, $tourId) {
     $session = intval($session);
@@ -543,9 +563,7 @@ function FP_FillQualDistance($session, $dist, $tourId) {
 
     $sql = "SELECT EnId, TfT{$dist} AS TargetId,
             IF(TfGoldsChars{$dist}='',IF(TfGoldsChars='',ToGoldsChars,TfGoldsChars),TfGoldsChars{$dist}) AS GoldsChars,
-            IF(TfXNineChars{$dist}='',IF(TfXNineChars='',ToXNineChars,TfXNineChars),TfXNineChars{$dist}) AS XNineChars,
-            EnIndClEvent, EnIndFEvent, EnTeamClEvent, (EnTeamFEvent+EnTeamMixEvent) AS EnTeamFinals,
-            (ToElabTeam!=127) AS MakeTeamsFlag
+            IF(TfXNineChars{$dist}='',IF(TfXNineChars='',ToXNineChars,TfXNineChars),TfXNineChars{$dist}) AS XNineChars
         FROM Entries
         INNER JOIN Qualifications ON QuId=EnId
         INNER JOIN Tournament ON ToId=EnTournament
@@ -554,7 +572,6 @@ function FP_FillQualDistance($session, $dist, $tourId) {
           AND QuSession={$session} AND QuD{$dist}ArrowString=''";
     $rs = safe_r_sql($sql);
 
-    $toRank = array('RnkIndCat' => array(), 'RnkIndFin' => array(), 'RnkTeamCat' => array(), 'RnkTeamFin' => array());
     $filled = 0;
 
     while ($r = safe_fetch($rs)) {
@@ -584,18 +601,79 @@ function FP_FillQualDistance($session, $dist, $tourId) {
 
         if (safe_w_affected_rows()) {
             $filled++;
-            if ($r->EnIndClEvent)                        $toRank['RnkIndCat'][]  = $r->EnId;
-            if ($r->EnIndFEvent)                         $toRank['RnkIndFin'][]  = $r->EnId;
-            if ($r->MakeTeamsFlag && $r->EnTeamClEvent)  $toRank['RnkTeamCat'][] = $r->EnId;
-            if ($r->MakeTeamsFlag && $r->EnTeamFinals)   $toRank['RnkTeamFin'][] = $r->EnId;
         }
     }
 
     if ($filled) {
-        CalculateRanks($toRank, $tourId, $dist);
+        FP_RecalcQualRanks($dist);
     }
 
     return array('filled' => $filled);
+}
+
+/**
+ * Supprime les scores de toutes les séries d'un départ de qualification (l'inverse de
+ * FP_FillQualSession()), série par série.
+ */
+function FP_ClearQualSession($session, $tourId) {
+    $session = intval($session);
+    $tourId  = intval($tourId);
+
+    $dists   = getArrowEnds($session, 0, $tourId);
+    $cleared = 0;
+
+    foreach (array_keys($dists) as $dist) {
+        $res = FP_ClearQualDistance($session, intval($dist), $tourId);
+        if (!empty($res['error'])) return $res;
+        $cleared += $res['cleared'];
+    }
+
+    return array('cleared' => $cleared);
+}
+
+/**
+ * Supprime les scores d'une seule série (distance) d'un départ de qualification — l'inverse de
+ * FP_FillQualDistance() : remet les champs à vide/zéro et redescend QuConfirm/QuSigned pour
+ * cette série (une feuille sans score ne peut pas rester confirmée/signée), puis recalcule les
+ * classements (par série, puis général — voir FP_RecalcQualRanks()). N'affecte pas l'affectation
+ * cible/lettre de l'archer : seuls les scores sont effacés. Idempotent : ne touche que les
+ * feuilles qui ont effectivement un score sur cette série.
+ */
+function FP_ClearQualDistance($session, $dist, $tourId) {
+    $session = intval($session);
+    $dist    = intval($dist);
+    $tourId  = intval($tourId);
+
+    checkFullACL(AclQualification, '', AclReadWrite);
+    if (IsBlocked(BIT_BLOCK_QUAL)) {
+        return array('error' => 'La qualification est verrouillée pour ce tournoi.');
+    }
+
+    $ids = array();
+    $rs  = safe_r_sql("SELECT EnId FROM Entries
+        INNER JOIN Qualifications ON QuId=EnId
+        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1
+          AND QuSession={$session} AND QuD{$dist}ArrowString!=''");
+    while ($r = safe_fetch($rs)) {
+        $ids[] = intval($r->EnId);
+    }
+    if (!count($ids)) {
+        return array('cleared' => 0);
+    }
+
+    $bit = 1 << $dist;
+    safe_w_sql("UPDATE Qualifications SET
+            QuD{$dist}ArrowString='', QuD{$dist}Score=0, QuD{$dist}Gold=0, QuD{$dist}Xnine=0, QuD{$dist}Hits=0,
+            QuScore=QuD1Score+QuD2Score+QuD3Score+QuD4Score+QuD5Score+QuD6Score+QuD7Score+QuD8Score,
+            QuGold=QuD1Gold+QuD2Gold+QuD3Gold+QuD4Gold+QuD5Gold+QuD6Gold+QuD7Gold+QuD8Gold,
+            QuXnine=QuD1Xnine+QuD2Xnine+QuD3Xnine+QuD4Xnine+QuD5Xnine+QuD6Xnine+QuD7Xnine+QuD8Xnine,
+            QuHits=QuD1Hits+QuD2Hits+QuD3Hits+QuD4Hits+QuD5Hits+QuD6Hits+QuD7Hits+QuD8Hits,
+            QuConfirm = QuConfirm & ~{$bit}, QuSigned = QuSigned & ~{$bit}
+        WHERE QuId IN (" . implode(',', $ids) . ')');
+
+    FP_RecalcQualRanks($dist);
+
+    return array('cleared' => count($ids));
 }
 
 /**
@@ -1238,4 +1316,124 @@ function FP_GenerateDecisiveArrows($letters, $obj, $maxArrows) {
     }
 
     return array($arrow1, $arrow2);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// OUTILS — BLASON "VEGAS FR" (tri-spot 6-10 avec le visuel triangulaire du Vegas, pour les
+// clubs qui notent leur Vegas sur un blason réduit plutôt qu'en 1-10+X) ; indépendant du
+// tournoi courant, c'est un ajout au catalogue global des types de blason d'iAnseo.
+// ═══════════════════════════════════════════════════════════════════════════
+
+define('FP_VFR_TARID', 200);   // identifiant hors de la plage utilisée par iAnseo (1-33)
+define('FP_VFR_DESCR', 'TrgVegasFR');
+define('FP_VFR_REF_SCORING', 2);    // TrgIndSmall : valeurs/couleurs/tailles d'anneaux à reprendre
+define('FP_VFR_REF_IMAGE', 16);     // TrgProAMIndVegasSmall : visuel (triangle) à reprendre
+define('FP_VFR_ORDER', 16);         // classé juste à côté du Vegas dans les listes de blasons
+define('FP_VFR_LABELS', array('fr' => 'Vegas FR (6-10)', 'en' => 'Vegas FR (6-10)'));
+
+function FP_VegasFRTargetImagePath($tarId, $ext) {
+    global $CFG;
+    return $CFG->DOCUMENT_PATH . 'Common/Images/Targets/' . intval($tarId) . '.' . $ext;
+}
+
+function FP_VegasFRLangFile($lang) {
+    global $CFG;
+    return $CFG->LANGUAGE_PATH . $lang . '/Common.php';
+}
+
+/** Détail de l'installation : une entrée bool par élément attendu (ligne en base, images,
+ *  traductions), plus un résumé global/partiel pour l'affichage du bouton. */
+function FP_VegasFRStatus() {
+    $details = array();
+
+    $rs = safe_r_sql("SELECT TarDescr FROM Targets WHERE TarId=" . FP_VFR_TARID);
+    $r  = safe_fetch($rs);
+    $details['target'] = ($r && $r->TarDescr === FP_VFR_DESCR);
+
+    $details['image_svg']  = is_file(FP_VegasFRTargetImagePath(FP_VFR_TARID, 'svg'));
+    $details['image_svgz'] = is_file(FP_VegasFRTargetImagePath(FP_VFR_TARID, 'svgz'));
+
+    foreach (FP_VFR_LABELS as $lang => $label) {
+        $file = FP_VegasFRLangFile($lang);
+        $details['lang_' . $lang] = is_file($file)
+            && strpos(file_get_contents($file), "\$lang['" . FP_VFR_DESCR . "']") !== false;
+    }
+
+    return array(
+        'installed' => !in_array(false, $details, true),
+        'partial'   => in_array(true, $details, true) && in_array(false, $details, true),
+        'details'   => $details,
+    );
+}
+
+/**
+ * Crée ou répare le blason Vegas FR (ligne Targets, images, traductions fr/en) ; idempotent,
+ * ne touche pas à ce qui est déjà en place. Retourne les messages produits et le nouveau statut.
+ */
+function FP_InstallVegasFRTarget() {
+    checkFullACL(AclRoot, '', AclReadWrite);
+    $messages = array();
+
+    // 1. Ligne Targets : copie du tri-spot 6-10 de référence (valeurs/couleurs/tailles
+    //    d'anneaux) ; seuls l'identifiant, le nom interne et l'ordre d'affichage changent.
+    $rs  = safe_r_sql("SELECT * FROM Targets WHERE TarId=" . FP_VFR_REF_SCORING);
+    $ref = safe_fetch_assoc($rs);
+    if (!$ref) {
+        return array('error' => 'Blason de référence (TarId ' . FP_VFR_REF_SCORING . ') introuvable.');
+    }
+    $ref['TarId']    = FP_VFR_TARID;
+    $ref['TarDescr'] = FP_VFR_DESCR;
+    $ref['TarArray'] = FP_VFR_DESCR;
+    $ref['TarOrder'] = FP_VFR_ORDER;
+
+    $cols = array();
+    $vals = array();
+    foreach ($ref as $col => $val) {
+        $cols[] = '`' . str_replace('`', '', $col) . '`';
+        $vals[] = StrSafe_DB($val);
+    }
+    safe_w_sql('REPLACE INTO Targets (' . implode(',', $cols) . ') VALUES (' . implode(',', $vals) . ')');
+    $messages[] = 'Blason ' . FP_VFR_DESCR . ' enregistré en base (TarId ' . FP_VFR_TARID . ').';
+
+    // 2. Images : copie des fichiers du Vegas existant tel quel (même tracé triangulaire) ;
+    //    la numérotation des anneaux, elle, vient d'être changée par l'étape 1 ci-dessus.
+    foreach (array('svg', 'svgz') as $ext) {
+        $src = FP_VegasFRTargetImagePath(FP_VFR_REF_IMAGE, $ext);
+        $dst = FP_VegasFRTargetImagePath(FP_VFR_TARID, $ext);
+        if (is_file($src) && @copy($src, $dst)) {
+            $messages[] = 'Image .' . $ext . ' copiée depuis le Vegas (TarId ' . FP_VFR_REF_IMAGE . ').';
+        } elseif ($ext === 'svgz' && is_file($svg = FP_VegasFRTargetImagePath(FP_VFR_TARID, 'svg'))) {
+            $ok = @file_put_contents($dst, gzencode(file_get_contents($svg), 9));
+            $messages[] = ($ok !== false) ? 'Image .svgz générée depuis le .svg.' : "ERREUR : impossible de générer l'image .svgz.";
+        } else {
+            $messages[] = "ERREUR : impossible de créer l'image .$ext (droits d'écriture ?).";
+        }
+    }
+
+    // 3. Traductions du nom affiché, fr/en uniquement : les autres langues retombent sur la
+    //    clé brute via get_text(), comme pour tout libellé non traduit.
+    foreach (FP_VFR_LABELS as $lang => $label) {
+        $file = FP_VegasFRLangFile($lang);
+        if (!is_file($file)) {
+            $messages[] = "Fichier de langue $lang absent, ignoré.";
+            continue;
+        }
+        $content = file_get_contents($file);
+        if (strpos($content, "\$lang['" . FP_VFR_DESCR . "']") !== false) {
+            $messages[] = "Traduction $lang déjà présente.";
+            continue;
+        }
+        $line = "\$lang['" . FP_VFR_DESCR . "']='" . str_replace("'", "\\'", $label) . "';\n";
+        $pos  = strrpos($content, '?>');
+        $new  = ($pos !== false && trim(substr($content, $pos + 2)) === '')
+            ? substr($content, 0, $pos) . $line . substr($content, $pos)
+            : rtrim($content) . "\n" . $line;
+        if (@file_put_contents($file, $new, LOCK_EX) !== false) {
+            $messages[] = "Traduction $lang ajoutée : « $label ».";
+        } else {
+            $messages[] = "ERREUR : impossible d'écrire le fichier de langue $lang (droits d'écriture ?).";
+        }
+    }
+
+    return array('messages' => $messages) + FP_VegasFRStatus();
 }

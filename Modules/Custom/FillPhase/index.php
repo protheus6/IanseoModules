@@ -35,6 +35,18 @@ include('Common/Templates/head.php');
 </div>
 
 <!-- =====================================================================
+     Outils (indépendants du tournoi)
+     ===================================================================== -->
+<div class="fp-section">
+  <div class="fp-section-title">Outils</div>
+  <div class="fp-tool-row">
+    <span class="fp-tool-label">Blason « Vegas FR » (tri-spot 6-10 avec le visuel triangulaire du Vegas)</span>
+    <span id="fpVegasFRBadge" class="fp-badge fp-badge-waiting">...</span>
+    <input type="button" class="Button fp-btn-go" id="fpVegasFRBtn" value="Installer le blason Vegas FR" onclick="fpInstallVegasFRTarget()">
+  </div>
+</div>
+
+<!-- =====================================================================
      Qualifications
      ===================================================================== -->
 <div class="fp-section">

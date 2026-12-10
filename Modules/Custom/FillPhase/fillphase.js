@@ -202,6 +202,24 @@
         startQualQueue(null);
     };
 
+    window.fpClearQual = function (session) {
+        if (!window.confirm('Supprimer tous les scores du départ ' + session + ' (toutes séries) ? ' +
+            'Les archers restent affectés à ce départ, seuls leurs scores et validations sont effacés. ' +
+            'Action irréversible.')) {
+            return;
+        }
+        call('clearQual', { session: session }, null, 'Suppression des scores du départ ' + session + '...');
+    };
+
+    window.fpClearQualDist = function (session, dist) {
+        if (!window.confirm('Supprimer les scores de la série ' + dist + ' du départ ' + session + ' ? ' +
+            'Action irréversible.')) {
+            return;
+        }
+        call('clearQualDist', { session: session, dist: dist }, null,
+            'Suppression des scores de la série ' + dist + ' du départ ' + session + '...');
+    };
+
     window.fpValidateQual = function (session, validate) {
         startQualValidateQueue(session, validate !== false);
     };
@@ -436,6 +454,52 @@
         });
     };
 
+    function renderVegasFR(data) {
+        var badge = document.getElementById('fpVegasFRBadge');
+        var btn   = document.getElementById('fpVegasFRBtn');
+        if (!badge || !btn) return;
+
+        if (data.installed) {
+            badge.className   = 'fp-badge fp-badge-done';
+            badge.textContent = 'Installé';
+            btn.value         = 'Réinstaller le blason Vegas FR';
+            btn.className     = 'Button fp-btn-done';
+        } else if (data.partial) {
+            badge.className   = 'fp-badge fp-badge-ongoing';
+            badge.textContent = 'Incomplet';
+            btn.value         = "Terminer l'installation du blason Vegas FR";
+            btn.className     = 'Button fp-btn-go';
+        } else {
+            badge.className   = 'fp-badge fp-badge-waiting';
+            badge.textContent = 'Non installé';
+            btn.value         = 'Installer le blason Vegas FR';
+            btn.className     = 'Button fp-btn-go';
+        }
+    }
+
+    window.fpLoadVegasFRStatus = function () {
+        doFetch('vegasFRStatus', {}).then(renderVegasFR).catch(function (e) {
+            setStatus('Erreur de chargement : ' + e);
+        });
+    };
+
+    window.fpInstallVegasFRTarget = function () {
+        setStatus('Traitement...');
+        showOverlay('Installation du blason Vegas FR...');
+        doFetch('installVegasFRTarget', {}).then(function (data) {
+            if (data && data.error) {
+                showFetchError(data);
+                hideOverlay();
+                return;
+            }
+            renderVegasFR(data);
+            setStatus((data.messages || []).join(' — '));
+            hideOverlay();
+        }).catch(function (e) {
+            showFetchError(null, e);
+        });
+    };
+
     function renderQual(rows) {
         var body = document.getElementById('fpQualBody');
         body.innerHTML = '';
@@ -457,11 +521,13 @@
             trHead.appendChild(el('td', { text: ses.confirmed + ' / ' + ses.total }));
 
             var tdAction = el('td');
+            // une fois toute la saisie faite, "Saisir tout le départ" devient "Supprimer les
+            // scores" (l'inverse) plutôt qu'un bouton "Déjà saisi" désactivé : les archers restent
+            // affectés, seuls les scores et validations sont effacés.
             var filledDone = ses.total > 0 && ses.filled >= ses.total;
-            var btnFill = button(filledDone ? 'Déjà saisi' : 'Saisir tout le départ', function () {
-                window.fpFillQual(ses.session);
-            }, filledDone ? 'fp-btn-done' : 'fp-btn-go');
-            if (filledDone) btnFill.disabled = true;
+            var btnFill = filledDone
+                ? button('Supprimer les scores', function () { window.fpClearQual(ses.session); }, 'fp-btn-danger')
+                : button('Saisir tout le départ', function () { window.fpFillQual(ses.session); }, 'fp-btn-go');
             tdAction.appendChild(btnFill);
             tdAction.appendChild(document.createTextNode(' '));
 
@@ -511,11 +577,11 @@
                 trDist.appendChild(el('td', { text: d.confirmed + ' / ' + d.total }));
 
                 var tdDistAction = el('td');
+                // même bascule que pour le départ entier, au niveau d'une seule série.
                 var distFilledDone = d.total > 0 && d.filled >= d.total;
-                var btnDistFill = button(distFilledDone ? 'Déjà saisie' : 'Saisir cette série', function () {
-                    window.fpFillQualDist(ses.session, d.dist);
-                }, distFilledDone ? 'fp-btn-done' : 'fp-btn-go');
-                if (distFilledDone) btnDistFill.disabled = true;
+                var btnDistFill = distFilledDone
+                    ? button('Supprimer les scores', function () { window.fpClearQualDist(ses.session, d.dist); }, 'fp-btn-danger')
+                    : button('Saisir cette série', function () { window.fpFillQualDist(ses.session, d.dist); }, 'fp-btn-go');
                 tdDistAction.appendChild(btnDistFill);
                 tdDistAction.appendChild(document.createTextNode(' '));
 
@@ -596,5 +662,6 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         window.fpLoadStatus();
+        window.fpLoadVegasFRStatus();
     });
 })();

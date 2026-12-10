@@ -27,9 +27,17 @@ page).
 
 Pour chaque départ/série non remplie :
 - **Saisir cette série / tout le départ** : génère un `ArrowString` aléatoire mais cohérent avec
-  le blason de chaque archer (lettres valides uniquement), calcule les scores, et recalcule les
-  classements — exactement comme le ferait une vraie saisie ISK. N'écrit QUE les scores : les
-  feuilles de marque ne sont PAS validées (comportement volontaire, voir plus bas).
+  le blason de chaque archer (lettres valides uniquement), calcule les scores, puis relance le
+  calcul du classement — d'abord par série (classement par division/classe sur cette distance),
+  puis le classement général toutes séries confondues, exactement les deux actions des liens
+  "Classement par distance"/"Classement général" de l'écran standard
+  (`Qualification/index.php`), rejouées automatiquement après chaque saisie. N'écrit QUE les
+  scores : les feuilles de marque ne sont PAS validées (comportement volontaire, voir plus bas).
+  Une fois la série/le départ entièrement saisi, ce même bouton devient **"Supprimer les
+  scores"** (rouge) : il efface les scores (et les validations associées) de cette série ou de
+  tout le départ puis relance le même recalcul de classement, sans désaffecter les archers de
+  leur cible — contrairement à "Vider le départ" plus bas, personne n'est supprimé du tournoi.
+  Action irréversible.
 - **Valider cette série / tout le départ** : valide les feuilles déjà remplies (pose le bit
   `QuConfirm`), comme le fait l'écran standard de scan de code-barres
   (`Modules/Barcodes/GetScoreBarCode.php`). Une fois tout validé, le bouton devient **Dévalider**
@@ -101,6 +109,17 @@ Actions disponibles :
   tirage initial — elle repasse à l'état "jamais tirée".
 - **Réinitialiser les finales individuelles / par équipes** (boutons globaux) : fait la même chose
   que "Réinitialiser" mais pour toutes les catégories du type choisi en une fois.
+
+### 3. Outils
+
+Section indépendante du tournoi sélectionné (catalogue global d'iAnseo) :
+- **Installer le blason Vegas FR** : ajoute au catalogue des types de blason un blason "Vegas FR"
+  (TarId 200, hors de la plage 1-33 utilisée par iAnseo) — le visuel triangulaire du Vegas existant
+  avec les valeurs/couleurs/tailles d'anneaux du tri-spot standard 6-10, pour les clubs qui notent
+  leur Vegas sur un blason réduit plutôt qu'en 1-10+X. Une fois installé, il apparaît comme n'importe
+  quel autre blason dans les écrans standard (configuration des catégories, etc.). Le bouton est
+  idempotent (réparation possible si une étape a échoué : ligne en base, images `.svg`/`.svgz`,
+  traductions fr/en du nom affiché) et devient **"Réinstaller"** une fois tout en place.
 
 ### Bouton global
 

@@ -89,6 +89,17 @@
     color: #777;
 }
 
+.fp-tool-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .9em;
+}
+
+.fp-tool-label {
+    flex: 1;
+}
+
 .fp-row-session td {
     font-weight: bold;
     background: #eef3f8;
