@@ -2,6 +2,7 @@
 require_once(dirname(__FILE__, 3) . '/config.php');
 require_once('Common/Fun_Sessions.inc.php');
 require_once('Common/Lib/CommonLib.php');
+require_once(dirname(__DIR__) . '/Qualification/models.php'); // QP_Blason, used by lib/order_modal.php
 
 CheckTourSession(true);
 checkACL(AclCompetition, AclReadOnly);
@@ -92,7 +93,18 @@ $JS_SCRIPT = [
 		'Lng_Unknown' => get_text('Unknown', 'DragDropTarget'),
 		'Lng_ErrorLoadingData' => get_text('ErrorLoadingData', 'Errors'),
 		'Lng_ErrorSave' => get_text('ErrorSave', 'Errors'),
+		'Lng_TargetFace' => get_text('TargetFace'),
+		'Lng_Type' => get_text('Type', 'Tournament'),
+		'Lng_GlobalRecap' => get_text('GlobalRecap', 'DragDropTarget'),
+		'Lng_NoFaceInvolved' => get_text('NoFaceInvolved', 'DragDropTarget'),
+		'Lng_FaceType' => get_text('FaceType', 'DragDropTarget'),
+		'Lng_Quantity' => get_text('Quantity', 'DragDropTarget'),
+		'Lng_Coeff' => get_text('Coeff', 'DragDropTarget'),
+		'Lng_Total' => get_text('Total'),
+		'Lng_GrandTotal' => get_text('GrandTotal', 'DragDropTarget'),
+		'Lng_CopyCart' => get_text('CopyCart', 'DragDropTarget'),
     ]),
+    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/blason.js"></script>',
     '<script src="' . $pfRoot . 'final.js"></script>',
 ];
 
@@ -129,6 +141,8 @@ include('Common/Templates/head.php');
   </label>
   <input type="button" class="Button" value="🖨 <?= get_text('Print', 'Tournament') ?>" onclick="pfPrint()" title="<?= get_text('PrintPlan', 'DragDropTarget') ?>">
   <input type="button" class="Button" value="🎯 <?= get_text('PrintBlasonPlan', 'DragDropTarget') ?>" onclick="pfPrintBlasonPlan()" title="<?= get_text('PrintBlasonPlanTitle', 'DragDropTarget') ?>">
+  <input type="button" class="Button" value="<?= htmlspecialchars(get_text('PrintTargetFacesSummary', 'Tournament')) ?>" onclick="pfOpenGlobalRecap()">
+  <input type="button" class="Button" value="<?= htmlspecialchars(get_text('TargetFacesOrder', 'Tournament')) ?>" onclick="openOrder()">
   <span id="pfStatus" class="pf-status"></span>
 </div>
 
@@ -219,5 +233,10 @@ include('Common/Templates/head.php');
   </div>
 
 </div><!-- .pf-layout -->
+
+<!-- Tournament name (used by the global summary) -->
+<span id="tourNameOnly" style="display:none"><?= $tourName ?></span>
+
+<?php include(dirname(__DIR__) . '/lib/order_modal.php'); ?>
 
 <?php include('Common/Templates/tail.php'); ?>

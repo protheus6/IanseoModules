@@ -7,6 +7,7 @@ CheckTourSession(true);
 checkACL(AclCompetition, AclReadOnly);
 
 require_once(__DIR__ . '/models.php');
+require_once(dirname(__DIR__) . '/Qualification/models.php'); // QP_Blason: face names, pictures, order coefficients
 
 $action = $_GET['action'] ?? '';
 $tourId = intval($_SESSION['TourId']);
@@ -127,6 +128,8 @@ switch ($action) {
         // Associate each event with its TargetFace (svg + human label), keyed on
         // that event's own TarDescr + EvTargetSize.
         $evFaces = [];
+        $fullButtFaces = ['TrgIndComplete-80', 'TrgOutdoor-80', 'TrgOutdoor-122', 'TrgFrBeursault-45'];
+        $recapFaces = []; // [teamEvent|EvCode] => face data for the summary and the order
         $rs2 = safe_r_sql("SELECT E.EvCode, E.EvTeamEvent, E.EvTargetSize, T.TarDescr
                            FROM Events E
                            LEFT JOIN Targets T ON E.EvFinalTargetType = T.TarId
@@ -140,10 +143,26 @@ switch ($action) {
                 // Compound ("CO") target face: flagged so the UI can highlight it,
                 // since it's easy to mix up with the look-alike CL face.
                 'isCO'  => (strpos($r->TarDescr ?? '', 'CO') !== false),
+                'full'  => in_array($key, $fullButtFaces, true),
+            ];
+
+            // Keyed with the team flag: an individual and a team event can share
+            // the same EvCode while shooting different faces.
+            if (!$r->TarDescr) continue;
+            $name = QP_Blason::aliasForKey($key)
+                    ?: get_text($r->TarDescr) . ' ' . intval($r->EvTargetSize) . 'cm';
+            $recapFaces[intval($r->EvTeamEvent) . '|' . $r->EvCode] = [
+                'name'  => $name,
+                'svg'   => QP_Blason::svgForKey($key),
+                'size'  => QP_Blason::tailleForKey($key),
+                'coeff' => QP_Blason::orderCoeffForKey($key),
+                'isCO'  => (strpos($r->TarDescr, 'CO') !== false),
+                // Full-butt face: one per target, shared by the archers on it
+                'full'  => in_array($key, $fullButtFaces, true),
             ];
         }
         $JSON['error'] = 0;
-        JsonOut(array_merge($JSON, ['faces' => $faces, 'eventFaces' => $evFaces]));
+        JsonOut(array_merge($JSON, ['faces' => $faces, 'eventFaces' => $evFaces, 'recapFaces' => $recapFaces]));
         break;
 
     default:

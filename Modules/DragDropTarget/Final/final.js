@@ -2483,8 +2483,8 @@ function pfBuildBlasonSlotSection(slot, targets, eventFaces) {
             var label   = blk.phaseName || '';
             // 2 archers per target (letters A/B, or C/D on the CD wave) means 2 faces
             // physically needed on that one target. Team events always share a single
-            // target face regardless of team size, so this never applies to them.
-            var qty = (parseInt(blk.teamEvent, 10) !== 1 && blk.twoPerTarget) ? 2 : 1;
+            // target face regardless of team size, and so do full-butt faces.
+            var qty = pfFaceQty(blk, face);
             if (faceLbl) {
                 if (!faceCounts[faceLbl]) faceCounts[faceLbl] = { count: 0, isCO: faceIsCO };
                 faceCounts[faceLbl].count += qty;
@@ -2516,6 +2516,149 @@ function pfBuildBlasonSlotSection(slot, targets, eventFaces) {
               + '</div>';
     }
     return html;
+}
+
+/* ============================================================
+   Target face summary and order
+   Every time slot (and each of its waves) starts with new faces, so the
+   quantities add up slot after slot, like the qualification sessions.
+   Computed from the grid as displayed, unsaved changes included.
+   ============================================================ */
+
+/** Calls back with {columns, faces}: columns = one per slot/wave using faces,
+ *  faces = {name: {name, svg, size, coeff, isCO, counts: [qty per column], total}}.
+ *  Faces of finals events with nothing scheduled are listed with total 0.
+ *  Warm-ups are not counted (same rule as the target face plan). */
+function pfCountFaces(done) {
+    if (!pfData) return;
+    $.getJSON(PF_AJAX + '?action=getTargetFaces', function (data) {
+        var byEvent    = data.recapFaces || {};
+        var targets    = pfData.targets || [];
+        var waveLabels = ['AB', 'CD', 'EF', 'GH'];
+        var columns    = [];
+        var faces      = {};
+
+        function faceRow(info) {
+            if (!faces[info.name]) {
+                faces[info.name] = { name: info.name, svg: info.svg, size: info.size,
+                                     coeff: info.coeff, isCO: info.isCO, counts: [], total: 0 };
+            }
+            return faces[info.name];
+        }
+        Object.keys(byEvent).forEach(function (k) { faceRow(byEvent[k]); });
+
+        (pfData.slots || []).forEach(function (slot) {
+            var waveCount = slot.waves || 1;
+            (slot.blocks || []).forEach(function (b) {
+                waveCount = Math.max(waveCount, (b.waveRow || 0) + 1);
+            });
+
+            for (var wr = 0; wr < waveCount; wr++) {
+                // target -> block, so that a target is counted only once per wave
+                var byTarget = {};
+                (slot.blocks || []).forEach(function (blk) {
+                    if (blk.type === 'training' || (blk.waveRow || 0) !== wr) return;
+                    (blk.targetList || []).forEach(function (t) { byTarget[t] = blk; });
+                });
+
+                var column = null;
+                targets.forEach(function (t) {
+                    var blk = byTarget[t];
+                    if (!blk) return;
+                    var info = byEvent[(parseInt(blk.teamEvent, 10) || 0) + '|' + blk.event];
+                    if (!info) return;
+                    if (column === null) {
+                        column = columns.length;
+                        columns.push({
+                            date: slot.date,
+                            time: pfAddMinutes(slot.time, slot.duration * wr),
+                            wave: waveCount > 1 ? (waveLabels[wr] || ('V' + (wr + 1))) : ''
+                        });
+                    }
+                    var row = faceRow(info);
+                    var qty = pfFaceQty(blk, info);
+                    row.counts[column] = (row.counts[column] || 0) + qty;
+                    row.total += qty;
+                });
+            }
+        });
+
+        done({ columns: columns, faces: faces });
+    });
+}
+
+/** Faces needed on one target of a block: 2 when 2 individual archers share
+ *  the target, unless the face takes the whole butt. */
+function pfFaceQty(blk, info) {
+    return (parseInt(blk.teamEvent, 10) !== 1 && blk.twoPerTarget && !(info && info.full)) ? 2 : 1;
+}
+
+function pfOpenGlobalRecap() {
+    var COLS_PER_TABLE = 10; // wider plans are split into several tables
+
+    pfCountFaces(function (res) {
+        var names = Object.keys(res.faces).filter(function (n) { return res.faces[n].total > 0; }).sort();
+        var html  = '';
+
+        if (!names.length) {
+            html = '<em style="color:#999;">' + Lng_NoFaceInvolved + '</em>';
+        } else {
+            for (var from = 0; from < res.columns.length; from += COLS_PER_TABLE) {
+                var cols   = res.columns.slice(from, from + COLS_PER_TABLE);
+                var isLast = from + COLS_PER_TABLE >= res.columns.length;
+
+                html += '<table><thead><tr><th>' + Lng_TargetFace + '</th><th>' + Lng_Type + '</th>';
+                cols.forEach(function (c) {
+                    html += '<th>' + pfEscHtml(c.date.split('-').reverse().slice(0, 2).join('/'))
+                          + '<br>' + pfEscHtml(c.time) + (c.wave ? ' ' + c.wave : '') + '</th>';
+                });
+                html += (isLast ? '<th>' + Lng_Total + '</th>' : '') + '</tr></thead><tbody>';
+
+                names.forEach(function (n) {
+                    var f = res.faces[n];
+                    html += '<tr><td><img src="' + PF_SVG + f.svg + '" style="width:' + f.size + 'px;" alt=""></td>'
+                          + '<td' + (f.isCO ? ' style="color:#c00;"' : '') + '>' + pfEscHtml(n) + '</td>';
+                    cols.forEach(function (c, i) {
+                        html += '<td class="num">' + (f.counts[from + i] || '—') + '</td>';
+                    });
+                    html += (isLast ? '<td class="num"><strong>' + f.total + '</strong></td>' : '') + '</tr>';
+                });
+
+                // Sum per column (last row, styled by printRecapWindow)
+                var grand = 0;
+                html += '<tr><td colspan="2" style="text-align:right;">' + Lng_Total + '</td>';
+                cols.forEach(function (c, i) {
+                    html += '<td class="num">' + names.reduce(function (s, n) {
+                        return s + (res.faces[n].counts[from + i] || 0);
+                    }, 0) + '</td>';
+                });
+                names.forEach(function (n) { grand += res.faces[n].total; });
+                html += (isLast ? '<td class="num">' + grand + '</td>' : '') + '</tr></tbody></table>';
+            }
+        }
+
+        // Phases not on the grid are not counted: say which ones
+        var missing = (pfData.unscheduled || [])
+            .filter(function (b) { return b.type === 'phase'; })
+            .map(function (b) { return b.event + ' ' + (b.phaseName || ''); });
+        if (missing.length) {
+            html += '<p style="color:#c00;"><strong>' + Lng_NotScheduled + ' :</strong> '
+                  + pfEscHtml(missing.join(', ')) + '</p>';
+        }
+
+        var tourName = document.getElementById('tourNameOnly').textContent.trim();
+        printRecapWindow(pfEscHtml(tourName), html,
+            '@page { size: A4 landscape; } table { margin-bottom: .6cm; break-inside: avoid; } th, td { padding: 4px 6px; }');
+    });
+}
+
+/** Rows of the order modal (lib/blason.js) */
+function blasonOrderItems(done) {
+    pfCountFaces(function (res) {
+        done(Object.keys(res.faces).sort().map(function (n) {
+            return { face: n, count: res.faces[n].total, coeff: res.faces[n].coeff };
+        }));
+    });
 }
 
 /* Warn when leaving with unsaved changes */
