@@ -268,6 +268,30 @@ foreach ($_resEvents as $_resTeam => $_resList) {
 	if (!$_resRoots[$_resTeam] && $_resList) $_resRoots[$_resTeam] = $_resList;
 }
 
+// ── Données pour les Poules (Round Robin) : feuilles de marque et tableaux croisés ──
+// Filtres : rri_* (individuels) et rrt_* (équipes), comme fsc_* / fst_* pour les finales
+require_once(__DIR__ . '/PrnPoolGrid.inc.php');
+$_rrFilters = array();
+$_rrGrids   = array();
+$_rrEvents  = array();
+$_rrQr      = pg_qrApis(); // QR code ISK : API disponibles + coché par défaut (comme l'écran ianseo)
+foreach (array(0 => 'rri', 1 => 'rrt') as $_rrTeam => $_rrSec) {
+	$_rrFilters[$_rrTeam] = array(
+		'today'      => !empty($_GET[$_rrSec . '_today']),
+		'unfinished' => !empty($_GET[$_rrSec . '_unfinished']),
+		'filled'     => !empty($_GET[$_rrSec . '_filled']),
+		'qr'         => pg_qrChecked($_rrSec, $_rrQr),
+		'qrApis'     => $_rrQr['apis'],
+	);
+	$_rrEvents[$_rrTeam] = pg_poolEvents($_SESSION['TourId'], $_rrTeam);
+	$_rrGrids[$_rrTeam]  = $_rrEvents[$_rrTeam]
+		? pg_buildScoreGrid(pg_fetchMatchRows($_SESSION['TourId'], $_rrTeam), array(
+			'today'      => $_rrFilters[$_rrTeam]['today'] ? date('Y-m-d') : '',
+			'unfinished' => $_rrFilters[$_rrTeam]['unfinished'],
+		))
+		: array('rows' => array(), 'rounds' => array(), 'cells' => array(), 'events' => array());
+}
+
 /**
  * Liste « Résultats Finales » sur une seule ligne, comme les autres sections :
  * « Toutes les épreuves », puis un lien par épreuve principale (nom complet en
@@ -706,6 +730,10 @@ echo '<script>
 })();
 </script>';
 
+// ── Résultats par Ronde : classements limités aux structures choisies (fichier par concours dans rondes/) ──
+require_once(__DIR__ . '/PrnRonde.inc.php');
+echo rd_renderSection($_SESSION['TourId'], $_SESSION['TourCode'], $_SESSION['TourName']);
+
 
 // Section affichée aussi pour les épreuves 100 % Round Robin (sans phase finale)
 if (!empty($_SESSION['MenuFinIDo']) || !empty($_resRoots[0])) {
@@ -736,6 +764,7 @@ if (!empty($_SESSION['MenuFinIDo']) || !empty($_resRoots[0])) {
 		if ($_fstOnlyToday)  echo '<input type="hidden" name="fst_today" value="1">';
 		if ($_fstUnfinished) echo '<input type="hidden" name="fst_unfinished" value="1">';
 		if ($_fstFilled)     echo '<input type="hidden" name="fst_filled" value="1">';
+		echo pg_hiddenFilters(array('rri_', 'rrt_')); // filtres des poules
 		echo '<button type="submit" class="button" style="padding:2px 10px">Actualiser</button>';
 		echo '</form>';
 
@@ -862,6 +891,9 @@ if (!empty($_SESSION['MenuFinIDo']) || !empty($_resRoots[0])) {
 		echo '</td></tr>';
 	}
 
+	// ── Poules (Round Robin) : feuilles de marque par poule et par tour, tableaux croisés ──
+	echo pg_renderSections(0, $_rrGrids[0], $_rrEvents[0], $_rrFilters[0]);
+
 	// ── Résultats Finales : une ligne par épreuve principale → PDF complet (Round Robin + tableau) ──
 	echo '<tr class="acc-header"><th class="SubTitle">Résultats Finales Individuelles</th></tr>';
 	echo '<tr class="acc-body"><td class="Center" style="padding:8px">';
@@ -899,6 +931,7 @@ if (!empty($_SESSION['MenuFinTDo']) || !empty($_resRoots[1])) {
 		if ($_fscOnlyToday)  echo '<input type="hidden" name="fsc_today" value="1">';
 		if ($_fscUnfinished) echo '<input type="hidden" name="fsc_unfinished" value="1">';
 		if ($_fscFilled)     echo '<input type="hidden" name="fsc_filled" value="1">';
+		echo pg_hiddenFilters(array('rri_', 'rrt_')); // filtres des poules
 		echo '<button type="submit" class="button" style="padding:2px 10px">Actualiser</button>';
 		echo '</form>';
 
@@ -1021,6 +1054,9 @@ if (!empty($_SESSION['MenuFinTDo']) || !empty($_resRoots[1])) {
 		echo '</td></tr>';
 	}
 
+	// ── Poules (Round Robin) : feuilles de marque par poule et par tour, tableaux croisés ──
+	echo pg_renderSections(1, $_rrGrids[1], $_rrEvents[1], $_rrFilters[1]);
+
 	// ── Résultats Finales : une ligne par épreuve principale → PDF complet (Round Robin + tableau) ──
 	echo '<tr class="acc-header"><th class="SubTitle">Résultats Finales par Équipes</th></tr>';
 	echo '<tr class="acc-body"><td class="Center" style="padding:8px">';
@@ -1088,6 +1124,10 @@ echo '<script>
     if (document.querySelector("input[name=fsc_unfinished]:checked")) qs.push("fsc_unfinished=1");
     if (document.querySelector("input[name=fst_today]:checked"))      qs.push("fst_today=1");
     if (document.querySelector("input[name=fst_unfinished]:checked")) qs.push("fst_unfinished=1");
+    if (document.querySelector("input[name=rri_today]:checked"))      qs.push("rri_today=1");
+    if (document.querySelector("input[name=rri_unfinished]:checked")) qs.push("rri_unfinished=1");
+    if (document.querySelector("input[name=rrt_today]:checked"))      qs.push("rrt_today=1");
+    if (document.querySelector("input[name=rrt_unfinished]:checked")) qs.push("rrt_unfinished=1");
     var ajaxUrl = "AjaxFinStatus.php" + (qs.length ? "?" + qs.join("&") : "");
 
     function updateCellClass(td, newStatus) {
@@ -1136,6 +1176,24 @@ echo '<script>
                     if (td) updateCellClass(td, data.teamSes[ses]);
                 }
             }
+            // Poules (Round Robin) : individuelles (rri) et équipes (rrt)
+            ["rri", "rrt"].forEach(function(sec) {
+                var cells = data[sec], cols = data[sec + "Ses"];
+                if (cells) {
+                    for (var rs in cells) {
+                        for (var rk in cells[rs]) {
+                            var tdc = document.querySelector("td[data-section=" + sec + "][data-ses=\"" + rs + "\"][data-ev=\"" + rk + "\"]");
+                            if (tdc) updateCellClass(tdc, cells[rs][rk]);
+                        }
+                    }
+                }
+                if (cols) {
+                    for (var cs in cols) {
+                        var tdt = document.querySelector("td[data-section=" + sec + "][data-ses=\"" + cs + "\"][data-ses-total]");
+                        if (tdt) updateCellClass(tdt, cols[cs]);
+                    }
+                }
+            });
         };
         xhr.send();
     }
