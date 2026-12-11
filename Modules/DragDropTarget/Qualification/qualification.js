@@ -77,6 +77,48 @@ function loadPickingList(container) {
     });
 }
 
+/* ----------------------------------------------------------
+   Whole picking list rebuilt server-side ('pickingListAll'), used after
+   adding an archer: his target face, distance or category may have no
+   group yet, so loadPickingList() (existing groups only) cannot show him.
+   Open groups, scroll position, search and "assigned" filter are kept.
+---------------------------------------------------------- */
+var _pickingListReq = 0;   // number of the latest request (an older answer is ignored)
+
+function pickingGroupKey(item) {
+    var $i = $(item);
+    if ($i.is('#tgl-unassigned'))    return 'unassigned';
+    if ($i.is('[data-pq-category]')) return 'cat:' + $i.attr('data-pq-category');
+    return 'face:' + $i.attr('data-pq-blason') + '||' + $i.attr('data-pq-distance');
+}
+
+function reloadPickingList() {
+    var req = ++_pickingListReq;
+    $.get(QP_ROOT + 'ajax.php', {
+        action: 'pickingListAll',
+        sessId: $('#departId').val(),
+        sort:   QP_SORT,
+        _ts:    Date.now()
+    }, function (html) {
+        if (req !== _pickingListReq) return;
+        var list = $('#PickingList');
+        var open = {};
+        list.find('.qp-accordion-item.qp-open').each(function () { open[pickingGroupKey(this)] = true; });
+        var scroll = list.scrollTop();
+
+        list.html(html);
+
+        list.find('.qp-accordion-item').each(function () {
+            if (open[pickingGroupKey(this)]) {
+                $(this).addClass('qp-open').find('.qp-accordion-body').first().removeClass('qp-hidden');
+            }
+        });
+        list.scrollTop(scroll);
+        filterPickingList();   // search + "show assigned" toggle
+        loadDragula();
+    });
+}
+
 function loadOnePickingItem(elt) {
     $.get(QP_ROOT + 'ajax.php', {
         action:          'pickingList',
@@ -590,8 +632,13 @@ $(function () {
         document.getElementById('qpPeModal').style.display = 'none';
         document.getElementById('qpPeIframe').src = 'about:blank';
         $('[id^=Cible-]').each(function () { getCible(this); });
-        loadPickingList($('#PickingList'));
-        loadUnassignedSection();
+        if (_peArcherId === 0) {
+            // Archer added: rebuild the whole list (a new group may be needed)
+            reloadPickingList();
+        } else {
+            loadPickingList($('#PickingList'));
+            loadUnassignedSection();
+        }
         blasonRecap();
     };
 
