@@ -213,6 +213,7 @@ function pfLoad() {
         pfData = data.data;
         pfDeletedTrainings = [];   // reset the deletion list after loading
         pfNormalizeWaveBlocks();   // auto-split multi-wave blocks from the database
+        if (typeof fapFillGaps === 'function') fapFillGaps();   // empty row for each gap between slots (breaks...)
         $('#pfLoading').hide();
         pfRender();
         pfInitDragula();

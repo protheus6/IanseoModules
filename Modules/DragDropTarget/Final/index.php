@@ -49,6 +49,7 @@ $pfRoot  = $CFG->ROOT_DIR . 'Modules/DragDropTarget/Final/';
 $JS_SCRIPT = [
     '<link rel="stylesheet" href="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/dragula.min.css">',
     '<link rel="stylesheet" href="' . $pfRoot . 'final.css">',
+    '<link rel="stylesheet" href="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/autoplan.css?v=' . @filemtime(dirname(__DIR__) . '/lib/autoplan.css') . '">',
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/dragula.min.js"></script>',
     phpVars2js([
         'PF_ROOT' => $pfRoot,
@@ -106,6 +107,7 @@ $JS_SCRIPT = [
     ]),
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/blason.js"></script>',
     '<script src="' . $pfRoot . 'final.js"></script>',
+    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/autoplan.js?v=' . @filemtime(dirname(__DIR__) . '/lib/autoplan.js') . '"></script>',
 ];
 
 
@@ -143,6 +145,7 @@ include('Common/Templates/head.php');
   <input type="button" class="Button" value="🎯 <?= get_text('PrintBlasonPlan', 'DragDropTarget') ?>" onclick="pfPrintBlasonPlan()" title="<?= get_text('PrintBlasonPlanTitle', 'DragDropTarget') ?>">
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('PrintTargetFacesSummary', 'Tournament')) ?>" onclick="pfOpenGlobalRecap()">
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('TargetFacesOrder', 'Tournament')) ?>" onclick="openOrder()">
+  <input type="button" class="Button" value="⚙ <?= htmlspecialchars(get_text('AutoPlanButton', 'DragDropTarget')) ?>" onclick="fapOpen()" style="font-weight:bold;">
   <span id="pfStatus" class="pf-status"></span>
 </div>
 
@@ -238,5 +241,6 @@ include('Common/Templates/head.php');
 <span id="tourNameOnly" style="display:none"><?= $tourName ?></span>
 
 <?php include(dirname(__DIR__) . '/lib/order_modal.php'); ?>
+<?php include(dirname(__DIR__) . '/lib/autoplan_modal.php'); ?>
 
 <?php include('Common/Templates/tail.php'); ?>

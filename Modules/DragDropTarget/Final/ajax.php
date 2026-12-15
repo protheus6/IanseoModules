@@ -7,6 +7,7 @@ CheckTourSession(true);
 checkACL(AclCompetition, AclReadOnly);
 
 require_once(__DIR__ . '/models.php');
+require_once(dirname(__DIR__) . '/lib/autoplan.inc.php');
 require_once(dirname(__DIR__) . '/Qualification/models.php'); // QP_Blason: face names, pictures, order coefficients
 
 $action = $_GET['action'] ?? '';
@@ -46,6 +47,44 @@ switch ($action) {
         $errors = $saver->save($data);
         $JSON['error'] = 0;
         JsonOut(array_merge($JSON, ['ok' => true, 'errors' => $errors]));
+        break;
+
+    // ------------------------------------------------------------------
+    // autoPlanConfig : events by block + defaults for the "Auto placement" modal
+    // ------------------------------------------------------------------
+    case 'autoPlanConfig':
+        $planner = new PF_AutoPlanner($tourId, []);
+        $planner->loadEvents();
+        // default date: first scheduled finals date, else last qualification day
+        $date = '';
+        $rs = safe_r_sql("SELECT MIN(FSScheduledDate) d FROM FinSchedule WHERE FSTournament=$tourId AND FSScheduledDate>'0000-00-00'");
+        if (($r = safe_fetch($rs)) && $r->d) $date = $r->d;
+        if (!$date) {
+            $rs = safe_r_sql("SELECT MAX(DiDay) d FROM DistanceInformation WHERE DiTournament=$tourId AND DiDay>'0000-00-00'");
+            if (($r = safe_fetch($rs)) && $r->d) $date = $r->d;
+        }
+        $rs = safe_r_sql("SELECT MAX(CAST(FSTarget AS UNSIGNED)) m FROM FinSchedule WHERE FSTournament=$tourId");
+        $maxT = ($r = safe_fetch($rs)) ? intval($r->m) : 0;
+        $JSON['error'] = 0;
+        $JSON['events'] = $planner->eventList();
+        $JSON['date'] = $date;
+        $JSON['targets'] = max(16, $maxT);
+        JsonOut($JSON);
+        break;
+
+    // ------------------------------------------------------------------
+    // autoPlanGenerate : computes a plan (POST JSON options). Nothing is written.
+    // ------------------------------------------------------------------
+    case 'autoPlanGenerate':
+        $opt = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($opt)) {
+            http_response_code(400);
+            $JSON['msg'] = get_text('InvalidJSON', 'Errors');
+            JsonOut($JSON);
+            break;
+        }
+        [, $res] = PF_AutoPlanner::best($tourId, $opt);
+        JsonOut(array_merge($JSON, ['error' => 0], $res));
         break;
 
     // ------------------------------------------------------------------
