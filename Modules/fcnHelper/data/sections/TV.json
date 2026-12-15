@@ -1,0 +1,4165 @@
+{
+    "section": "TV",
+    "generatedAt": "2026-12-15T10:52:18+00:00",
+    "totalCount": 108,
+    "enrichedCount": 108,
+    "functions": [
+        {
+            "id": "TV/Channel.js::checkChannel::7",
+            "name": "checkChannel",
+            "class": null,
+            "side": "client",
+            "file": "TV/Channel.js",
+            "line": 7,
+            "fileModifiedAt": "2021-12-30T16:12:20+00:00",
+            "signatureRaw": "function checkChannel()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Polls TV/ChannelCheck.php every 3 seconds for the current multi-page TV channel layout; if any iframe's page URL changed, fades it out, swaps its src, and fades it back in, and if the server signals a full reload, fades out and reloads the whole window.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Re-arms itself via setTimeout; no return value."
+            },
+            "dependencies": [
+                "jQuery.getJSON",
+                "Channel (global)",
+                "Pages (global)"
+            ],
+            "notes": "Self-scheduling poll loop, started once on document ready; drives a multi-iframe 'channel' page that composites several TV pages side by side."
+        },
+        {
+            "id": "TV/ChannelSetup.js::deleteChannel::1",
+            "name": "deleteChannel",
+            "class": null,
+            "side": "client",
+            "file": "TV/ChannelSetup.js",
+            "line": 1,
+            "fileModifiedAt": "2021-12-30T16:12:20+00:00",
+            "signatureRaw": "function deleteChannel(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Shows a confirmation dialog and, if confirmed, calls ChannelsUpdate.php to delete the channel row associated with the clicked element's table row, then reloads the page.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "Element",
+                    "description": "The clicked delete-channel control, used to find its containing table row's refid attribute."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; side effect is a confirm dialog and possible page reload."
+            },
+            "dependencies": [
+                "jQuery.confirm",
+                "jQuery.getJSON"
+            ],
+            "notes": "Part of the TV channel-admin page's CRUD controls (deleteChannel/deleteSplit/AddSplit/AddChannel/update) that all follow the same confirm-then-AJAX-then-reload pattern."
+        },
+        {
+            "id": "TV/ChannelSetup.js::deleteSplit::31",
+            "name": "deleteSplit",
+            "class": null,
+            "side": "client",
+            "file": "TV/ChannelSetup.js",
+            "line": 31,
+            "fileModifiedAt": "2021-12-30T16:12:20+00:00",
+            "signatureRaw": "function deleteSplit(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Shows a confirmation dialog and, if confirmed, calls ChannelsUpdate.php to remove one split (sub-panel) of a channel, identified by the clicked row's refid and refside attributes, then reloads the page.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "Element",
+                    "description": "The clicked delete-split control."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; side effect is a confirm dialog and possible page reload."
+            },
+            "dependencies": [
+                "jQuery.confirm",
+                "jQuery.getJSON"
+            ],
+            "notes": "A 'channel' can be split into multiple side-by-side panels each showing a different TV rule; this removes one."
+        },
+        {
+            "id": "TV/ChannelSetup.js::AddSplit::61",
+            "name": "AddSplit",
+            "class": null,
+            "side": "client",
+            "file": "TV/ChannelSetup.js",
+            "line": 61,
+            "fileModifiedAt": "2021-12-30T16:12:20+00:00",
+            "signatureRaw": "function AddSplit(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Shows a confirmation dialog and, if confirmed, calls ChannelsUpdate.php to add a new split (sub-panel) to the channel identified by the clicked row's refid, then reloads the page.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "Element",
+                    "description": "The clicked add-split control."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; side effect is a confirm dialog and possible page reload."
+            },
+            "dependencies": [
+                "jQuery.confirm",
+                "jQuery.getJSON"
+            ],
+            "notes": "Companion of deleteSplit()."
+        },
+        {
+            "id": "TV/ChannelSetup.js::AddChannel::91",
+            "name": "AddChannel",
+            "class": null,
+            "side": "client",
+            "file": "TV/ChannelSetup.js",
+            "line": 91,
+            "fileModifiedAt": "2021-12-30T16:12:20+00:00",
+            "signatureRaw": "function AddChannel()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Shows a confirmation dialog and, if confirmed, calls ChannelsUpdate.php to create a new blank channel, then reloads the page.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; side effect is a confirm dialog and possible page reload."
+            },
+            "dependencies": [
+                "jQuery.confirm",
+                "jQuery.getJSON"
+            ],
+            "notes": "Companion of deleteChannel()."
+        },
+        {
+            "id": "TV/ChannelSetup.js::update::121",
+            "name": "update",
+            "class": null,
+            "side": "client",
+            "file": "TV/ChannelSetup.js",
+            "line": 121,
+            "fileModifiedAt": "2021-12-30T16:12:20+00:00",
+            "signatureRaw": "function update(obj , field)",
+            "paramsRaw": "obj , field",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Persists an inline-edited field of a channel/split row to ChannelsUpdate.php; on success, refreshes the row's split-order attribute and/or repopulates its TV-rule <select> if the server returns updated data; on failure, shows an error alert and reverts the field to its previous value.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "Element",
+                    "description": "The edited form control (its value, defaultValue, and closest table row's refid/refside are used)."
+                },
+                {
+                    "name": "field",
+                    "type": "string",
+                    "description": "The name of the field being updated, sent as the 'fld' query parameter."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; performs an AJAX call and updates the DOM in place."
+            },
+            "dependencies": [
+                "jQuery.getJSON",
+                "jQuery.alert"
+            ],
+            "notes": "The generic inline-edit handler for the channel-admin table, used for every editable column (name, order, assigned TV rule, etc.)."
+        },
+        {
+            "id": "TV/FuncRot.js::clearHiddenFields::1",
+            "name": "clearHiddenFields",
+            "class": null,
+            "side": "client",
+            "file": "TV/FuncRot.js",
+            "line": 1,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function clearHiddenFields(form)",
+            "paramsRaw": "form",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Unchecks any checkbox in the given form whose containing element is hidden (display:none), so hidden/inactive options aren't submitted.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "form",
+                    "type": "HTMLFormElement",
+                    "description": "The form whose elements are scanned."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "Mutates checkbox .checked state in place; no return value."
+            },
+            "dependencies": [],
+            "notes": "Called before submitting the TV rule editor form, to avoid submitting stale checkbox values from columns hidden by updateRule()'s page-type switch."
+        },
+        {
+            "id": "TV/FuncRot.js::updateRule::11",
+            "name": "updateRule",
+            "class": null,
+            "side": "client",
+            "file": "TV/FuncRot.js",
+            "line": 11,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function updateRule(Rule)",
+            "paramsRaw": "Rule",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Toggles the visibility (table-cell vs none) of the class/qualification/phase column groups (individual and team) in the TV rule editor form, based on which page type (QUAL, QUALT, ELIM, FIN, ABS, ABSS, FINT, ABST, etc.) is currently selected.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Rule",
+                    "type": "string",
+                    "description": "The selected TV page-type code (matches the rot-<PAGE>.php suffix, e.g. 'QUAL', 'FINT')."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "Mutates element .style.display for a fixed set of column-group ids; no return value."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": "The client-side counterpart of the server's per-page-type option set — determines which event/phase filter columns are relevant to show for the chosen rot-<PAGE>.php renderer."
+        },
+        {
+            "id": "TV/FuncRot.js::GetRuleSel::69",
+            "name": "GetRuleSel",
+            "class": null,
+            "side": "client",
+            "file": "TV/FuncRot.js",
+            "line": 69,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function GetRuleSel(Id , RuleId)",
+            "paramsRaw": "Id , RuleId",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Fetches the event/phase selector markup and the CSS-settings editor markup for a given TV page type via GetRuleSel.php (legacy synchronous XMLHttpRequest + XML response), and injects them into the '#EventPhaseSel' and '#PageSettings' containers.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [
+                {
+                    "name": "Id",
+                    "type": "string",
+                    "description": "The selected TV page-type code, sent as the 'Id' query parameter."
+                },
+                {
+                    "name": "RuleId",
+                    "type": "string|number",
+                    "description": "The id of the TV rule being edited, sent as 'RuleId'."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; injects HTML into the DOM asynchronously via the XHR callback."
+            },
+            "dependencies": [
+                "XMLHttp (global XHR object)",
+                "XHS_COMPLETE/XHS_UNINIT (globals)",
+                "document.getElementById"
+            ],
+            "notes": "Uses the legacy raw-XML XMLHttpRequest pattern (shared by several older iAnseo admin pages) rather than jQuery/JSON; re-arms the global XMLHttp object with CreateXMLHttpRequestObject() after completion."
+        },
+        {
+            "id": "TV/FuncRot.js::selectSchedule::102",
+            "name": "selectSchedule",
+            "class": null,
+            "side": "client",
+            "file": "TV/FuncRot.js",
+            "line": 102,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function selectSchedule(Schedule)",
+            "paramsRaw": "Schedule",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Kicks off an XMLHttpRequest to GetSchedule.php to fetch which event/phase checkboxes should be checked for the selected schedule, wiring its onreadystatechange to selectSchedule_StateChange.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Schedule",
+                    "type": "string|number",
+                    "description": "The selected schedule identifier."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; starts an async XHR."
+            },
+            "dependencies": [
+                "XMLHttp (global XHR object)",
+                "XHS_COMPLETE/XHS_UNINIT (globals)"
+            ],
+            "notes": "First of a three-function legacy-XHR callback chain (selectSchedule / selectSchedule_StateChange / selectSchedule_Response)."
+        },
+        {
+            "id": "TV/FuncRot.js::selectSchedule_StateChange::117",
+            "name": "selectSchedule_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "TV/FuncRot.js",
+            "line": 117,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function selectSchedule_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "XMLHttpRequest onreadystatechange handler for selectSchedule(); once the request completes with HTTP 200, delegates to selectSchedule_Response(), swallowing any exception.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "XMLHttp (global XHR object)",
+                "XHS_COMPLETE (global)",
+                "selectSchedule_Response"
+            ],
+            "notes": "Middle link of the selectSchedule() legacy-XHR callback chain."
+        },
+        {
+            "id": "TV/FuncRot.js::selectSchedule_Response::131",
+            "name": "selectSchedule_Response",
+            "class": null,
+            "side": "client",
+            "file": "TV/FuncRot.js",
+            "line": 131,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function selectSchedule_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Parses the XML response from GetSchedule.php, unchecks every 'id_'-prefixed event/phase checkbox, then re-checks only the ones listed in the response's <event> elements, and resets the shared XMLHttp object for reuse.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "scheduling"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Mutates checkbox states in the DOM; no return value."
+            },
+            "dependencies": [
+                "XMLHttp (global XHR object)",
+                "document.getElementsByTagName",
+                "document.getElementById",
+                "CreateXMLHttpRequestObject"
+            ],
+            "notes": "Final link of the selectSchedule() legacy-XHR callback chain; ties a selected 'schedule' (session) to which event/phase checkboxes should be pre-checked in the TV rule editor."
+        },
+        {
+            "id": "TV/FuncRot.js::GetComboSchedule::158",
+            "name": "GetComboSchedule",
+            "class": null,
+            "side": "client",
+            "file": "TV/FuncRot.js",
+            "line": 158,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function GetComboSchedule(teamEvent)",
+            "paramsRaw": "teamEvent",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Fetches the list of schedules to populate the '#d_Scheduler' dropdown via GetComboSchedule.php (legacy XHR), passing the current useHHT/onlyToday checkbox states and whether the target event is a team event.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api",
+                "scheduling",
+                "hht"
+            ],
+            "parameters": [
+                {
+                    "name": "teamEvent",
+                    "type": "boolean|number",
+                    "description": "Whether the current context is a team event, sent as the 'teamEvent' query parameter."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; starts an async XHR."
+            },
+            "dependencies": [
+                "XMLHttp (global XHR object)",
+                "XHS_COMPLETE/XHS_UNINIT (globals)",
+                "document.getElementById"
+            ],
+            "notes": "First of a three-function legacy-XHR callback chain (GetComboSchedule / GetComboSchedule_StateChange / GetComboSchedule_Response); the useHHT flag ties this into hand-held-terminal-aware scheduling."
+        },
+        {
+            "id": "TV/FuncRot.js::GetComboSchedule_StateChange::178",
+            "name": "GetComboSchedule_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "TV/FuncRot.js",
+            "line": 178,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function GetComboSchedule_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "XMLHttpRequest onreadystatechange handler for GetComboSchedule(); once the request completes with HTTP 200, delegates to GetComboSchedule_Response(), swallowing any exception.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "XMLHttp (global XHR object)",
+                "XHS_COMPLETE (global)",
+                "GetComboSchedule_Response"
+            ],
+            "notes": "Middle link of the GetComboSchedule() legacy-XHR callback chain."
+        },
+        {
+            "id": "TV/FuncRot.js::GetComboSchedule_Response::193",
+            "name": "GetComboSchedule_Response",
+            "class": null,
+            "side": "client",
+            "file": "TV/FuncRot.js",
+            "line": 193,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function GetComboSchedule_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Parses the XML response from GetComboSchedule.php, rebuilds the '#d_Scheduler' dropdown's options from the returned val/display pairs (with a blank leading option), resets the shared XMLHttp object, and re-triggers selectSchedule() for the dropdown's now-current value.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "scheduling"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Mutates the '#d_Scheduler' select's options; no return value."
+            },
+            "dependencies": [
+                "XMLHttp (global XHR object)",
+                "document.getElementById",
+                "document.getElementsByTagName",
+                "CreateXMLHttpRequestObject",
+                "selectSchedule"
+            ],
+            "notes": "Final link of the GetComboSchedule() legacy-XHR callback chain; after repopulating the schedule dropdown it immediately calls selectSchedule() to sync the event/phase checkboxes to the new default selection."
+        },
+        {
+            "id": "TV/FuncRot.js::SetDefaults::227",
+            "name": "SetDefaults",
+            "class": null,
+            "side": "client",
+            "file": "TV/FuncRot.js",
+            "line": 227,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function SetDefaults(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Shows a confirmation dialog and, if confirmed, resets every input in the clicked row back to its 'ref' attribute's default CSS value and disables that row's reset button styling.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "Element",
+                    "description": "The clicked 'reset to default' button, used to find its containing table row."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "Mutates input values and CSS classes in the DOM; no return value."
+            },
+            "dependencies": [
+                "jQuery.confirm"
+            ],
+            "notes": "Client-side counterpart of every rot<Page>Settings() PHP function's per-row 'Default' reset button — the server renders each row's ref=\"<default-css>\" attribute, and this reads it back to restore that default."
+        },
+        {
+            "id": "TV/Rot/rot.js::GetContent::3",
+            "name": "GetContent",
+            "class": null,
+            "side": "client",
+            "file": "TV/Rot/rot.js",
+            "line": 3,
+            "fileModifiedAt": "2019-08-05T06:36:44+00:00",
+            "signatureRaw": "function GetContent(hide)",
+            "paramsRaw": "hide",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Loads the next TV rotation block from TV/Rot/getContent.php via AJAX into #body, then starts a jQuery.marquee scroll/ticker animation sized to fit the content, chaining itself again via the 'finished' event once the marquee completes (or after a pause if the response was empty).",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [
+                {
+                    "name": "hide",
+                    "type": "boolean",
+                    "description": "If truthy, sets Rule to 0 and skips loading (used to blank the display, e.g. when no TV rule matches)."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; drives the page's content/animation state via DOM and global Block/SubBlock/Rule variables."
+            },
+            "dependencies": [
+                "jQuery.load",
+                "jQuery.marquee (plugin)",
+                "TourCode (global)",
+                "Rule (global)",
+                "DirRoot (global)",
+                "Block/SubBlock (module-level)"
+            ],
+            "notes": "The client-side driver for the newer block-based TV engine (TV/Rot/getContent.php::create_Comp_rot()), reading NextBlock/NextSubBlock/StopTime/ScrollTime from the '#Settings' element the server response embeds, and reloading the whole page if the server ever returns an empty body."
+        },
+        {
+            "id": "TV/TVscript.js::getWinHeight::1",
+            "name": "getWinHeight",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 1,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function getWinHeight()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Cross-browser (including legacy IE) viewport height detector: tries window.innerHeight, then documentElement.clientHeight, then body.clientHeight, falling back to 0.",
+            "themes": [
+                "tv",
+                "utility"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "number",
+                "description": "The detected viewport height in pixels, or 0 if undetectable."
+            },
+            "dependencies": [],
+            "notes": "Legacy cross-browser helper (predates reliable window.innerHeight support); duplicated near-verbatim in TVscriptlight.js."
+        },
+        {
+            "id": "TV/TVscript.js::getWinWidth::11",
+            "name": "getWinWidth",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 11,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function getWinWidth()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Cross-browser (including legacy IE) viewport width detector: tries window.innerWidth, then documentElement.clientWidth, then body.clientWidth, falling back to 0.",
+            "themes": [
+                "tv",
+                "utility"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "number",
+                "description": "The detected viewport width in pixels, or 0 if undetectable."
+            },
+            "dependencies": [],
+            "notes": "Legacy cross-browser helper; duplicated near-verbatim in TVscriptlight.js."
+        },
+        {
+            "id": "TV/TVscript.js::getObjectHeight::21",
+            "name": "getObjectHeight",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 21,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function getObjectHeight(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Cross-browser element height getter: prefers obj.innerHeight when numeric, else falls back to obj.clientHeight.",
+            "themes": [
+                "tv",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "Element",
+                    "description": "The DOM element to measure."
+                }
+            ],
+            "returns": {
+                "type": "number",
+                "description": "The element's height in pixels."
+            },
+            "dependencies": [],
+            "notes": "Legacy cross-browser helper; duplicated near-verbatim in TVscriptlight.js."
+        },
+        {
+            "id": "TV/TVscript.js::getObjectWidth::28",
+            "name": "getObjectWidth",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 28,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function getObjectWidth(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Cross-browser element width getter: prefers obj.innerWidth when numeric, else falls back to obj.clientWidth.",
+            "themes": [
+                "tv",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "Element",
+                    "description": "The DOM element to measure."
+                }
+            ],
+            "returns": {
+                "type": "number",
+                "description": "The element's width in pixels."
+            },
+            "dependencies": [],
+            "notes": "Legacy cross-browser helper; duplicated near-verbatim in TVscriptlight.js."
+        },
+        {
+            "id": "TV/TVscript.js::resize::35",
+            "name": "resize",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 35,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function resize(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Proportionally scales an image (or similar sized object) so it fits within the ConWidth/ConHeight container bounds, preserving aspect ratio, and stretches the containing table/div's height to the current window height.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLImageElement",
+                    "description": "The element to resize (its .width/.height are read and overwritten)."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "Mutates obj's width/height and ancestor elements' style.height; no return value."
+            },
+            "dependencies": [
+                "getWinHeight",
+                "ConWidth (global)",
+                "ConHeight (global)"
+            ],
+            "notes": "Used by the legacy TVscript.js scrolling-ticker engine to fit inline images (e.g. session photos) to the display."
+        },
+        {
+            "id": "TV/TVscript.js::init::51",
+            "name": "init",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 51,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function init()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Initializes the legacy scrolling-ticker TV display on page load: sizes the '#Content' container to the viewport, calls post_init(), measures and fixes the height of every 'scrolltop'/'scrolldiv' quadro block (including the final 'End' block), then starts the inner scroll interval timer and, if RotMatches is set, schedules the first live-match-score refresh.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Sets up global scroll state and DOM heights; no return value."
+            },
+            "dependencies": [
+                "getWinHeight",
+                "getWinWidth",
+                "getObjectHeight",
+                "post_init",
+                "start_scroll_interno",
+                "GetMatchContent",
+                "Quadro (global)",
+                "timeStop/timeScroll (globals)",
+                "RotMatches (global)"
+            ],
+            "notes": "Entry point of the legacy TV rendering engine (TV/Fun_HTML.local.inc.php::genera_html_rot()'s companion script) — sets up the multi-block 'quadro' scrolling ticker; distinct from and more complex than TVscriptlight.js's init()."
+        },
+        {
+            "id": "TV/TVscript.js::start_scroll_interno::110",
+            "name": "start_scroll_interno",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 110,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function start_scroll_interno()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Interval-driven inner scroll step: shrinks the current block's visible height by PixelScroll each tick (optionally mid-scroll hot-swapping in freshly-fetched DB content for the next block), and once the block is fully collapsed or is a 'MM' (multi-match?) block, stops the inner scroller, advances to the next quadro index, and starts the outer scroller to bring it into view; also self-calibrates PixelScroll from the first 5 ticks' elapsed wall-clock time.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Mutates module-level scroll state (elemento, i, j, tabella, aspetta, cicli, PixelScroll) and the DOM; no return value."
+            },
+            "dependencies": [
+                "getObjectHeight",
+                "document.getElementById",
+                "XMLHttpRequest (synchronous)",
+                "FreshDBContent (global)"
+            ],
+            "notes": "The core tick handler of the legacy two-phase (inner block collapse, then outer page scroll) ticker animation; uses a blocking synchronous XHR to swap in the next block's freshly-scanned content when timed just right."
+        },
+        {
+            "id": "TV/TVscript.js::start_scroll_esterno::182",
+            "name": "start_scroll_esterno",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 182,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function start_scroll_esterno()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Interval-driven outer scroll step: scrolls the page toward the next quadro's table offset; once reached (or the page is at its bottom), stops the outer scroller, computes the pause duration before the next block, resets the inner-scroll target elements (advancing to the 'End' block if there is no next quadro), and restarts the inner scroller — or, if nothing is left to scroll to, reloads the page.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Mutates module-level scroll state and calls window.location.assign() when done; no return value."
+            },
+            "dependencies": [
+                "getObjectHeight",
+                "document.getElementById",
+                "window.location.assign",
+                "timeStop/timeScroll/tempo_attesa (globals)"
+            ],
+            "notes": "The complementary tick handler to start_scroll_interno(), alternating with it to implement the legacy ticker's 'scroll table into view, then collapse it, then scroll to next table' animation loop."
+        },
+        {
+            "id": "TV/TVscript.js::GetMatchContent::228",
+            "name": "GetMatchContent",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 228,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function GetMatchContent()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Kicks off an XMLHttpRequest to GetMatchContent.php to fetch live match scores for the current rule/tournament, wiring its onreadystatechange to GetMatchContent_StateChange.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api",
+                "elimination"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; starts an async XHR."
+            },
+            "dependencies": [
+                "XMLMatches (module-level XHR object)",
+                "TourId (global)",
+                "RuleId (global)"
+            ],
+            "notes": "First of a three-function legacy-XHR callback chain (GetMatchContent / GetMatchContent_StateChange / GetMatchContent_Response) that periodically refreshes just the score fields of in-progress elimination/finals matches shown on the legacy ticker display, without a full page reload."
+        },
+        {
+            "id": "TV/TVscript.js::GetMatchContent_StateChange::238",
+            "name": "GetMatchContent_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 238,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function GetMatchContent_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "XMLHttpRequest onreadystatechange handler for GetMatchContent(); once the request completes with HTTP 200, delegates to GetMatchContent_Response(), swallowing any exception.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "XMLMatches (module-level XHR object)",
+                "XHS_COMPLETE (global)",
+                "GetMatchContent_Response"
+            ],
+            "notes": "Middle link of the GetMatchContent() legacy-XHR callback chain."
+        },
+        {
+            "id": "TV/TVscript.js::GetMatchContent_Response::246",
+            "name": "GetMatchContent_Response",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript.js",
+            "line": 246,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function GetMatchContent_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Parses the XML response from GetMatchContent.php and, for each returned matchid/score pair, writes the score text into the DOM element with that id, then reschedules itself to run again after 2 seconds.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "elimination"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Mutates matching elements' innerHTML; no return value."
+            },
+            "dependencies": [
+                "XMLMatches (module-level XHR object)",
+                "document.getElementById",
+                "document.getElementsByTagName",
+                "GetMatchContent"
+            ],
+            "notes": "Final link of the GetMatchContent() legacy-XHR callback chain; implements the live-updating match-score overlay on the legacy ticker display, re-arming itself every 2 seconds indefinitely."
+        },
+        {
+            "id": "TV/TVscript5.js::startShow::11",
+            "name": "startShow",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript5.js",
+            "line": 11,
+            "fileModifiedAt": "2016-02-05T07:22:34+00:00",
+            "signatureRaw": "function startShow()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:10+00:00",
+            "description": "Initializes an experimental canvas-based TV display: sizes a '#canvas' element to the viewport and fetches the first chunk of content via GetNewContent().",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Sets up canvas/ctx/W/H module-level state; no return value."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "GetNewContent"
+            ],
+            "notes": "Entry point of an apparently abandoned prototype rendering approach (rendering TV content as SVG-in-canvas via foreignObject, for a sliding/parallax image effect) — most of the actual canvas drawing and requestAnimationFrame game-loop code in this file is commented out, and the live code path just serializes the fetched HTML into a '#DivDebug' element rather than drawing to the canvas."
+        },
+        {
+            "id": "TV/TVscript5.js::GetNewContent::41",
+            "name": "GetNewContent",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscript5.js",
+            "line": 41,
+            "fileModifiedAt": "2016-02-05T07:22:34+00:00",
+            "signatureRaw": "function GetNewContent()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:10+00:00",
+            "description": "Fetches a content fragment from GetNewContent.php via XMLHttpRequest, wraps the returned HTML table/div markup in an SVG foreignObject string, and writes it into '#DivDebug' for inspection.",
+            "themes": [
+                "tv",
+                "ui-behavior",
+                "api"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; performs an async XHR and mutates the DOM in its callback."
+            },
+            "dependencies": [
+                "XMLMatches (module-level XHR object)",
+                "document.implementation.createHTMLDocument",
+                "XMLSerializer",
+                "RuleId/TourId (globals)"
+            ],
+            "notes": "Companion of startShow(); part of the same unfinished canvas/SVG prototype — the commented-out code below it shows the originally intended next step (loading the serialized SVG as an Image and drawing it to the canvas for an animated scroll), which was never completed/enabled."
+        },
+        {
+            "id": "TV/TVscriptlight.js::getWinHeight::1",
+            "name": "getWinHeight",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscriptlight.js",
+            "line": 1,
+            "fileModifiedAt": "2025-03-31T07:13:30+00:00",
+            "signatureRaw": "function getWinHeight()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Cross-browser (including legacy IE) viewport height detector: tries window.innerHeight, then documentElement.clientHeight, then body.clientHeight, falling back to 0.",
+            "themes": [
+                "tv",
+                "utility"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "number",
+                "description": "The detected viewport height in pixels, or 0 if undetectable."
+            },
+            "dependencies": [],
+            "notes": "Duplicate of TVscript.js's identically-named function, part of the simplified 'light' variant of the legacy ticker script (used where the heavier multi-quadro animation isn't needed)."
+        },
+        {
+            "id": "TV/TVscriptlight.js::getWinWidth::11",
+            "name": "getWinWidth",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscriptlight.js",
+            "line": 11,
+            "fileModifiedAt": "2025-03-31T07:13:30+00:00",
+            "signatureRaw": "function getWinWidth()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Cross-browser (including legacy IE) viewport width detector: tries window.innerWidth, then documentElement.clientWidth, then body.clientWidth, falling back to 0.",
+            "themes": [
+                "tv",
+                "utility"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "number",
+                "description": "The detected viewport width in pixels, or 0 if undetectable."
+            },
+            "dependencies": [],
+            "notes": "Duplicate of TVscript.js's identically-named function."
+        },
+        {
+            "id": "TV/TVscriptlight.js::getObjectHeight::21",
+            "name": "getObjectHeight",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscriptlight.js",
+            "line": 21,
+            "fileModifiedAt": "2025-03-31T07:13:30+00:00",
+            "signatureRaw": "function getObjectHeight(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Cross-browser element height getter: prefers obj.innerHeight when numeric, else falls back to obj.clientHeight.",
+            "themes": [
+                "tv",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "Element",
+                    "description": "The DOM element to measure."
+                }
+            ],
+            "returns": {
+                "type": "number",
+                "description": "The element's height in pixels."
+            },
+            "dependencies": [],
+            "notes": "Duplicate of TVscript.js's identically-named function."
+        },
+        {
+            "id": "TV/TVscriptlight.js::getObjectWidth::28",
+            "name": "getObjectWidth",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscriptlight.js",
+            "line": 28,
+            "fileModifiedAt": "2025-03-31T07:13:30+00:00",
+            "signatureRaw": "function getObjectWidth(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Cross-browser element width getter: prefers obj.innerWidth when numeric, else falls back to obj.clientWidth.",
+            "themes": [
+                "tv",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "Element",
+                    "description": "The DOM element to measure."
+                }
+            ],
+            "returns": {
+                "type": "number",
+                "description": "The element's width in pixels."
+            },
+            "dependencies": [],
+            "notes": "Duplicate of TVscript.js's identically-named function."
+        },
+        {
+            "id": "TV/TVscriptlight.js::resize::35",
+            "name": "resize",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscriptlight.js",
+            "line": 35,
+            "fileModifiedAt": "2025-03-31T07:13:30+00:00",
+            "signatureRaw": "function resize(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Proportionally scales an image (or similar sized object) so it fits within the ConWidth/ConHeight container bounds, preserving aspect ratio.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLImageElement",
+                    "description": "The element to resize (its .width/.height are read and overwritten)."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "Mutates obj's width/height; no return value."
+            },
+            "dependencies": [
+                "ConWidth (global)",
+                "ConHeight (global)"
+            ],
+            "notes": "Simplified variant of TVscript.js's resize() — omits the ancestor-height-stretching logic since the 'light' ticker doesn't use the multi-quadro table layout."
+        },
+        {
+            "id": "TV/TVscriptlight.js::init::44",
+            "name": "init",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscriptlight.js",
+            "line": 44,
+            "fileModifiedAt": "2025-03-31T07:13:30+00:00",
+            "signatureRaw": "function init()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Initializes the simplified 'light' scrolling-ticker TV display on page load: measures the '#Content' container's height and the viewport size, then starts a fast (10ms) interval timer driving start_scroll().",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Sets up global scroll state; no return value."
+            },
+            "dependencies": [
+                "getObjectHeight",
+                "getWinWidth",
+                "getWinHeight",
+                "document.getElementById"
+            ],
+            "notes": "Entry point of the 'light' ticker variant — a plain continuous window.scrollBy() animation rather than TVscript.js's block-by-block quadro collapsing logic."
+        },
+        {
+            "id": "TV/TVscriptlight.js::start_scroll::56",
+            "name": "start_scroll",
+            "class": null,
+            "side": "client",
+            "file": "TV/TVscriptlight.js",
+            "line": 56,
+            "fileModifiedAt": "2025-03-31T07:13:30+00:00",
+            "signatureRaw": "function start_scroll()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:10:04+00:00",
+            "description": "Interval tick handler that advances the tracked scroll position by PixelScroll and calls window.scrollBy() to actually scroll the page; once the tracked position exceeds the content height, resets the wait counter and navigates to NextRule (the next TV rule's URL) to restart the cycle.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Mutates module-level scroll state and calls window.scrollBy()/window.location.assign(); no return value."
+            },
+            "dependencies": [
+                "window.scrollBy",
+                "window.location.assign",
+                "TimeCounter/StartingPoint/PixelScroll/TimeToWait/NextRule (globals)"
+            ],
+            "notes": "The 'light' ticker's simplified continuous-scroll equivalent of TVscript.js's start_scroll_interno()/start_scroll_esterno() pair; also doubles as the mechanism for rotating between different TV rules (via NextRule) once a page finishes scrolling."
+        },
+        {
+            "id": "TV/EditRule-Tour.php::getDefaults::539",
+            "name": "getDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/EditRule-Tour.php",
+            "line": 539,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function getDefaults(&$Rmain)",
+            "paramsRaw": "&$Rmain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Fills in any missing CSS3 default keys (font name/size, per-row/per-column color and gradient variants, title/header/content block styles) on a TV rule's settings array, and returns the full default set for reference.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Rmain",
+                    "type": "array",
+                    "description": "The rule's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values."
+            },
+            "dependencies": [],
+            "notes": "Used by the TV rule-editing page to seed unset style fields and to power the per-field 'reset to default' buttons."
+        },
+        {
+            "id": "TV/Fun_HTML.local.inc.php::MakeEventFilter::78",
+            "name": "MakeEventFilter",
+            "class": null,
+            "side": "server",
+            "file": "TV/Fun_HTML.local.inc.php",
+            "line": 78,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function MakeEventFilter($Event)",
+            "paramsRaw": "$Event",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Builds a SQL condition fragment ('=X' or 'IN (...)') filtering by one or more pipe-separated event codes from a TV rotation rule.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [
+                {
+                    "name": "Event",
+                    "type": "string",
+                    "description": "Pipe-separated event code(s), or empty for no filter."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "A SQL comparison fragment, or '' if no event was given."
+            },
+            "dependencies": [
+                "StrSafe_DB"
+            ],
+            "notes": "Used throughout the TV rotation content generators to scope a query to the events configured in a rule."
+        },
+        {
+            "id": "TV/Fun_HTML.local.inc.php::MakePhaseFilter::100",
+            "name": "MakePhaseFilter",
+            "class": null,
+            "side": "server",
+            "file": "TV/Fun_HTML.local.inc.php",
+            "line": 100,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function MakePhaseFilter($Phase)",
+            "paramsRaw": "$Phase",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Builds a SQL 'IN (...)' condition fragment filtering by one or more pipe-separated phase values from a TV rotation rule.",
+            "themes": [
+                "tv",
+                "elimination"
+            ],
+            "parameters": [
+                {
+                    "name": "Phase",
+                    "type": "string",
+                    "description": "Pipe-separated phase value(s), or empty for no filter."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "A SQL 'IN (...)' fragment, or '' if no phase was given."
+            },
+            "dependencies": [
+                "StrSafe_DB"
+            ],
+            "notes": "Sibling of MakeEventFilter() for phase-based filtering."
+        },
+        {
+            "id": "TV/Fun_HTML.local.inc.php::decode_chain::117",
+            "name": "decode_chain",
+            "class": null,
+            "side": "server",
+            "file": "TV/Fun_HTML.local.inc.php",
+            "line": 117,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function decode_chain($row, $edit=true)",
+            "paramsRaw": "$row, $edit=true",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Renders one row of the TV rotation-chain admin table, describing a configured content segment (a database-driven results page or a multimedia block) with its type, page/name, applicable events/phases/columns, and (when editing) reorder/delete/edit action links.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "row",
+                    "type": "object",
+                    "description": "A TVSequence row (TVSId/TVSOrder/TVSTable/TVSContent/TVSTournament/etc.)."
+                },
+                {
+                    "name": "edit",
+                    "type": "bool",
+                    "description": "Whether to include the edit/delete/reorder action links column."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table row markup."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch",
+                "get_text",
+                "go_get"
+            ],
+            "notes": "Called both by the rule-editing admin page (edit=true) and, per the include of this file elsewhere, possibly for read-only chain summaries (edit=false)."
+        },
+        {
+            "id": "TV/Fun_HTML.local.inc.php::set_defines::163",
+            "name": "set_defines",
+            "class": null,
+            "side": "server",
+            "file": "TV/Fun_HTML.local.inc.php",
+            "line": 163,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function set_defines($TourId)",
+            "paramsRaw": "$TourId",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "No-op placeholder that previously set a target-number-padding constant from the tournament's session configuration.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [
+                {
+                    "name": "TourId",
+                    "type": "int",
+                    "description": "Tournament id (unused; the function body returns immediately)."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; the entire body after the initial `return;` is dead/commented-out code."
+            },
+            "dependencies": [],
+            "notes": "Still called from Rot5-index.php but does nothing — its original logic (computing a TargetNoPadding define from session data) is fully commented out below an unconditional early return, presumably superseded by the constant being defined elsewhere now."
+        },
+        {
+            "id": "TV/Fun_HTML.local.inc.php::get_rot_grids::181",
+            "name": "get_rot_grids",
+            "class": null,
+            "side": "server",
+            "file": "TV/Fun_HTML.local.inc.php",
+            "line": 181,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function get_rot_grids($n,$fase)",
+            "paramsRaw": "$n,$fase",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Builds the empty grid-cell HTML skeleton for a bracket-position 'n' within an elimination TV rotation display, applying border classes (top/bottom/left) that vary by the position's index modulo 4/8/16 and by how deep the bracket goes (16 or 32+ slot phases).",
+            "themes": [
+                "tv",
+                "elimination",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "n",
+                    "type": "int",
+                    "description": "The bracket position index."
+                },
+                {
+                    "name": "fase",
+                    "type": "int",
+                    "description": "The bracket's starting phase size (e.g. 16, 32), controlling how many extra grid columns are added."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "A 3-element array of HTML `<td>` fragments forming one grid row's border-styled cells."
+            },
+            "dependencies": [],
+            "notes": "A large block of further commented-out cases for 32-slot and 64-slot phases is preserved below the active 16/32 logic, suggesting the larger bracket sizes were planned but never finished for this TV display."
+        },
+        {
+            "id": "TV/Fun_HTML.local.inc.php::genera_html_rot::363",
+            "name": "genera_html_rot",
+            "class": null,
+            "side": "server",
+            "file": "TV/Fun_HTML.local.inc.php",
+            "line": 363,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function genera_html_rot($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Dispatches to the appropriate `Rot_<page>.php` include (startlist alphabetical/category/session/session-with-photo, qualification results in several variants, absolute-qualification results, elimination, individual/team finals, athlete summary, Bundesliga rounds, or medal list) based on the configured TV page type, passing through non-default color/font settings, then post-processes the result to move short fixed-header blocks into the scrolling body.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row describing the content segment's page type, filters, and style overrides."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (used for the tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Per-event rendered content blocks (cols/head/fissi/basso/js/style/type), keyed by event."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "The legacy (pre-scrolling-block-based) TV rotation renderer — used by Rot5-index.php's older 5-panel display, as opposed to the newer per-block AJAX rotation handled by getContent.php::create_Comp_rot()."
+        },
+        {
+            "id": "TV/Fun_HTML.local.inc.php::preset_chains::462",
+            "name": "preset_chains",
+            "class": null,
+            "side": "server",
+            "file": "TV/Fun_HTML.local.inc.php",
+            "line": 462,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function preset_chains()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Empty placeholder function.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; empty body."
+            },
+            "dependencies": [],
+            "notes": "Unimplemented stub with no callers found in this file — likely a planned but never-built preset-chain feature for quickly configuring common TV rotation setups."
+        },
+        {
+            "id": "TV/Fun_HTML.local.inc.php::Genera_content_rot::466",
+            "name": "Genera_content_rot",
+            "class": null,
+            "side": "server",
+            "file": "TV/Fun_HTML.local.inc.php",
+            "line": 466,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function Genera_content_rot($Content, $Segment)",
+            "paramsRaw": "$Content, $Segment",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Renders one multimedia (image or HTML) TV rotation segment as a scrollable content block.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [
+                {
+                    "name": "Content",
+                    "type": "object",
+                    "description": "The TVContents row (TVCMimeType/TVCContent/TVCId/TVCTournament)."
+                },
+                {
+                    "name": "Segment",
+                    "type": "object",
+                    "description": "The TVSequence row controlling stop/scroll timing and full-screen behavior."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "A single-element array with the rendered block's cols/head/fissi/basso/type/style/js fields."
+            },
+            "dependencies": [
+                "getCodeFromId"
+            ],
+            "notes": "Name-duplicate of, but distinct from, TV/Rot5-index.php's own Genera_content_rot() (the two are never both included in the same request, since this file's version is only reached via genera_html_rot())."
+        },
+        {
+            "id": "TV/Rot/config.php::MakeEventFilter::31",
+            "name": "MakeEventFilter",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/config.php",
+            "line": 31,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function MakeEventFilter($Event)",
+            "paramsRaw": "$Event",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Builds a SQL condition fragment ('=X' or 'IN (...)') filtering by one or more pipe-separated event codes from a TV rotation rule.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [
+                {
+                    "name": "Event",
+                    "type": "string",
+                    "description": "Pipe-separated event code(s), or empty for no filter."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "A SQL comparison fragment, or '' if no event was given."
+            },
+            "dependencies": [
+                "StrSafe_DB"
+            ],
+            "notes": "Identical implementation to TV/Fun_HTML.local.inc.php::MakeEventFilter() — this newer Rot/ subfolder (the block-based rotation engine) keeps its own local copy rather than sharing the legacy one."
+        },
+        {
+            "id": "TV/Rot/config.php::getCss::48",
+            "name": "getCss",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/config.php",
+            "line": 48,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function getCss($TourId, $Rule)",
+            "paramsRaw": "$TourId, $Rule",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Builds the CSS `<style>` block for a TV rule's overall page appearance (body font/background, per-row/column color and reversed-color classes, title/header blocks) from its saved settings, plus @font-face declarations for any custom record-certificate fonts configured for the tournament.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "TourId",
+                    "type": "int",
+                    "description": "Tournament id."
+                },
+                {
+                    "name": "Rule",
+                    "type": "int",
+                    "description": "TV rule id whose settings to render."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "A complete `<style>...</style>` block."
+            },
+            "dependencies": [
+                "safe_r_SQL",
+                "safe_fetch",
+                "unserialize",
+                "safe_r_sql",
+                "$CFG"
+            ],
+            "notes": "The global styling layer applied to every block in the newer block-based TV rotation engine, shared alongside each block's own more specific CSS from getCssPage()."
+        },
+        {
+            "id": "TV/Rot/config.php::getCssPage::85",
+            "name": "getCssPage",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/config.php",
+            "line": 85,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function getCssPage($CSS, $Block, $BlockDefinition, $Rule)",
+            "paramsRaw": "$CSS, $Block, $BlockDefinition, $Rule",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Builds the CSS `<style>` block for one specific TV content block, applying the block's own container/child-div rules plus any per-element style overrides (title/subtitle/top-row/bottom-row/target-block/loser/divider get top-level selectors; 'MainContent' maps to the page body; everything else is scoped under the block's class, with header styling also applied to the shared '.TgtBlock' class when relevant).",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "CSS",
+                    "type": "array",
+                    "description": "Per-element CSS override map for this block."
+                },
+                {
+                    "name": "Block",
+                    "type": "string",
+                    "description": "The block's CSS class name."
+                },
+                {
+                    "name": "BlockDefinition",
+                    "type": "string",
+                    "description": "The block container's own base CSS rules."
+                },
+                {
+                    "name": "Rule",
+                    "type": "string",
+                    "description": "The serialized rule-level settings (used to pull the shared header style as a fallback)."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "A complete `<style>...</style>` block."
+            },
+            "dependencies": [
+                "unserialize"
+            ],
+            "notes": "Called per rendered content block in the newer rotation engine (see Rot/getContent.php::create_Comp_rot()), layering block-specific styling on top of the page-wide CSS from getCss()."
+        },
+        {
+            "id": "TV/Rot/getContent.php::create_MM_rot::90",
+            "name": "create_MM_rot",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/getContent.php",
+            "line": 90,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function create_MM_rot($Content, $Segment)",
+            "paramsRaw": "$Content, $Segment",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Renders one multimedia (image or HTML) content block for the newer block-based TV rotation engine, wrapping it in a full-screen container when configured.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [
+                {
+                    "name": "Content",
+                    "type": "object",
+                    "description": "The TVContents row (TVCMimeType/TVCContent/TVCId/TVCTournament)."
+                },
+                {
+                    "name": "Segment",
+                    "type": "object",
+                    "description": "The TVSequence row controlling stop/scroll timing and full-screen mode."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Html/Block/BlockCss/NextSubBlock/SubBlocks/CSS/StopTime/ScrollTime fields for the rendered block."
+            },
+            "dependencies": [
+                "$CFG",
+                "$IsCode"
+            ],
+            "notes": "The block-based-engine counterpart of the legacy Genera_content_rot() — same content types, different output shape (single block + explicit next/prev navigation state instead of a full per-event array)."
+        },
+        {
+            "id": "TV/Rot/getContent.php::create_Comp_rot::119",
+            "name": "create_Comp_rot",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/getContent.php",
+            "line": 119,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function create_Comp_rot($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Dispatches to the matching `rot-<PAGE>.php` include (startlist alphabetical/category/session/session-with-photo, qualification results in several variants, absolute-qualification results, elimination, individual/team finals, round-robin individual, Bundesliga rounds, final ranking) and calls its `rot<PAGE>()` renderer function to produce one navigable content block, or signals 'NOTHING TO FOLLOW' when the rotation has nothing left to show.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row describing the content segment's page type, filters, and style overrides."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row."
+                }
+            ],
+            "returns": {
+                "type": "array|string|null",
+                "description": "The rendered block's Html/CSS/Block/BlockCss/NextSubBlock/SubBlocks/StopTime/ScrollTime, the 'NOTHING TO FOLLOW' sentinel, or a falsy value."
+            },
+            "dependencies": [
+                "debug_svela"
+            ],
+            "notes": "The main entry point of the newer block-based TV rotation engine (called from the enclosing Rot/getContent.php script) — each `rot-<PAGE>.php` file defines a `rot<PAGE>()` function with the matching name, dynamically invoked here by string concatenation."
+        },
+        {
+            "id": "TV/Rot/rot-ABS.php::rotAbs::5",
+            "name": "rotAbs",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ABS.php",
+            "line": 5,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotAbs($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Renders the absolute (overall, cross-category) individual qualification-ranking TV rotation block for one event at a time: rank, optional old-rank indicator, record-pace bars, country code/flag, target, athlete name, optional distance/team/arrows/10s/X9s columns (adapting the gold/X9 columns to show running-average fields while scoring is still in progress), with fixed-header-rows scrolling and record threshold rows interleaved.",
+            "themes": [
+                "tv",
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (event/session filters, row-count cutoff, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "MakeEventFilter",
+                "getTournamentType",
+                "get_flag_ianseo",
+                "FirstLetters",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "The absolute-ranking sibling of rotQual() — uses the 'Abs' rank family (cross-category overall ranking) instead of per-division/class, with the same record-pace-tracking machinery."
+        },
+        {
+            "id": "TV/Rot/rot-ABS.php::rotAbsSettings::268",
+            "name": "rotAbsSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ABS.php",
+            "line": 268,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotAbsSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the absolute individual qualification-ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotAbs()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-ABS.php::getPageDefaults::302",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ABS.php",
+            "line": 302,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Fills in any missing CSS default keys for the absolute individual qualification-ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-ABSS.php::rotAbss::5",
+            "name": "rotAbss",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ABSS.php",
+            "line": 5,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotAbss($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Renders the absolute 'snapshot' qualification-ranking TV rotation block for one event at a time — a live in-progress overall ranking based on a partial-arrows snapshot — with rank, optional old-rank indicator, record-pace bars, country code/flag, target, athlete name, optional distance/team/arrows/10s/X9s/total-score columns, and fixed-header-rows scrolling.",
+            "themes": [
+                "tv",
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (event/session filters, row-count cutoff, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "MakeEventFilter",
+                "getTournamentType",
+                "get_flag_ianseo",
+                "FirstLetters",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "The absolute-ranking sibling of rotQuals() — 'Snapshot' rank family with 'subFamily' set to 'Abs'. The record title includes the current record-holder's name/score when available (unserialized from `RtRecExtra`)."
+        },
+        {
+            "id": "TV/Rot/rot-ABSS.php::rotAbssSettings::269",
+            "name": "rotAbssSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ABSS.php",
+            "line": 269,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotAbssSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the absolute snapshot qualification-ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotAbss()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-ABSS.php::getPageDefaults::303",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ABSS.php",
+            "line": 303,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Fills in any missing CSS default keys for the absolute snapshot qualification-ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-ABSS.php::d::332",
+            "name": "d",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ABSS.php",
+            "line": 332,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function d()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Dead legacy renderer for an older plain-HTML-table version of the absolute snapshot qualification ranking, referencing undefined variables ($rankData, $NumColBase, $TourType, etc.) from outside its own scope.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "Would produce a fatal 'undefined variable' error if ever called; never invoked anywhere in this codebase."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch",
+                "get_text",
+                "ValutaArrowString",
+                "FirstLetters",
+                "StrSafe_DB"
+            ],
+            "notes": "An apparent copy-paste leftover from before this file was converted to the current flex-box-based single-event renderer (rotAbss()) — the body is a full `<table>`-based multi-section renderer that relies on variables never defined within the function, confirming it's unreachable dead code left in place rather than cleaned up."
+        },
+        {
+            "id": "TV/Rot/rot-ABST.php::rotAbst::5",
+            "name": "rotAbst",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ABST.php",
+            "line": 5,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotAbst($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Renders the absolute (overall, cross-category) team qualification-ranking TV rotation block for one event at a time: rank, optional old-rank indicator, record-pace bars, country code/flag, team country, optional athlete-roster/arrows/10s/X9s columns (adapting gold/X9 to running-average fields while scoring is in progress), with fixed-header-rows scrolling and record threshold rows interleaved.",
+            "themes": [
+                "tv",
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (team-event/session filters, row-count cutoff, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "MakeEventFilter",
+                "getTournamentType",
+                "get_flag_ianseo",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "The team-event sibling of rotAbs() — uses the 'AbsTeam' rank family, same record-pace-tracking machinery as the individual absolute ranking."
+        },
+        {
+            "id": "TV/Rot/rot-ABST.php::rotAbstSettings::252",
+            "name": "rotAbstSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ABST.php",
+            "line": 252,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotAbstSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the absolute team qualification-ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotAbst()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-ABST.php::getPageDefaults::286",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ABST.php",
+            "line": 286,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Fills in any missing CSS default keys for the absolute team qualification-ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-ALFA.php::rotAlfa::3",
+            "name": "rotAlfa",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ALFA.php",
+            "line": 3,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function rotAlfa($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Renders the alphabetical startlist TV rotation block: every entry with a qualification session, grouped by first-letter-of-first-name sub-headers, one row per athlete showing target, optional hall/country-code/flag/team-name/category columns, filterable to one letter-of-day session via the request or to one configured session via the rule.",
+            "themes": [
+                "tv",
+                "qualification",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (session filter, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (accepted but unused in the body)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch",
+                "get_text",
+                "get_flag_ianseo",
+                "FirstLetters",
+                "Get_Tournament_Option",
+                "StrSafe_DB",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId"
+            ],
+            "notes": "One of a family of near-identical `rot<PAGE>()` startlist renderers (Alfa/Cat/List/Lsph) differing mainly in grouping/sort order and which optional columns apply; dynamically invoked by Rot/getContent.php::create_Comp_rot() via `'rot'.$TVsettings->TVPPage`."
+        },
+        {
+            "id": "TV/Rot/rot-ALFA.php::rotAlfaSettings::116",
+            "name": "rotAlfaSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ALFA.php",
+            "line": 116,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function rotAlfaSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the alphabetical-startlist TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotAlfa()'s page type, shown in the TV rule editor."
+        },
+        {
+            "id": "TV/Rot/rot-ALFA.php::getPageDefaults::150",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ALFA.php",
+            "line": 150,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Fills in any missing CSS default keys (title/subtitle/flag/target/athlete/country/session/category/hall block styles) for the alphabetical-startlist page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of, but with page-specific default values distinct from, the `getPageDefaults()` function defined identically-named in every other `rot-*.php` file — since only one `rot-<PAGE>.php` file is ever included per request (see Rot/getContent.php::create_Comp_rot()'s dynamic include), there's no runtime redeclaration conflict despite the shared name."
+        },
+        {
+            "id": "TV/Rot/rot-BLABS.php::rotBlAbs::5",
+            "name": "rotBlAbs",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-BLABS.php",
+            "line": 5,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotBlAbs($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Renders the Bundesliga-format team round-robin group-stage ranking TV rotation block for one event's group at a time: rank (computed live from points/set-score/tiebreak ordering, tied ranks sharing the same position), country code/flag, team name, points, set-points, and decoded tiebreak arrow values.",
+            "themes": [
+                "tv",
+                "elimination",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (team-event filter, selected optional columns including FIXED:, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch",
+                "get_flag_ianseo",
+                "ValutaArrowString",
+                "get_text",
+                "getPageDefaults",
+                "StrSafe_DB",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "Unlike the other qualification/absolute rankers, this queries the 'Cas*' (Bundesliga-specific casual-league?) tables directly rather than going through Obj_RankFactory — computes rank in PHP by comparing each row's points/set-score/tiebreak against the previous row within its group. Only shown when the tournament name contains 'bundesliga' (see Fun_HTML.local.inc.php's page-list conditional)."
+        },
+        {
+            "id": "TV/Rot/rot-BLABS.php::rotBlAbsSettings::143",
+            "name": "rotBlAbsSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-BLABS.php",
+            "line": 143,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotBlAbsSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the Bundesliga group-stage ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotBlAbs()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-BLABS.php::getPageDefaults::177",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-BLABS.php",
+            "line": 177,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:04:39+00:00",
+            "description": "Fills in any missing CSS default keys for the Bundesliga group-stage ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-CAT.php::rotCat::3",
+            "name": "rotCat",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-CAT.php",
+            "line": 3,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function rotCat($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Renders the category-grouped startlist TV rotation block: every entry with a qualification session, grouped by division+class sub-headers, one row per athlete showing target, optional country-code/flag/team-name/category columns, filterable to one category via the request or to one configured session via the rule.",
+            "themes": [
+                "tv",
+                "qualification",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (session filter, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (accepted but unused in the body)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch",
+                "get_text",
+                "get_flag_ianseo",
+                "FirstLetters",
+                "Get_Tournament_Option",
+                "StrSafe_DB",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId"
+            ],
+            "notes": "Same structure as rotAlfa() but ordered/grouped by division+class instead of first-name initial."
+        },
+        {
+            "id": "TV/Rot/rot-CAT.php::rotCatSettings::118",
+            "name": "rotCatSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-CAT.php",
+            "line": 118,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function rotCatSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the category-grouped startlist TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotCat()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-CAT.php::getPageDefaults::152",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-CAT.php",
+            "line": 152,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Fills in any missing CSS default keys for the category-grouped startlist page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern (see rot-ALFA.php's getPageDefaults() note)."
+        },
+        {
+            "id": "TV/Rot/rot-ELIM.php::rotElim::6",
+            "name": "rotElim",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ELIM.php",
+            "line": 6,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotElim($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Renders the individual elimination-round ranking TV rotation block for one event/phase at a time: rank, optional old-rank indicator, country code/flag, target, athlete name, optional distance/team/arrows/10s/X9s columns (swapping which fields represent 'running' vs. 'final' score/gold/X9 depending on whether scoring is still in progress), with fixed-header-rows scrolling.",
+            "themes": [
+                "tv",
+                "elimination",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (event/phase filters, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "MakeEventFilter",
+                "getTournamentType",
+                "get_flag_ianseo",
+                "FirstLetters",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "Uses the 'ElimInd' rank family; the event/phase filter combination logic (building 'event@phase' composite filter keys from the configured event and phase lists) is shared with rotFin()/rotRri()'s similar combination logic, though implemented separately in each file."
+        },
+        {
+            "id": "TV/Rot/rot-ELIM.php::rotElimSettings::231",
+            "name": "rotElimSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ELIM.php",
+            "line": 231,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotElimSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the individual elimination-ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotElim()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-ELIM.php::getPageDefaults::265",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-ELIM.php",
+            "line": 265,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Fills in any missing CSS default keys for the individual elimination-ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-FIN.php::rotFin::5",
+            "name": "rotFin",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-FIN.php",
+            "line": 5,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotFin($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Renders the individual finals bracket grid TV rotation block for one event at a time, in either a two-per-page 'opponent card with photo' layout (target/names/countries/photos/score with tiebreak, one match per screen) or a compact scrolling grid layout (paired top/bottom rows per match, with target/country/athlete/optional-schedule-or-ends/score columns, losers dimmed); resolves an ISK-NG session-group shorthand ('##N##') into its actual event/phase list when configured that way.",
+            "themes": [
+                "tv",
+                "elimination"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (event/phase filters — including the ISK-NG group shorthand — selected optional columns, ID-card display flag, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array|string",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block, or the 'NOTHING TO FOLLOW' sentinel if an ISK-NG group resolves to no matches."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "getModuleParameter",
+                "safe_r_sql",
+                "safe_fetch",
+                "get_flag_ianseo",
+                "get_photo_ianseo",
+                "FirstLetters",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$SubBlock"
+            ],
+            "notes": "Uses the 'GridInd' rank family. The '##N##' event-filter shorthand lets a TV rule follow whichever event/phase is currently assigned to ISK-NG scoring group N, so the display automatically tracks the live session without manual reconfiguration."
+        },
+        {
+            "id": "TV/Rot/rot-FIN.php::rotFinSettings::322",
+            "name": "rotFinSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-FIN.php",
+            "line": 322,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotFinSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the individual finals bracket-grid TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotFin()'s page type; skips rendering a row for any default key the page type doesn't actually define."
+        },
+        {
+            "id": "TV/Rot/rot-FIN.php::getPageDefaults::358",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-FIN.php",
+            "line": 358,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Fills in any missing CSS default keys (grid top/bottom row, divider, loser dimming, ID-card layout fields) for the individual finals bracket-grid page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-FINT.php::rotFint::5",
+            "name": "rotFint",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-FINT.php",
+            "line": 5,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotFint($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Renders the team finals bracket grid TV rotation block for one event at a time, in either a two-per-page 'opponent card with photo' layout or a compact scrolling grid layout with optional team-roster listing per match, resolving an ISK-NG session-group shorthand ('##N##') into its actual event/phase list when configured that way.",
+            "themes": [
+                "tv",
+                "elimination"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (team-event/phase filters — including the ISK-NG group shorthand — selected optional columns, ID-card display flag, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array|string",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block, or the 'NOTHING TO FOLLOW' sentinel if an ISK-NG group resolves to no matches."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "getModuleParameter",
+                "safe_r_sql",
+                "safe_fetch",
+                "get_flag_ianseo",
+                "get_photo_ianseo",
+                "FirstLetters",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$SubBlock"
+            ],
+            "notes": "The team-event sibling of rotFin() — uses the 'GridTeam' rank family and, when the ATHL column is enabled, lists each side's roster athletes under the team name."
+        },
+        {
+            "id": "TV/Rot/rot-FINT.php::rotFintSettings::329",
+            "name": "rotFintSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-FINT.php",
+            "line": 329,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotFintSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the team finals bracket-grid TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotFint()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-FINT.php::getPageDefaults::365",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-FINT.php",
+            "line": 365,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Fills in any missing CSS default keys for the team finals bracket-grid page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-LIST.php::rotList::2",
+            "name": "rotList",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-LIST.php",
+            "line": 2,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function rotList($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Renders the plain session-ordered startlist TV rotation block: every entry with a qualification session, grouped by session sub-headers and ordered by target, with optional hall/country-code/flag/team-name/category columns, filterable to one configured session via the rule.",
+            "themes": [
+                "tv",
+                "qualification",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (session filter, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (accepted but unused in the body)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch",
+                "get_text",
+                "get_flag_ianseo",
+                "FirstLetters",
+                "Get_Tournament_Option",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId"
+            ],
+            "notes": "The simplest of the startlist variants — plain session/target ordering with no per-athlete secondary grouping."
+        },
+        {
+            "id": "TV/Rot/rot-LIST.php::rotListSettings::113",
+            "name": "rotListSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-LIST.php",
+            "line": 113,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function rotListSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the plain session-list startlist TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotList()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-LIST.php::getPageDefaults::147",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-LIST.php",
+            "line": 147,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Fills in any missing CSS default keys for the plain session-list startlist page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-LIST.php::b::168",
+            "name": "b",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-LIST.php",
+            "line": 168,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function b()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Empty placeholder function.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; empty body."
+            },
+            "dependencies": [],
+            "notes": "An apparent leftover stub with a non-descriptive name and no body or callers found in this file — likely dead code left over from editing."
+        },
+        {
+            "id": "TV/Rot/rot-LSPH.php::rotLsph::5",
+            "name": "rotLsph",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-LSPH.php",
+            "line": 5,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function rotLsph($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Renders the session-list-with-photos TV rotation block: entries grouped by session then by target, showing one photo/category/name/country block per athlete-slot-letter (A/B/C/...) within each target, padding out empty slots when a target's expected athlete count isn't fully filled.",
+            "themes": [
+                "tv",
+                "qualification",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (session filter, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (accepted but unused in the body)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch",
+                "get_text",
+                "get_flag_ianseo",
+                "get_photo_ianseo",
+                "FirstLetters",
+                "GetSessions",
+                "Get_Tournament_Option",
+                "StrSafe_DB",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId"
+            ],
+            "notes": "The only startlist variant that includes athlete photos (via get_photo_ianseo()) and explicitly pads each target's slot grid up to its session's configured athletes-per-target, so partially-filled targets still show empty placeholder slots."
+        },
+        {
+            "id": "TV/Rot/rot-LSPH.php::rotLsphSettings::168",
+            "name": "rotLsphSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-LSPH.php",
+            "line": 168,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function rotLsphSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the session-list-with-photos TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotLsph()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-LSPH.php::getPageDefaults::202",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-LSPH.php",
+            "line": 202,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:02:50+00:00",
+            "description": "Fills in any missing CSS default keys for the session-list-with-photos page type (including photo/target-block/letter-badge styles unique to this variant), and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-QUAL.php::rotQual::6",
+            "name": "rotQual",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUAL.php",
+            "line": 6,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotQual($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Renders the division/class qualification-ranking TV rotation block for one event at a time (cycling sub-blocks across events on successive calls): rank, optional old-rank change indicator, country code/flag, target, athlete name, optional per-distance/team/arrows/10s/X9s columns, with national/world record threshold rows interleaved at the appropriate rank cutoff and a 'fixed header rows' mode that keeps the top N ranks static while the rest scroll.",
+            "themes": [
+                "tv",
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (event/session filters, row-count cutoff, selected optional columns including COMP:/FIXED: pseudo-columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "MakeEventFilter",
+                "getTournamentType",
+                "get_flag_ianseo",
+                "FirstLetters",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "One of the most complex `rot<PAGE>()` renderers — layers a record-tracking system on top of the base ranking table, inserting a 'record pace' marker row at the score threshold each active record requires, colored per record and filtered by area/association claim eligibility. The `$SubBlock` global (incremented externally between calls) selects which event's section to render this call, implementing the cross-request TV rotation cycling."
+        },
+        {
+            "id": "TV/Rot/rot-QUAL.php::rotQualSettings::252",
+            "name": "rotQualSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUAL.php",
+            "line": 252,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotQualSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the division/class qualification-ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotQual()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-QUAL.php::getPageDefaults::286",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUAL.php",
+            "line": 286,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Fills in any missing CSS default keys (rank-change icons, target/athlete/country/distance/score/gold/X9 column styles) for the qualification-ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern (only one page type's file is ever included per request)."
+        },
+        {
+            "id": "TV/Rot/rot-QUALC.php::rotQualc::6",
+            "name": "rotQualc",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUALC.php",
+            "line": 6,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotQualc($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Renders the sub-class qualification-ranking TV rotation block for one event at a time: rank, optional old-rank change indicator, country code/flag, target, athlete name, optional per-distance/team/10s/X9s columns, with the same fixed-header-rows scrolling mode as rotQual() but without the record-tracking layer.",
+            "themes": [
+                "tv",
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (event/session filters, row-count cutoff, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "MakeEventFilter",
+                "getTournamentType",
+                "get_flag_ianseo",
+                "FirstLetters",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "Simpler sibling of rotQual() — ranks by sub-class ('SubClass' rank family) instead of division/class, with no record-pace rows."
+        },
+        {
+            "id": "TV/Rot/rot-QUALC.php::rotQualcSettings::179",
+            "name": "rotQualcSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUALC.php",
+            "line": 179,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotQualcSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the sub-class qualification-ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotQualc()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-QUALC.php::getPageDefaults::210",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUALC.php",
+            "line": 210,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Fills in any missing CSS default keys for the sub-class qualification-ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-QUALS.php::rotQuals::5",
+            "name": "rotQuals",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUALS.php",
+            "line": 5,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotQuals($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Renders the 'snapshot' qualification-ranking TV rotation block for one event at a time — a live in-progress ranking based on a partial-arrows snapshot rather than confirmed scores — with rank, optional old-rank indicator, country code/flag, target, athlete name, optional per-distance/team/10s/X9s/total-score columns, and the same fixed-header-rows scrolling mode.",
+            "themes": [
+                "tv",
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (event/session filters, row-count cutoff, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "MakeEventFilter",
+                "getTournamentType",
+                "get_flag_ianseo",
+                "FirstLetters",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "Uses the 'Snapshot' rank family (with 'subFamily' set to DivClass) — shows a live-scoring-in-progress leaderboard rather than the confirmed-scores ranking rotQual() shows, useful for keeping a TV display current between full-score confirmations."
+        },
+        {
+            "id": "TV/Rot/rot-QUALS.php::rotQualsSettings::189",
+            "name": "rotQualsSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUALS.php",
+            "line": 189,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotQualsSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the snapshot qualification-ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotQuals()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-QUALS.php::getPageDefaults::223",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUALS.php",
+            "line": 223,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Fills in any missing CSS default keys for the snapshot qualification-ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-QUALT.php::rotQualt::5",
+            "name": "rotQualt",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUALT.php",
+            "line": 5,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotQualt($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Renders the team-event division/class qualification-ranking TV rotation block for one event at a time: rank, optional old-rank change indicator, country code/flag, team country, optional roster of team-member names, optional 10s/X9s columns, with the same national/world record-pace tracking and fixed-header-rows scrolling as rotQual().",
+            "themes": [
+                "tv",
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (team-event/session filters, row-count cutoff, selected optional columns, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "MakeEventFilter",
+                "get_flag_ianseo",
+                "FirstLetters",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "The team-event counterpart of rotQual(), using the 'DivClassTeam' rank family and rendering each team's athlete roster inline in the Athlete column when the ATHL column option is enabled."
+        },
+        {
+            "id": "TV/Rot/rot-QUALT.php::rotQualtSettings::236",
+            "name": "rotQualtSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUALT.php",
+            "line": 236,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotQualtSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the team-event qualification-ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotQualt()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-QUALT.php::getPageDefaults::267",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-QUALT.php",
+            "line": 267,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:03:43+00:00",
+            "description": "Fills in any missing CSS default keys for the team-event qualification-ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-RANK.php::rotRank::5",
+            "name": "rotRank",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-RANK.php",
+            "line": 5,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotRank($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:08:02+00:00",
+            "description": "Renders the individual finals podium-ranking TV rotation block for one event at a time: rank, optional country-code/flag columns, athlete name, optional team-name column, cycling across events via the SubBlock mechanism.",
+            "themes": [
+                "tv",
+                "final",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (event/session filters, row-count cutoff, selected optional columns, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "MakeEventFilter",
+                "getTournamentType",
+                "get_flag_ianseo",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "Uses the 'FinalInd' rank family — a simpler post-finals podium listing (rank/athlete/team only, no target/score/gold/X9 columns) distinct from the in-progress bracket renderer rotFin(). Contains unused leftover variables (RecTot/RecTitle/RecCut/NumRecords/RecordCut/FieldForGold/FieldForXNine) mirroring the record-tracking scaffolding of rotQual()-family files, but no record logic is actually invoked here."
+        },
+        {
+            "id": "TV/Rot/rot-RANK.php::rotRankSettings::164",
+            "name": "rotRankSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-RANK.php",
+            "line": 164,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotRankSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:08:02+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the individual finals podium-ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotRank()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-RANK.php::getPageDefaults::198",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-RANK.php",
+            "line": 198,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:08:02+00:00",
+            "description": "Fills in any missing CSS default keys for the individual finals podium-ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-RANKT.php::rotRankt::5",
+            "name": "rotRankt",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-RANKT.php",
+            "line": 5,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotRankt($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:08:02+00:00",
+            "description": "Renders the team finals podium-ranking TV rotation block for one event at a time: rank, optional country-code/flag columns, team country name, optional inline athlete-roster column, cycling across events via the SubBlock mechanism.",
+            "themes": [
+                "tv",
+                "final",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (team-event/session filters, row-count cutoff, selected optional columns, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "MakeEventFilter",
+                "getTournamentType",
+                "get_flag_ianseo",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$TourId",
+                "$SubBlock"
+            ],
+            "notes": "The team-event sibling of rotRank() — uses the 'FinalTeam' rank family; same unused record-tracking scaffolding leftover as rotRank()."
+        },
+        {
+            "id": "TV/Rot/rot-RANKT.php::rotRanktSettings::168",
+            "name": "rotRanktSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-RANKT.php",
+            "line": 168,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function rotRanktSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:08:02+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the team finals podium-ranking TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotRankt()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-RANKT.php::getPageDefaults::202",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-RANKT.php",
+            "line": 202,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:08:02+00:00",
+            "description": "Fills in any missing CSS default keys for the team finals podium-ranking page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot/rot-RRI.php::rotRri::5",
+            "name": "rotRri",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-RRI.php",
+            "line": 5,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotRri($TVsettings, $RULE)",
+            "paramsRaw": "$TVsettings, $RULE",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Renders the individual round-robin bracket grid TV rotation block for one event at a time, in either a two-per-page 'opponent card with photo' layout or a compact scrolling grid layout grouped by level/pool-group/round headers, resolving an ISK-NG session-group shorthand ('##N##') into its actual level/group/round matches when configured that way.",
+            "themes": [
+                "tv",
+                "elimination"
+            ],
+            "parameters": [
+                {
+                    "name": "TVsettings",
+                    "type": "object",
+                    "description": "The TVParams row (event/phase filters — including the ISK-NG group shorthand — selected optional columns, ID-card display flag, name-display mode, saved CSS settings)."
+                },
+                {
+                    "name": "RULE",
+                    "type": "object",
+                    "description": "The parent TVRules row (tournament id)."
+                }
+            ],
+            "returns": {
+                "type": "array|string",
+                "description": "CSS/html/Block/BlockCss/NextSubBlock/SubBlocks fields for the rendered rotation block, or the 'NOTHING TO FOLLOW' sentinel if an ISK-NG group resolves to no matches."
+            },
+            "dependencies": [
+                "Obj_RankFactory",
+                "getModuleParameter",
+                "safe_r_sql",
+                "safe_fetch",
+                "get_flag_ianseo",
+                "get_photo_ianseo",
+                "FirstLetters",
+                "get_text",
+                "getPageDefaults",
+                "$CFG",
+                "$IsCode",
+                "$SubBlock"
+            ],
+            "notes": "Uses the 'Robin' rank family (with `onlyMatch` set) — the Modules/RoundRobin format's TV grid renderer, structurally similar to rotFin() but with an extra level of level/group/round header nesting reflecting round-robin's bracket shape."
+        },
+        {
+            "id": "TV/Rot/rot-RRI.php::rotRriSettings::321",
+            "name": "rotRriSettings",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-RRI.php",
+            "line": 321,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rotRriSettings($Settings)",
+            "paramsRaw": "$Settings",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Renders the CSS3 per-element style override editor for the round-robin bracket-grid TV page type.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Settings",
+                    "type": "string",
+                    "description": "The serialized per-page CSS override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows for the style-editing form."
+            },
+            "dependencies": [
+                "get_text",
+                "getPageDefaults",
+                "$CFG"
+            ],
+            "notes": "Companion admin-UI renderer for rotRri()'s page type."
+        },
+        {
+            "id": "TV/Rot/rot-RRI.php::getPageDefaults::357",
+            "name": "getPageDefaults",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot/rot-RRI.php",
+            "line": 357,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function getPageDefaults(&$RMain)",
+            "paramsRaw": "&$RMain",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:07:35+00:00",
+            "description": "Fills in any missing CSS default keys for the round-robin bracket-grid page type, and returns the full default set.",
+            "themes": [
+                "tv",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RMain",
+                    "type": "array",
+                    "description": "The page's current CSS settings, modified in place to fill in any missing keys."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "The complete map of default CSS values for this page type."
+            },
+            "dependencies": [],
+            "notes": "Name-duplicate of the identically-named function in every other `rot-*.php` file, safe due to the dynamic single-file include pattern."
+        },
+        {
+            "id": "TV/Rot5-index.php::Genera_content_rot::155",
+            "name": "Genera_content_rot",
+            "class": null,
+            "side": "server",
+            "file": "TV/Rot5-index.php",
+            "line": 155,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function Genera_content_rot($Content, $Segment)",
+            "paramsRaw": "$Content, $Segment",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T19:01:55+00:00",
+            "description": "Renders one multimedia (image or HTML) TV rotation segment as a scrollable content block, for the 5-panel rotation display.",
+            "themes": [
+                "tv"
+            ],
+            "parameters": [
+                {
+                    "name": "Content",
+                    "type": "object",
+                    "description": "The TVContents row (TVCMimeType/TVCContent/TVCId/TVCTournament)."
+                },
+                {
+                    "name": "Segment",
+                    "type": "object",
+                    "description": "The TVSequence row controlling stop/scroll timing and full-screen behavior."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "A single-element array with the rendered block's cols/head/fissi/basso/type/style/js fields."
+            },
+            "dependencies": [
+                "getCodeFromId"
+            ],
+            "notes": "Identical implementation to Fun_HTML.local.inc.php::Genera_content_rot() — a duplicated (not shared) copy local to this page's own multi-panel rendering loop."
+        }
+    ]
+}

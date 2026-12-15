@@ -1,0 +1,4486 @@
+{
+    "section": "Accreditation",
+    "generatedAt": "2026-12-15T10:52:17+00:00",
+    "totalCount": 122,
+    "enrichedCount": 122,
+    "functions": [
+        {
+            "id": "Accreditation/AccreditationSync.js::loadLinkedComps::5",
+            "name": "loadLinkedComps",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/AccreditationSync.js",
+            "line": 5,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function loadLinkedComps()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Loads the list of competitions currently linked for badge-print sync via AJAX and renders it.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; alerts the server's error message on failure."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "Accreditation/AccreditationSync-action.php",
+                "fillTable"
+            ],
+            "notes": "Entry point of the badge-print sync page, run on document ready."
+        },
+        {
+            "id": "Accreditation/AccreditationSync.js::fillTable::19",
+            "name": "fillTable",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/AccreditationSync.js",
+            "line": 19,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function fillTable(data)",
+            "paramsRaw": "data",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Renders the linked-competitions sync summary table, each row showing total/printed/new-photo/retake counts and a delete icon for rows that support removal.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "data",
+                    "type": "Object",
+                    "description": "Server response containing the `rows` array of per-competition summaries."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#AccreditationBody' content."
+            },
+            "dependencies": [
+                "jQuery",
+                "removeComp"
+            ],
+            "notes": "Shared rendering helper called after every mutating action (remove/addCode/sync) to refresh the table from the server's latest data."
+        },
+        {
+            "id": "Accreditation/AccreditationSync.js::removeComp::33",
+            "name": "removeComp",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/AccreditationSync.js",
+            "line": 33,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function removeComp(code)",
+            "paramsRaw": "code",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Removes one competition from the badge-print sync list via AJAX and refreshes the table.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "code",
+                    "type": "string",
+                    "description": "Competition (tournament) code to remove."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; alerts the server's error message on failure."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "Accreditation/AccreditationSync-action.php",
+                "fillTable"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/AccreditationSync.js::addCode::48",
+            "name": "addCode",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/AccreditationSync.js",
+            "line": 48,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function addCode()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Opens a confirmation dialog listing available competitions to add to the sync list via AJAX, then submits the selected competition codes to add and refreshes the table.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; alerts the server's error message on failure."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "jquery-confirm ($.confirm)",
+                "Accreditation/AccreditationSync-action.php",
+                "fillTable"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/AccreditationSync.js::syncComp::99",
+            "name": "syncComp",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/AccreditationSync.js",
+            "line": 99,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function syncComp()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Triggers the badge-print synchronization across all linked competitions via AJAX, alerting the result message and refreshing the table.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "Accreditation/AccreditationSync-action.php",
+                "fillTable",
+                "alert"
+            ],
+            "notes": "Triggers the server-side SetAccreditation()-driven EnBadgePrinted carry-over logic in Accreditation/AccreditationSync-action.php."
+        },
+        {
+            "id": "Accreditation/AccreditationSync.js::printPrevious::110",
+            "name": "printPrevious",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/AccreditationSync.js",
+            "line": 110,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function printPrevious()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Opens a print-preview popup for previously-printed badges filtered by the selected filter value.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a new window."
+            },
+            "dependencies": [
+                "jQuery",
+                "window.open"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::showOptions::1",
+            "name": "showOptions",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 1,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function showOptions()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Toggles visibility of the search-options panel.",
+            "themes": [
+                "accreditation",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::takePicture::5",
+            "name": "takePicture",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 5,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function takePicture()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Triggers a webcam snapshot capture, unless the selected athlete already has a photo (in which case it alerts a warning instead).",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "snapshot",
+                "alert"
+            ],
+            "notes": "Guards against accidentally overwriting an existing photo by comparing the preview image's src against the blank-gif placeholder data URL."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::selectedAthlete::14",
+            "name": "selectedAthlete",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 14,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function selectedAthlete(clickObj)",
+            "paramsRaw": "clickObj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Loads the selected athlete's full detail (name, team, category, photo) via a dedicated XMLHttp GET request and populates the detail panel, refreshing the big-picture preview widget if present, auto-filling the accreditation card number from the category/tournament lookup table, and toggling manual/print/confirm button visibility based on whether a photo already exists.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "clickObj",
+                    "type": "HTMLElement",
+                    "description": "The clicked row element; its id is the entry id to load."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "CreateXMLHttpRequestObject",
+                "document.getElementById",
+                "AccreditationPictureImage.php",
+                "window.BigPicture",
+                "jQuery"
+            ],
+            "notes": "Wired as the onclick handler for every row built by searchAthletes(); reads the page-level `cardsByCat` lookup table to map category+tournament to a default badge card number."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::searchAthletes::79",
+            "name": "searchAthletes",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 79,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function searchAthletes()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Searches for athletes matching the current filter panel (free-text search, country/athlete/no-print/no-accreditation/no-photo/to-be-printed checkboxes, selected tournaments and sessions) via a dedicated XMLHttp GET request, and rebuilds the results table rows (each wired to load its detail via selectedAthlete() on click, highlighted if already printed).",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#ListBody' rows."
+            },
+            "dependencies": [
+                "CreateXMLHttpRequestObject",
+                "document.getElementById",
+                "document.querySelectorAll",
+                "AccreditationPictureList.php",
+                "sesNames",
+                "selectedAthlete",
+                "document.createElement"
+            ],
+            "notes": "The main search/list refresh of the accreditation-picture workflow, re-run after every photo save/delete/confirm action to keep the list current."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::sesNames::187",
+            "name": "sesNames",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 187,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function sesNames()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Updates the session filter checkboxes' labels/visibility based on the currently selected single tournament (showing that tournament's session names), or resets all session labels/visibility when zero or multiple tournaments are selected.",
+            "themes": [
+                "accreditation",
+                "scheduling"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "Reads the page-level `sessByToId` lookup table; called at the start of searchAthletes() to keep the session filter UI in sync with the tournament selection."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::sendPicture::206",
+            "name": "sendPicture",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 206,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function sendPicture(encodedPict)",
+            "paramsRaw": "encodedPict",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Uploads a captured/encoded photo for the selected athlete via a dedicated XMLHttp POST, updating the preview image and manual/confirm button visibility on success and refreshing the search results, or alerting on failure.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "encodedPict",
+                    "type": "string",
+                    "description": "Base64-encoded image data URL to upload."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "CreateXMLHttpRequestObject",
+                "document.getElementById",
+                "AccreditationPictureImage.php",
+                "searchAthletes",
+                "alert"
+            ],
+            "notes": "Called by TakePicture.js::snapshot() after capturing a webcam frame."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::deletePicture::252",
+            "name": "deletePicture",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 252,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function deletePicture()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Deletes the selected athlete's photo via a dedicated XMLHttp GET request, updating the preview image (and the big-picture widget, if present) and manual/confirm button visibility on success, then refreshing the search results.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "CreateXMLHttpRequestObject",
+                "document.getElementById",
+                "AccreditationPictureImage.php",
+                "window.BigPicture",
+                "searchAthletes"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::printAccreditation::297",
+            "name": "printAccreditation",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 297,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function printAccreditation()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Opens the badge PDF print popup for the selected athlete's currently chosen accreditation card number and shows the confirm-printed button.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a new window."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "window.open",
+                "CardCustom.php"
+            ],
+            "notes": "Parses the combined 'tournament|cardNumber' value stored in the accreditation-number field to get just the card number."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::printAccreditationAuto::303",
+            "name": "printAccreditationAuto",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 303,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function printAccreditationAuto(printer)",
+            "paramsRaw": "printer",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Sends the selected athlete's badge directly to a specified network printer via the server-side print-forwarding endpoint, bypassing the manual popup-print flow.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "printer",
+                    "type": "string",
+                    "description": "Identifier of the target printer to send the badge PDF to."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "PrintAcc.php",
+                "Accreditation/CardCustom.php"
+            ],
+            "notes": "Parses both the tournament id and card number out of the combined accreditation-number field value to build the badge URL forwarded to the print server."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::ConfirmPrinted::309",
+            "name": "ConfirmPrinted",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 309,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function ConfirmPrinted()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Confirms that the selected athlete's badge has been printed via a dedicated XMLHttp POST, hiding the confirm button and refreshing the search results on success, or alerting on failure.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "CreateXMLHttpRequestObject",
+                "document.getElementById",
+                "ConfirmPrinted.php",
+                "searchAthletes",
+                "alert"
+            ],
+            "notes": "Reads `error` via `.item(0).value` rather than `.item(0).firstChild.data` used everywhere else in this file for the same XML error field — inconsistent with the rest of the codebase's XML-parsing pattern, though not necessarily a functional bug depending on how the response XML is shaped."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::addZoom::349",
+            "name": "addZoom",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 349,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function addZoom()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Increments the zoom level field and applies it.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "changeZoom"
+            ],
+            "notes": "Calls TakePicture.js::changeZoom(), which is currently an empty stub — so this control has no visible effect yet."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_AccreditationPicture.js::subZoom::353",
+            "name": "subZoom",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_AccreditationPicture.js",
+            "line": 353,
+            "fileModifiedAt": "2024-10-11T19:17:36+00:00",
+            "signatureRaw": "function subZoom()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Decrements the zoom level field and applies it.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "changeZoom"
+            ],
+            "notes": "Calls TakePicture.js::changeZoom(), which is currently an empty stub — so this control has no visible effect yet."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_Colors.js::resetArea0::9",
+            "name": "resetArea0",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_Colors.js",
+            "line": 9,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function resetArea0(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Enforces mutual exclusivity between the 'area 0' (all-areas) checkbox/star-variant and every individual area checkbox: checking area 0 unchecks all others, checking any other area unchecks area 0, and each area's plain/star variants are mutually exclusive with each other.",
+            "themes": [
+                "accreditation",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The area checkbox that was just changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": "Wired to the change handler of every area checkbox on the accreditation color/rule editor."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_Colors.js::resetInput::37",
+            "name": "resetInput",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_Colors.js",
+            "line": 37,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function resetInput()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Clears the color-rule editor form back to its blank/new-rule state: resets every field's value and error styling, and unchecks every area/transport/accommodation/meal checkbox.",
+            "themes": [
+                "accreditation",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "SetStyle",
+                "document.getElementById"
+            ],
+            "notes": "Called after a successful save to reset the form for entering the next rule."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_Colors.js::save::78",
+            "name": "save",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_Colors.js",
+            "line": 78,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function save()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Saves a color/accreditation-area rule (class, athlete flag, color, title-reverse, area flags, transport/accommodation/meal) via the shared XMLHttp object POST.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "the shared global XMLHttp object",
+                "document.getElementById",
+                "save_StateChange"
+            ],
+            "notes": "Part of the save() -> save_StateChange() -> save_Response() chain."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_Colors.js::save_StateChange::117",
+            "name": "save_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_Colors.js",
+            "line": 117,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function save_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "onreadystatechange handler for the shared XMLHttp request started by save(): once complete with HTTP 200, delegates to save_Response().",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "save_Response",
+                "the shared global XMLHttp object"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_Colors.js::save_Response::137",
+            "name": "save_Response",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_Colors.js",
+            "line": 137,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function save_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "On success, builds (or updates in place) a table row summarizing the saved color/area rule — including a rebuilt inline 'edit' link encoding all the rule's fields — and resets the form; on failure, flags every field yellow.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "document.createElement",
+                "resetInput",
+                "SetStyle"
+            ],
+            "notes": "Final link of the save() chain. Builds the row's edit link as a `javascript:editRule(...)` href with manually-escaped single-quoted arguments — a legacy pattern fragile to values containing quotes."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_Colors.js::deleteRow::273",
+            "name": "deleteRow",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_Colors.js",
+            "line": 273,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function deleteRow(row , cl)",
+            "paramsRaw": "row , cl",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Deletes a color/area rule via the shared XMLHttp object POST, after a confirmation prompt.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "row",
+                    "type": "int",
+                    "description": "Row number of the rule to delete."
+                },
+                {
+                    "name": "cl",
+                    "type": "string",
+                    "description": "Division+class code of the rule to delete."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if the user declines the confirmation."
+            },
+            "dependencies": [
+                "confirm",
+                "the shared global XMLHttp object",
+                "deleteRow_StateChange"
+            ],
+            "notes": "Part of the deleteRow() -> deleteRow_StateChange() -> deleteRow_Response() chain; wired via inline onclick built by save_Response()'s generated rows."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_Colors.js::deleteRow_StateChange::300",
+            "name": "deleteRow_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_Colors.js",
+            "line": 300,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function deleteRow_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "onreadystatechange handler for the shared XMLHttp request started by deleteRow(): once complete with HTTP 200, delegates to deleteRow_Response().",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "deleteRow_Response",
+                "the shared global XMLHttp object"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_Colors.js::deleteRow_Response::320",
+            "name": "deleteRow_Response",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_Colors.js",
+            "line": 320,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function deleteRow_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Removes the deleted rule's table row on success.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": "Final link of the deleteRow() chain."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_Colors.js::editRule::349",
+            "name": "editRule",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_Colors.js",
+            "line": 349,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function editRule(RowId , DivCl , Color , NegTitle , Area0 , Area1 , Area2 , Area3 , Area4 , Area5 , Area6 , Area7 , AreaStar , Trasport , Accomodation , Meal)",
+            "paramsRaw": "RowId , DivCl , Color , NegTitle , Area0 , Area1 , Area2 , Area3 , Area4 , Area5 , Area6 , Area7 , AreaStar , Trasport , Accomodation , Meal",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Loads an existing color/area rule's saved values back into the editor form fields (classes, color, title-reverse, area checkboxes including star variants, transport/accommodation/meal) for editing.",
+            "themes": [
+                "accreditation",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RowId",
+                    "type": "int",
+                    "description": "Id of the rule being edited."
+                },
+                {
+                    "name": "DivCl",
+                    "type": "string",
+                    "description": "Division+class code."
+                },
+                {
+                    "name": "Color",
+                    "type": "string",
+                    "description": "Rule's color value."
+                },
+                {
+                    "name": "NegTitle",
+                    "type": "int",
+                    "description": "Title-reverse flag."
+                },
+                {
+                    "name": "Area0",
+                    "type": "int",
+                    "description": "Area 0 (all-areas) flag."
+                },
+                {
+                    "name": "Area1",
+                    "type": "int",
+                    "description": "Area 1 flag."
+                },
+                {
+                    "name": "Area2",
+                    "type": "int",
+                    "description": "Area 2 flag."
+                },
+                {
+                    "name": "Area3",
+                    "type": "int",
+                    "description": "Area 3 flag."
+                },
+                {
+                    "name": "Area4",
+                    "type": "int",
+                    "description": "Area 4 flag."
+                },
+                {
+                    "name": "Area5",
+                    "type": "int",
+                    "description": "Area 5 flag."
+                },
+                {
+                    "name": "Area6",
+                    "type": "int",
+                    "description": "Area 6 flag."
+                },
+                {
+                    "name": "Area7",
+                    "type": "int",
+                    "description": "Area 7 flag."
+                },
+                {
+                    "name": "AreaStar",
+                    "type": "int",
+                    "description": "Flags whether area 0/1's star variant is set."
+                },
+                {
+                    "name": "Trasport",
+                    "type": "string",
+                    "description": "Transport option value."
+                },
+                {
+                    "name": "Accomodation",
+                    "type": "string",
+                    "description": "Accommodation option value."
+                },
+                {
+                    "name": "Meal",
+                    "type": "string",
+                    "description": "Meal option value."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": "Wired via inline onclick built by save_Response()'s generated table rows (the 'javascript:editRule(...)' href)."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::updateView::5",
+            "name": "updateView",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 5,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function updateView()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Refreshes the badge-print filter page's country/category/entries selectors from the server.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "ShowCountries",
+                "ShowCategories",
+                "ShowEntries"
+            ],
+            "notes": "Entry point of the badge print/filter page, run on document ready. A commented-out ShowPhases() call suggests a phase filter was planned or removed."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::ShowCountries::12",
+            "name": "ShowCountries",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 12,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function ShowCountries()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Loads the country filter selector's options via AJAX, scoped by the current filter form state.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#d_Country' options."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "GetCountries.php",
+                "getFormData"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::ShowCategories::26",
+            "name": "ShowCategories",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 26,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function ShowCategories()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Loads the division and class filter selectors' options via AJAX, scoped by the current filter form state.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#d_Division'/'#d_Class' options."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "GetCategories.php",
+                "getFormData"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::getFormData::46",
+            "name": "getFormData",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 46,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function getFormData()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Collects the badge-print filter panel's entire current state (print-accredited/photo/not-printed/sort-by-target flags, badge type/number, phase, has-plastic, and every multi-select country/division/class/session/event/tournament filter, plus optional top-ranked limits) into a single request-parameter object.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "Object",
+                "description": "A form-data object ready to pass as AJAX query parameters."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "Shared by ShowCountries(), ShowCategories(), and ShowEntries() to keep all three filter-dependent AJAX calls consistent with the current UI state."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::ShowEntries::109",
+            "name": "ShowEntries",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 109,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function ShowEntries()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Loads and renders the filtered entries selector via AJAX, updating the printed/not-printed count summary and hiding the confirm/reset buttons while the list refreshes.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#p_Entries' options."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "GetEntries.php",
+                "getFormData",
+                "hide_confirm",
+                "hide_reset"
+            ],
+            "notes": "The main entries-list refresh, re-run after every filter change and after confirming/resetting print status."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::ConfirmPrinted::135",
+            "name": "ConfirmPrinted",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 135,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function ConfirmPrinted()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Confirms the selected badge type/number as printed via a dedicated XMLHttp POST, alerting on error and refreshing the entries list regardless of outcome.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "CreateXMLHttpRequestObject",
+                "document.getElementById",
+                "ConfirmPrinted.php",
+                "ShowEntries",
+                "alert"
+            ],
+            "notes": "Name-duplicate of, but structurally distinct from, Accreditation/Fun_AJAX_AccreditationPicture.js::ConfirmPrinted() — this one confirms an entire badge type/number batch rather than a single athlete. Reads `error` via `.item(0).value` like its namesake, the same inconsistent XML-parsing pattern."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::selectEntries::173",
+            "name": "selectEntries",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 173,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function selectEntries(selected)",
+            "paramsRaw": "selected",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Loads the id-card entries selector's options via an ExtJS Ajax request, filtered by the selected country/division/class/session checkboxes, pre-selecting a given entry if provided.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "selected",
+                    "type": "string",
+                    "description": "Optional entry code to pre-select in the rebuilt list."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#p_Entries' options."
+            },
+            "dependencies": [
+                "Ext.Ajax.request (ExtJS)",
+                "Ext.get (ExtJS)",
+                "Ext.each (ExtJS)",
+                "GetIdCardEntries.php",
+                "document.getElementById"
+            ],
+            "notes": "An older ExtJS-based entries loader, distinct from and seemingly superseded by the plain-jQuery ShowEntries()/getFormData() pair used elsewhere in this file — a legacy leftover worth flagging if this file is ever cleaned up."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::CreateNewBadge::252",
+            "name": "CreateNewBadge",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 252,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function CreateNewBadge()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Creates a new badge design of the selected type/name via a dedicated XMLHttp POST, navigating to the returned editor page on success or alerting the error.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via location.href on success."
+            },
+            "dependencies": [
+                "CreateXMLHttpRequestObject",
+                "document.getElementById",
+                "IdCardCreate.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::baseForm::289",
+            "name": "baseForm",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 289,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function baseForm(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Resets a form's action/target to the base badge-print page, undoing any target override set for a print submission.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "Element whose owning form should be reset."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::checkBibNumber::294",
+            "name": "checkBibNumber",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 294,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function checkBibNumber(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Intercepts the Enter key on the bib-number field to trigger the print-by-bib action instead of a default form submission.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The bib-number input field."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "printBibname"
+            ],
+            "notes": "Reads the implicit global `event` object rather than an explicitly passed event parameter — relies on the legacy `window.event` behavior rather than an event-handler argument."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::printBibname::302",
+            "name": "printBibname",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 302,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function printBibname(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Triggers a print-by-bib-number submission if the bib field is non-empty, first configuring the form's target/action via pdfForm() then programmatically clicking the print button.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The triggering element whose form should be submitted."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if the bib number field is empty."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "pdfForm"
+            ],
+            "notes": "Called from checkBibNumber()'s Enter-key handler."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::pdfForm::310",
+            "name": "pdfForm",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 310,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function pdfForm(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Configures a print form's target/action for a PDF badge print submission, resolving the selected badge type from either a select element or a radio-button group.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "Element within the form being submitted."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; sets obj.form.action and activates the confirm button via activate_confirm()."
+            },
+            "dependencies": [
+                "activate_confirm"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::activate_confirm::324",
+            "name": "activate_confirm",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 324,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function activate_confirm(form)",
+            "paramsRaw": "form",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Points a form's target at the 'Badges' popup window and shows the confirm-print button.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "form",
+                    "type": "HTMLFormElement",
+                    "description": "The form to redirect into the badges popup target."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::hide_custom::329",
+            "name": "hide_custom",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 329,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function hide_custom()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Hides every custom-badges panel and the confirm button.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementsByClassName",
+                "hide_confirm"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::show_custom::337",
+            "name": "show_custom",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 337,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function show_custom()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Shows every custom-badges panel and hides the confirm button.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementsByClassName",
+                "hide_confirm"
+            ],
+            "notes": "Counterpart of hide_custom()."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::hide_confirm::345",
+            "name": "hide_confirm",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 345,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function hide_confirm()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Hides the confirm-print button.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::hide_reset::349",
+            "name": "hide_reset",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 349,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function hide_reset()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Shows or hides the reset-print-status button based on whether any entries are currently selected.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::check_confirm::353",
+            "name": "check_confirm",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 353,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function check_confirm(form)",
+            "paramsRaw": "form",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Resets a form's target and action, undoing the popup-print configuration set by activate_confirm()/pdfForm().",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "form",
+                    "type": "HTMLFormElement",
+                    "description": "The form to reset."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::resetPrint::358",
+            "name": "resetPrint",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 358,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function resetPrint()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Resets the 'printed' status for every selected entry (under the current badge type/number) via AJAX, refreshing the entries list afterward.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.post",
+                "ConfirmPrinted.php",
+                "ShowEntries",
+                "console.log"
+            ],
+            "notes": "Leaves a `console.log(form)` debug statement in place — likely leftover from development."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_IdCards.js::UpdateCardSettings::375",
+            "name": "UpdateCardSettings",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_IdCards.js",
+            "line": 375,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function UpdateCardSettings(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:15:00+00:00",
+            "description": "Saves one badge card-level setting via AJAX, marking the cell updated on success — adding/removing the page-2 preview image if the page count changed, or forcing a cache-bust reload of both page preview images if requested — or errored on failure.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The changed setting field; its id/value identify the field and new value."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "IdCards-Actions.php",
+                "Accreditation/ImgIdCard.php"
+            ],
+            "notes": "Name-duplicate of, but structurally distinct from, Accreditation/IdCardEdit.js::UpdateCardSettings() — this one additionally manages the badge's page-1/page-2 preview panels (e.g. toggling a second page's visibility for double-sided badges)."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_ManagePays.js::UpdateField::11",
+            "name": "UpdateField",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_ManagePays.js",
+            "line": 11,
+            "fileModifiedAt": "2014-06-10T11:55:04+00:00",
+            "signatureRaw": "function UpdateField(Field)",
+            "paramsRaw": "Field",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Queues and saves one payment-management field's value via a shared XMLHttp object POST, draining the queue with one request at a time.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "Field",
+                    "type": "string",
+                    "description": "Optional; id of the field that changed, whose value is queued for saving. Called with no argument to drain the queue."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "the shared global XMLHttp object",
+                "document.getElementById",
+                "UpdateField_StateChange"
+            ],
+            "notes": "Part of the UpdateField() -> UpdateField_StateChange() -> UpdateField_Response() chain used throughout the ManagePays.php price/payment editing page."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_ManagePays.js::UpdateField_StateChange::41",
+            "name": "UpdateField_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_ManagePays.js",
+            "line": 41,
+            "fileModifiedAt": "2014-06-10T11:55:04+00:00",
+            "signatureRaw": "function UpdateField_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "onreadystatechange handler for the shared XMLHttp request started by UpdateField(): once complete with HTTP 200, delegates to UpdateField_Response().",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "UpdateField_Response",
+                "the shared global XMLHttp object"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_ManagePays.js::UpdateField_Response::65",
+            "name": "UpdateField_Response",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_ManagePays.js",
+            "line": 65,
+            "fileModifiedAt": "2014-06-10T11:55:04+00:00",
+            "signatureRaw": "function UpdateField_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Applies or clears the error style on the saved field based on the response, then reschedules the queue drain via UpdateField() after 500ms.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "SetStyle",
+                "setTimeout",
+                "UpdateField",
+                "the shared global XMLHttp object"
+            ],
+            "notes": "Final link of the UpdateField() chain."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_ManagePrices.js::AddPrice::9",
+            "name": "AddPrice",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_ManagePrices.js",
+            "line": 9,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function AddPrice()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Submits the selected divisions/classes and a new price via the shared XMLHttp object GET, after validating that at least one division, one class, and a non-empty price are selected.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if required selections are missing."
+            },
+            "dependencies": [
+                "the shared global XMLHttp object",
+                "document.getElementById",
+                "AddPrice_StateChange"
+            ],
+            "notes": "Part of the AddPrice() -> AddPrice_StateChange() -> AddPrice_Response() chain."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_ManagePrices.js::AddPrice_StateChange::46",
+            "name": "AddPrice_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_ManagePrices.js",
+            "line": 46,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function AddPrice_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "onreadystatechange handler for the shared XMLHttp request started by AddPrice(): once complete with HTTP 200, delegates to AddPrice_Response().",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "AddPrice_Response",
+                "the shared global XMLHttp object"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_ManagePrices.js::AddPrice_Response::68",
+            "name": "AddPrice_Response",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_ManagePrices.js",
+            "line": 68,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function AddPrice_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Inserts one new table row per newly-created division/class price rule returned by the server (each wired with a delete link calling DeletePrice()), then clears the selection/price input controls.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; inserts rows before '#RowDiv'."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "document.createElement",
+                "DeletePrice"
+            ],
+            "notes": "Final link of the AddPrice() chain; builds table rows via raw DOM element creation rather than string HTML, unlike most other files in this codebase."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_ManagePrices.js::DeletePrice::136",
+            "name": "DeletePrice",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_ManagePrices.js",
+            "line": 136,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function DeletePrice(DelDivCl)",
+            "paramsRaw": "DelDivCl",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Deletes a division/class price rule via the shared XMLHttp object GET.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "DelDivCl",
+                    "type": "string",
+                    "description": "Combined division+class code identifying the price rule to delete."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "the shared global XMLHttp object",
+                "DeletePrice_StateChange"
+            ],
+            "notes": "Part of the DeletePrice() -> DeletePrice_StateChange() -> DeletePrice_Response() chain; wired via an inline onclick built by AddPrice_Response()'s generated rows."
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_ManagePrices.js::DeletePrice_StateChange::159",
+            "name": "DeletePrice_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_ManagePrices.js",
+            "line": 159,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function DeletePrice_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "onreadystatechange handler for the shared XMLHttp request started by DeletePrice(): once complete with HTTP 200, delegates to DeletePrice_Response().",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "DeletePrice_Response",
+                "the shared global XMLHttp object"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_AJAX_ManagePrices.js::DeletePrice_Response::181",
+            "name": "DeletePrice_Response",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_AJAX_ManagePrices.js",
+            "line": 181,
+            "fileModifiedAt": "2022-08-08T14:10:40+00:00",
+            "signatureRaw": "function DeletePrice_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Removes the deleted price rule's table row on success.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": "Final link of the DeletePrice() chain."
+        },
+        {
+            "id": "Accreditation/Fun_JS.js::ReloadOpener::13",
+            "name": "ReloadOpener",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_JS.js",
+            "line": 13,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function ReloadOpener(CloseMe)",
+            "paramsRaw": "CloseMe",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Reloads the popup window's opener page and optionally closes the popup itself.",
+            "themes": [
+                "accreditation",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "CloseMe",
+                    "type": "boolean",
+                    "description": "When truthy, closes the current popup window after reloading the opener."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "window.opener",
+                "window.close"
+            ],
+            "notes": "Generic popup-refresh helper used by several accreditation action popups after a write completes."
+        },
+        {
+            "id": "Accreditation/Fun_JS.js::SendBib::29",
+            "name": "SendBib",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_JS.js",
+            "line": 29,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function SendBib()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Submits the typed bib code to the accreditation-operation popup and submits the enclosing form.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if the bib field is empty."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "OpenPopup",
+                "WriteOp.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_JS.js::SendId::43",
+            "name": "SendId",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_JS.js",
+            "line": 43,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function SendId(Id)",
+            "paramsRaw": "Id",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Submits an athlete's entry id to the accreditation-operation popup and submits the enclosing form.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "Id",
+                    "type": "int",
+                    "description": "Entry id to send."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if Id is falsy or non-positive."
+            },
+            "dependencies": [
+                "OpenPopup",
+                "WriteOp.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_JS.js::getImage::56",
+            "name": "getImage",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_JS.js",
+            "line": 56,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function getImage(Id)",
+            "paramsRaw": "Id",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Opens the ID-photo capture popup for an athlete and submits the enclosing form.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "Id",
+                    "type": "int",
+                    "description": "Entry id to capture a photo for."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if Id is falsy or non-positive."
+            },
+            "dependencies": [
+                "OpenPopup",
+                "Accreditation/IdCard/getImage.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_JS.js::Filtra::68",
+            "name": "Filtra",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_JS.js",
+            "line": 68,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function Filtra()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Applies the accreditation search filters (name, category, club, 'remove accreditation') by navigating to the filtered list page.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via window.location.href."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "Accreditation/Accreditation.php"
+            ],
+            "notes": "An older, unencoded-querystring filter navigation, superseded in newer pages by checkSession()'s $.param()-based approach but still present here."
+        },
+        {
+            "id": "Accreditation/Fun_JS.js::ResetFilter::85",
+            "name": "ResetFilter",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_JS.js",
+            "line": 85,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function ResetFilter()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Clears the accreditation search filters by navigating to the unfiltered list page.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via window.location.href."
+            },
+            "dependencies": [
+                "Accreditation/Accreditation.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_JS.js::SetAcc::95",
+            "name": "SetAcc",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_JS.js",
+            "line": 95,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function SetAcc(Id , NoAcc)",
+            "paramsRaw": "Id , NoAcc",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Sets or clears an entry's 'not accredited' status by navigating with the appropriate command parameters.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "Id",
+                    "type": "int",
+                    "description": "Entry id to update."
+                },
+                {
+                    "name": "NoAcc",
+                    "type": "int",
+                    "description": "1 to mark the entry as not accredited, 0 to clear that status."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via window.location.href."
+            },
+            "dependencies": [
+                "Accreditation/Accreditation.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/Fun_JS.js::checkSession::100",
+            "name": "checkSession",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_JS.js",
+            "line": 100,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function checkSession()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Applies the accreditation list's session/name/club/category/'remove accreditation' filters by navigating with them encoded as a query string.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via location.href."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.param"
+            ],
+            "notes": "Newer, $.param()-based counterpart of Filtra() that also includes session checkboxes; likely the currently-used filter mechanism given its richer field set."
+        },
+        {
+            "id": "Accreditation/Fun_JS.js::delAccr::117",
+            "name": "delAccr",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/Fun_JS.js",
+            "line": 117,
+            "fileModifiedAt": "2023-12-07T14:02:38+00:00",
+            "signatureRaw": "function delAccr(id)",
+            "paramsRaw": "id",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Deletes an accreditation record by navigating with a delete command plus the currently active search filters (so the resulting list reflects the same filter state).",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "id",
+                    "type": "int",
+                    "description": "Accreditation record id to delete."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via location.href."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.param"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/GateControl.js::loadCombo::5",
+            "name": "loadCombo",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/GateControl.js",
+            "line": 5,
+            "fileModifiedAt": "2019-08-05T06:36:24+00:00",
+            "signatureRaw": "function loadCombo(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Loads the gate-control session/target combo for a tournament via AJAX, optionally restricted to today's sessions.",
+            "themes": [
+                "accreditation",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The tournament checkbox/selector; its value is the tournament id and its checked state controls the today-only filter."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#Combo-<value>' content."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "GateControl-getCombo.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/GateControl.js::setSession::13",
+            "name": "setSession",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/GateControl.js",
+            "line": 13,
+            "fileModifiedAt": "2019-08-05T06:36:24+00:00",
+            "signatureRaw": "function setSession(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Toggles which session is active for gate control on a tournament: unchecks and notifies the server for every other session in the same radio group before saving the newly checked one, reverting the checkbox if the server rejects it.",
+            "themes": [
+                "accreditation",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The session checkbox/radio that was just checked."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "GateControl-toggleSession.php"
+            ],
+            "notes": "Contains a likely bug: inside the `.each()` callback for unchecking other sessions, the failure handler references an undefined `objs` variable instead of `this`/`obj`, so a rejected uncheck can't actually revert the checkbox state there."
+        },
+        {
+            "id": "Accreditation/GateControl.js::clearField::34",
+            "name": "clearField",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/GateControl.js",
+            "line": 34,
+            "fileModifiedAt": "2019-08-05T06:36:24+00:00",
+            "signatureRaw": "function clearField(ToId)",
+            "paramsRaw": "ToId",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Clears the gate-control field for a tournament via AJAX, alerting the server's response message.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "ToId",
+                    "type": "int",
+                    "description": "Tournament id whose field to clear."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "GateControl-clearField.php",
+                "alert"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/GateSituation.js::getSituation::5",
+            "name": "getSituation",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/GateSituation.js",
+            "line": 5,
+            "fileModifiedAt": "2019-08-05T06:36:24+00:00",
+            "signatureRaw": "function getSituation(ToId)",
+            "paramsRaw": "ToId",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Loads and renders the current gate-access situation summary for one tournament via AJAX.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "ToId",
+                    "type": "int",
+                    "description": "Tournament id to load the gate situation for."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#Sit-<ToId>' content."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "GateSituation-getSituation.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/IdCard/Fun_AJAX_GetImage.js::reloadPicture::4",
+            "name": "reloadPicture",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCard/Fun_AJAX_GetImage.js",
+            "line": 4,
+            "fileModifiedAt": "2014-04-13T16:06:04+00:00",
+            "signatureRaw": "function reloadPicture()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Periodically refreshes the live webcam-grab preview image with the current crop box coordinates, and triggers a fresh snapshot capture (toggling the 'get snapshot' state) if requested; reschedules itself.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; runs indefinitely via setTimeout self-rescheduling."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "setTimeout",
+                "grabImage.php"
+            ],
+            "notes": "Drives the live ID-photo capture preview used when taking a badge photo directly from a connected webcam."
+        },
+        {
+            "id": "Accreditation/IdCard/Fun_AJAX_GetImage.js::moveBox::20",
+            "name": "moveBox",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCard/Fun_AJAX_GetImage.js",
+            "line": 20,
+            "fileModifiedAt": "2014-04-13T16:06:04+00:00",
+            "signatureRaw": "function moveBox(direction)",
+            "paramsRaw": "direction",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Adjusts the photo crop box's position and/or size based on a directional command (pan N/S/W/E, zoom in/out at two step sizes I/II/O/OO, or toggle snapshot-capture mode), clamping to non-negative coordinates and a minimum width.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "direction",
+                    "type": "string",
+                    "description": "One of 'N'/'S'/'W'/'E' (pan), 'I'/'II'/'O'/'OO' (zoom in/out, two step sizes), or 'GET' (toggle capture mode)."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; updates the '#valueX'/'#valueY'/'#valueW'/'#getSnap' hidden fields."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": "The manual crop-box adjustment controls for the webcam photo-capture tool."
+        },
+        {
+            "id": "Accreditation/IdCard/Fun_AJAX_GetImage.js::centerBox::79",
+            "name": "centerBox",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCard/Fun_AJAX_GetImage.js",
+            "line": 79,
+            "fileModifiedAt": "2014-04-13T16:06:04+00:00",
+            "signatureRaw": "function centerBox(e)",
+            "paramsRaw": "e",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Centers the photo crop box on the clicked point within the preview image, computing the click position relative to the image's page offset (with legacy IE/Firefox event-coordinate fallbacks), then reloads the preview.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "e",
+                    "type": "Event",
+                    "description": "The click event; falls back to `window.event` for legacy IE."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "FindPosition",
+                "reloadPicture"
+            ],
+            "notes": "Click-to-recenter shortcut for the crop box, as an alternative to the directional moveBox() buttons."
+        },
+        {
+            "id": "Accreditation/IdCard/Fun_AJAX_GetImage.js::FindPosition::112",
+            "name": "FindPosition",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCard/Fun_AJAX_GetImage.js",
+            "line": 112,
+            "fileModifiedAt": "2014-04-13T16:06:04+00:00",
+            "signatureRaw": "function FindPosition(oElement)",
+            "paramsRaw": "oElement",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Computes an element's absolute page position by walking up its offsetParent chain and summing offsets (with a fallback to plain x/y properties for elements that don't support offsetParent).",
+            "themes": [
+                "accreditation",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "oElement",
+                    "type": "HTMLElement",
+                    "description": "The element to locate."
+                }
+            ],
+            "returns": {
+                "type": "Array",
+                "description": "A [x, y] pair of the element's absolute page coordinates."
+            },
+            "dependencies": [],
+            "notes": "A generic legacy DOM-positioning utility, only used here by centerBox() to translate a click event into image-relative coordinates."
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::loadElements::5",
+            "name": "loadElements",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 5,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function loadElements()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Loads and renders the current badge page's element list (rows) via AJAX and refreshes the live preview image.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#IceElements' content."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "IdCards-Actions.php",
+                "reloadImage"
+            ],
+            "notes": "Entry point of the badge layout editor, run on document ready; also called after operations that need a full row-order refresh (e.g. UpdateRowContent()'s reordering)."
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::uploadBackground::20",
+            "name": "uploadBackground",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 20,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function uploadBackground()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Uploads a new background image for the current badge via a multipart form POST, updating the background preview, its bounding-box settings fields, and refreshing both the background and composite preview images on success.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.ajax",
+                "FormData",
+                "IdCards-Actions.php",
+                "reloadImage"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::deleteBackground::53",
+            "name": "deleteBackground",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 53,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function deleteBackground(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Deletes the current badge's background image via AJAX after a confirmation dialog, resetting the background preview and refreshing the composite preview on success, or flagging the control as errored on failure.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The delete-background control clicked."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jquery-confirm ($.confirm)",
+                "jQuery",
+                "$.getJSON",
+                "IdCards-Actions.php",
+                "reloadImage"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::deleteItem::91",
+            "name": "deleteItem",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 91,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function deleteItem(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Deletes one badge layout element via AJAX after a confirmation dialog, removing its row and refreshing the composite preview on success, or flagging the row as errored on failure.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "Element within the row to delete."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jquery-confirm ($.confirm)",
+                "jQuery",
+                "$.getJSON",
+                "IdCards-Actions.php",
+                "reloadImage"
+            ],
+            "notes": "Wired via the trash-icon onclick built by IdCards-Actions.php::getFieldPos()'s generated rows."
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::reloadImage::131",
+            "name": "reloadImage",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 131,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function reloadImage(id)",
+            "paramsRaw": "id",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Forces a browser reload of a cached preview image by re-assigning its own src attribute back onto itself.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "id",
+                    "type": "string|HTMLElement",
+                    "description": "jQuery selector (or element) of the image to refresh."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "A cache-busting no-op reassignment trick; a more explicit fetch-based rewrite is left commented out, suggesting the simple src-reassignment approach doesn't always reliably bypass the browser cache and a fix was being explored."
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::getElementData::147",
+            "name": "getElementData",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 147,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function getElementData(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Opens the 'add new element' dialog for a chosen element type: loads its default field template via AJAX, then on save submits the populated form as a new element, appends the returned row, re-sorts all rows by their order attribute, resets the type selector, and refreshes the composite preview.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLSelectElement",
+                    "description": "The 'add element' type selector that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; flags the row as errored if the initial template load fails."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "$.ajax",
+                "jquery-confirm ($.confirm)",
+                "FormData",
+                "IdCards-Actions.php",
+                "reloadImage"
+            ],
+            "notes": "Drives the 'new element' workflow: the confirm dialog's content is the field-editor markup returned by IdCards-Actions.php::getFieldPos(new=true)."
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::toggleDiv::222",
+            "name": "toggleDiv",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 222,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function toggleDiv(div)",
+            "paramsRaw": "div",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Toggles every class-selector checkbox belonging to one division on or off together (based on the first checkbox's current state), then re-applies the category filter.",
+            "themes": [
+                "accreditation",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "div",
+                    "type": "string",
+                    "description": "Division identifier whose class checkboxes (class 'DivSelect<div>') should be toggled."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "toggleCategory"
+            ],
+            "notes": "Calls `toggleCategory(this)` with `this` bound to the outer (non-jQuery-callback) scope — inside a top-level function `this` is not the clicked element, so the argument passed is effectively ignored since toggleCategory() takes no parameters anyway."
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::toggleClass::233",
+            "name": "toggleClass",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 233,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function toggleClass(cl)",
+            "paramsRaw": "cl",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Toggles every checkbox belonging to one class on or off together (based on the first checkbox's current state), then re-applies the category filter.",
+            "themes": [
+                "accreditation",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "cl",
+                    "type": "string",
+                    "description": "Class identifier whose checkboxes (class 'ClSelect<cl>') should be toggled."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "toggleCategory"
+            ],
+            "notes": "Same shape as toggleDiv(), for the class dimension instead of division."
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::toggleCategory::244",
+            "name": "toggleCategory",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 244,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function toggleCategory()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Saves the current set of checked division/class category filters via AJAX, reverting every checkbox to its originally-rendered checked state if the server rejects the combination.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "IdCardEdit-toggleCat.php"
+            ],
+            "notes": "Called by toggleDiv()/toggleClass() after any category checkbox changes."
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::UpdateCardSettings::260",
+            "name": "UpdateCardSettings",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 260,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function UpdateCardSettings(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Saves one badge card-level setting (paper/card dimensions, offsets, background box) via AJAX, marking the cell updated on success (refreshing the preview image if the change affects rendering) or errored on failure.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The changed setting field; its id/value identify the field and new value."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "IdCards-Actions.php",
+                "reloadImage"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/IdCardEdit.js::UpdateRowContent::282",
+            "name": "UpdateRowContent",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/IdCardEdit.js",
+            "line": 282,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function UpdateRowContent(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:14:11+00:00",
+            "description": "Saves one element field's edit (text, file upload, or reorder) via a multipart form POST, restoring checkbox state after the request, reloading the whole element list if the server signals a reorder happened, refreshing the composite preview on success, and refreshing any image thumbnails within the row when the server signals an item-level image change.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The changed field within an element's row."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; no-op while the 'new element' dialog is open."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.ajax",
+                "FormData",
+                "IdCards-Actions.php",
+                "loadElements",
+                "reloadImage"
+            ],
+            "notes": "The single most-connected save handler in this file — wired to virtually every input generated by IdCards-Actions.php::getFieldPos() (position/size/color/font/content/image fields). Temporarily detaches the field into its own `<form>` to build a clean FormData for the multipart upload, then reattaches it to its original parent afterward."
+        },
+        {
+            "id": "Accreditation/QRcodes.js::changeType::9",
+            "name": "changeType",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/QRcodes.js",
+            "line": 9,
+            "fileModifiedAt": "2026-04-23T09:28:37+00:00",
+            "signatureRaw": "function changeType(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Saves the selected QR-code delivery connection type (HTTP/socket) via AJAX and refreshes the type-dependent UI.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLSelectElement",
+                    "description": "The connection-type selector that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "QRcodes-action.php",
+                "jquery-confirm ($.alert)",
+                "showType"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/QRcodes.js::showType::23",
+            "name": "showType",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/QRcodes.js",
+            "line": 23,
+            "fileModifiedAt": "2026-04-23T09:28:37+00:00",
+            "signatureRaw": "function showType()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Toggles the HTTP vs. socket connection UI panels based on the selected type; for socket mode, lazily loads the ISK-NG socket.js script (once) and initializes the live socket connection.",
+            "themes": [
+                "accreditation",
+                "api"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; sets the module-level `SocketIP`/`SocketPort`/`isLive`/`socketInitFunction` globals."
+            },
+            "dependencies": [
+                "jQuery",
+                "document.createElement",
+                "Api/ISK-NG/socket.js",
+                "initSocket"
+            ],
+            "notes": "Dynamically injects `Api/ISK-NG/socket.js` as a `<script>` tag the first time socket mode is selected, then calls the page-global `socket` function it defines (captured into `socketInitFunction`) — a cross-module dependency on the Api section worth noting for anyone refactoring either module."
+        },
+        {
+            "id": "Accreditation/QRcodes.js::updateSettings::61",
+            "name": "updateSettings",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/QRcodes.js",
+            "line": 61,
+            "fileModifiedAt": "2026-04-23T09:28:37+00:00",
+            "signatureRaw": "function updateSettings(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Saves one QR-code connection setting via AJAX and refreshes the type-dependent UI.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The changed setting field; its id/value are sent as the setting id and value."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "QRcodes-action.php",
+                "jquery-confirm ($.alert)",
+                "showType"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/QRcodes.js::print::76",
+            "name": "print",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/QRcodes.js",
+            "line": 76,
+            "fileModifiedAt": "2026-04-23T09:28:37+00:00",
+            "signatureRaw": "function print()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Opens the QR-codes PDF export in a new window.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "window.open",
+                "Accreditation/QRcodesPDF.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/QRcodes.js::updateGlobal::80",
+            "name": "updateGlobal",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/QRcodes.js",
+            "line": 80,
+            "fileModifiedAt": "2026-04-23T09:28:37+00:00",
+            "signatureRaw": "function updateGlobal(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Saves one global QR-code setting via AJAX (a toggle icon's on/off state or a plain field's value), flipping the icon's visual state on success.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The changed control; a toggle-icon element (tag name 'i') or a regular input, identified by its 'ref' attribute."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "QRcodes-action.php",
+                "alert"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/QRcodes.js::updateArea::97",
+            "name": "updateArea",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/QRcodes.js",
+            "line": 97,
+            "fileModifiedAt": "2026-04-23T09:28:37+00:00",
+            "signatureRaw": "function updateArea(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Toggles one accreditation-area's inclusion in the QR-code zone list via AJAX, updating that toggle's icon and re-syncing every other zone icon's on/off state from the server's authoritative returned list.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The area toggle-icon element that was clicked."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "QRcodes-action.php",
+                "alert"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/QRcodes.js::updateAddon::120",
+            "name": "updateAddon",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/QRcodes.js",
+            "line": 120,
+            "fileModifiedAt": "2026-04-23T09:28:37+00:00",
+            "signatureRaw": "function updateAddon(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:12:31+00:00",
+            "description": "Toggles one extra-addon's inclusion for a QR-code component via AJAX, flipping the toggle icon's visual state on success.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The addon toggle-icon element that was clicked; its 'ref'/'comp' attributes identify the addon and component."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "QRcodes-action.php",
+                "alert"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/TakePicture.js::snapshot::6",
+            "name": "snapshot",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/TakePicture.js",
+            "line": 6,
+            "fileModifiedAt": "2023-06-23T19:26:50+00:00",
+            "signatureRaw": "function snapshot()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Captures the current webcam video frame onto the canvas (with CORS-safe cross-origin flags), resizes the face-guide overlay, and sends the captured frame to the server as a base64 PNG data URL.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; no-op if no active webcam stream."
+            },
+            "dependencies": [
+                "resizeVideo",
+                "sendPicture",
+                "HTMLCanvasElement.toDataURL"
+            ],
+            "notes": "The core 'take the photo' action of the webcam ID-photo capture tool."
+        },
+        {
+            "id": "Accreditation/TakePicture.js::changeZoom::22",
+            "name": "changeZoom",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/TakePicture.js",
+            "line": 22,
+            "fileModifiedAt": "2023-06-23T19:26:50+00:00",
+            "signatureRaw": "function changeZoom()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Placeholder for applying a zoom level change to the live video preview.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; empty body."
+            },
+            "dependencies": [],
+            "notes": "Empty stub — called from Fun_AJAX_AccreditationPicture.js's addZoom()/subZoom() but does nothing here, suggesting zoom is either unimplemented or handled elsewhere (e.g. server-side crop via moveBox() in the IdCard capture tool)."
+        },
+        {
+            "id": "Accreditation/TakePicture.js::stopVideo::26",
+            "name": "stopVideo",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/TakePicture.js",
+            "line": 26,
+            "fileModifiedAt": "2023-06-23T19:26:50+00:00",
+            "signatureRaw": "function stopVideo()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Stops the active webcam stream and hides the stop button/face-guide overlay, showing the start button again.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "MediaStream.stop"
+            ],
+            "notes": "Uses the legacy `stream.stop()` API rather than stopping individual MediaStreamTracks — a deprecated pattern from older getUserMedia-based browsers."
+        },
+        {
+            "id": "Accreditation/TakePicture.js::startVideo::33",
+            "name": "startVideo",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/TakePicture.js",
+            "line": 33,
+            "fileModifiedAt": "2023-06-23T19:26:50+00:00",
+            "signatureRaw": "function startVideo()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Starts (or restarts) the webcam video stream from the selected camera source with a minimum resolution constraint, via the legacy navigator.getUserMedia API.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "navigator.getUserMedia",
+                "successCallback",
+                "errorCallback"
+            ],
+            "notes": "Relies on the deprecated constraints.video.optional/mandatory getUserMedia syntax and the legacy (non-Promise) navigator.getUserMedia API — modern browsers require the mediaDevices.getUserMedia Promise API instead, so this likely only works in older/specific browser configurations."
+        },
+        {
+            "id": "Accreditation/TakePicture.js::successCallback::51",
+            "name": "successCallback",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/TakePicture.js",
+            "line": 51,
+            "fileModifiedAt": "2023-06-23T19:26:50+00:00",
+            "signatureRaw": "function successCallback(stream)",
+            "paramsRaw": "stream",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Stores the acquired webcam MediaStream, attaches it to the video element and starts playback, and swaps the start/stop button visibility.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "stream",
+                    "type": "MediaStream",
+                    "description": "The webcam stream acquired via getUserMedia."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; sets window.stream and videoElement.src."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "window.URL.createObjectURL",
+                "setTimeout",
+                "resizeVideo"
+            ],
+            "notes": "Success callback for startVideo()'s getUserMedia call. Uses the deprecated `URL.createObjectURL(stream)` pattern instead of directly assigning `video.srcObject = stream`."
+        },
+        {
+            "id": "Accreditation/TakePicture.js::errorCallback::61",
+            "name": "errorCallback",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/TakePicture.js",
+            "line": 61,
+            "fileModifiedAt": "2023-06-23T19:26:50+00:00",
+            "signatureRaw": "function errorCallback(error)",
+            "paramsRaw": "error",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Logs a webcam access error to the console.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "error",
+                    "type": "Error",
+                    "description": "The getUserMedia error."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "console.log"
+            ],
+            "notes": "Error callback for startVideo()'s getUserMedia call; no user-facing error message, only a console log."
+        },
+        {
+            "id": "Accreditation/TakePicture.js::resizeVideo::65",
+            "name": "resizeVideo",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/TakePicture.js",
+            "line": 65,
+            "fileModifiedAt": "2023-06-23T19:26:50+00:00",
+            "signatureRaw": "function resizeVideo()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Recomputes and applies the face-guide overlay's centered position and size relative to the video element's current dimensions, maintaining a fixed aspect ratio.",
+            "themes": [
+                "accreditation",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": "Wired to the window resize handler (setupVideo()) and called after starting the stream/taking a snapshot to keep the overlay aligned."
+        },
+        {
+            "id": "Accreditation/TakePicture.js::gotSources::81",
+            "name": "gotSources",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/TakePicture.js",
+            "line": 81,
+            "fileModifiedAt": "2023-06-23T19:26:50+00:00",
+            "signatureRaw": "function gotSources(sourceInfos)",
+            "paramsRaw": "sourceInfos",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Populates the camera-source selector with every detected video input device.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "sourceInfos",
+                    "type": "Array",
+                    "description": "List of MediaStreamTrack source descriptors returned by the legacy MediaStreamTrack.getSources() API."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; appends options to the video-source select."
+            },
+            "dependencies": [
+                "document.createElement"
+            ],
+            "notes": "Uses the long-deprecated `MediaStreamTrack.getSources()` API (replaced by `navigator.mediaDevices.enumerateDevices()` in modern browsers) — only usable in very old Chrome versions per the commented-out fallback code in setupVideo()."
+        },
+        {
+            "id": "Accreditation/TakePicture.js::setupVideo::93",
+            "name": "setupVideo",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/TakePicture.js",
+            "line": 93,
+            "fileModifiedAt": "2023-06-23T19:26:50+00:00",
+            "signatureRaw": "function setupVideo()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:13:29+00:00",
+            "description": "Initializes the webcam capture tool: resolves the legacy getUserMedia polyfill, grabs references to the video/select/canvas elements, enumerates camera sources if the (deprecated) MediaStreamTrack API is available, and wires the window resize handler.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.querySelector",
+                "MediaStreamTrack.getSources",
+                "gotSources",
+                "resizeVideo"
+            ],
+            "notes": "Entry point of the webcam ID-photo capture tool. Contains a large block of commented-out modern mediaDevices.enumerateDevices() code, suggesting an incomplete migration away from the deprecated MediaStreamTrack API."
+        },
+        {
+            "id": "Accreditation/index.js::ChangeAccOp::2",
+            "name": "ChangeAccOp",
+            "class": null,
+            "side": "client",
+            "file": "Accreditation/index.js",
+            "line": 2,
+            "fileModifiedAt": "2017-01-02T15:46:10+00:00",
+            "signatureRaw": "function ChangeAccOp(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:11:30+00:00",
+            "description": "Reloads the accreditation extra-content panel via AJAX for the selected accreditation operation type.",
+            "themes": [
+                "accreditation",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLSelectElement",
+                    "description": "The accreditation-operation-type selector that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#ExtraContent' content."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "index-AccOp.php"
+            ],
+            "notes": "Entry point of the main Accreditation index page, switching which extra fields/actions are shown for the selected operation type (e.g. photo, payment, badge print)."
+        },
+        {
+            "id": "Accreditation/AccreditationSync-action.php::getRows::75",
+            "name": "getRows",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/AccreditationSync-action.php",
+            "line": 75,
+            "fileModifiedAt": "2026-09-04T19:21:47+00:00",
+            "signatureRaw": "function getRows()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Builds the per-competition badge-print sync summary (total entries, printed count, new-photo count, retake-needed count, whether the row can be deleted) for the currently configured 'sync from' competition codes plus the current tournament.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "array",
+                "description": "List of per-competition summary objects, keyed internally by ToCode then re-indexed."
+            },
+            "dependencies": [
+                "getModuleParameter",
+                "safe_r_sql",
+                "safe_fetch",
+                "StrSafe_DB"
+            ],
+            "notes": "Backs the AJAX action handlers in this file (load/remove/addCode/sync) — regenerated after every mutating action to refresh the UI table."
+        },
+        {
+            "id": "Accreditation/CardCustom.php::getSystemMemInfo::1097",
+            "name": "getSystemMemInfo",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/CardCustom.php",
+            "line": 1097,
+            "fileModifiedAt": "2026-11-13T18:55:54+00:00",
+            "signatureRaw": "function getSystemMemInfo()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Reads and parses /proc/meminfo into a key/value map (Linux-only; returns nothing on systems without that file).",
+            "themes": [
+                "accreditation",
+                "system",
+                "utility"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "array|void",
+                "description": "Map of meminfo field name to its raw value string; no return value if /proc/meminfo doesn't exist."
+            },
+            "dependencies": [],
+            "notes": "Used at the top of this badge-PDF generation script to raise memory_limit dynamically before rendering a potentially large batch of badges — a generic system-introspection utility, not accreditation-specific in itself."
+        },
+        {
+            "id": "Accreditation/GetEntries.php::usersort::41",
+            "name": "usersort",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/GetEntries.php",
+            "line": 41,
+            "fileModifiedAt": "2026-02-12T22:33:54+00:00",
+            "signatureRaw": "function usersort($a,$b)",
+            "paramsRaw": "$a,$b",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Comparison callback for sorting entries by their 'txt' display label.",
+            "themes": [
+                "accreditation",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "a",
+                    "type": "array",
+                    "description": "First entry to compare."
+                },
+                {
+                    "name": "b",
+                    "type": "array",
+                    "description": "Second entry to compare."
+                }
+            ],
+            "returns": {
+                "type": "int",
+                "description": "-1, 0, or 1 per standard PHP usort comparator convention."
+            },
+            "dependencies": [],
+            "notes": "Defined but not actually referenced anywhere in this file's visible logic (the entries list is built and output without a usort() call using it) — appears to be dead/leftover code."
+        },
+        {
+            "id": "Accreditation/IdCardEdit-config.php::switchOrder::42",
+            "name": "switchOrder",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/IdCardEdit-config.php",
+            "line": 42,
+            "fileModifiedAt": "2025-05-25T18:22:00+00:00",
+            "signatureRaw": "function switchOrder($Old, $New, $CardType, $CardNumber, $CardPage)",
+            "paramsRaw": "$Old, $New, $CardType, $CardNumber, $CardPage",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Reorders one badge-layout element to a new display order, shifting every element between the old and new positions accordingly, then deletes and regenerates every rendered image/SVG file for that card page (since filenames embed the element's order index).",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "Old",
+                    "type": "int",
+                    "description": "Element's current order index."
+                },
+                {
+                    "name": "New",
+                    "type": "int",
+                    "description": "Desired new order index; no-op if equal to Old or falsy."
+                },
+                {
+                    "name": "CardType",
+                    "type": "string",
+                    "description": "Badge card type."
+                },
+                {
+                    "name": "CardNumber",
+                    "type": "int",
+                    "description": "Badge card number/variant."
+                },
+                {
+                    "name": "CardPage",
+                    "type": "int",
+                    "description": "Badge page number."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; updates IdCardElements and regenerates cached image files on disk."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_sql",
+                "safe_fetch",
+                "StrSafe_DB",
+                "glob",
+                "unlink",
+                "gzinflate",
+                "imagecreatefromstring",
+                "imagejpeg",
+                "file_put_contents"
+            ],
+            "notes": "Shared config/ACL bootstrap file (`IdCardEdit-config.php`) that most of the other Accreditation badge-editing endpoints require_once — this is its one standalone helper, used by the element-reordering AJAX action."
+        },
+        {
+            "id": "Accreditation/IdCardEmpty.php::emptyIdCard::2",
+            "name": "emptyIdCard",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/IdCardEmpty.php",
+            "line": 2,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function emptyIdCard($sets='')",
+            "paramsRaw": "$sets=''",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Builds a default badge-layout settings object (paper size, card size, offsets, background-image placement box), optionally overlaying a saved card's stored settings/background/image-size/page-count.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "sets",
+                    "type": "object|string",
+                    "description": "Optional saved IdCards row (with IcSettings/IcBackground/IcPage) to merge over the defaults; falsy for a fresh blank card."
+                }
+            ],
+            "returns": {
+                "type": "object",
+                "description": "An object with Settings/Background/ImgSize/Pages, ready to drive badge layout/rendering."
+            },
+            "dependencies": [],
+            "notes": "Central helper used by every badge-layout page (editor, PDF export, PNG preview) to get a consistent settings baseline; paper dimensions default to A6-ish metric sizes that flip based on the tournament's $_SESSION['ToPaper'] setting."
+        },
+        {
+            "id": "Accreditation/IdCardEmpty.php::CreateDefaultA::37",
+            "name": "CreateDefaultA",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/IdCardEmpty.php",
+            "line": 37,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function CreateDefaultA($CardNumber=0, $CardName='')",
+            "paramsRaw": "$CardNumber=0, $CardName=''",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Creates and persists a default 'A' (accreditation) badge layout: logo placements, competition name/details, athlete name, photo, flag, and club/category fields, computed proportionally from the card's paper dimensions.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "CardNumber",
+                    "type": "int",
+                    "description": "Card number/variant to create (a tournament can have multiple badge designs of the same type)."
+                },
+                {
+                    "name": "CardName",
+                    "type": "string",
+                    "description": "Optional display name; defaults to the localized 'Tournament' accreditation label."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; inserts rows into IdCards and IdCardElements."
+            },
+            "dependencies": [
+                "emptyIdCard",
+                "safe_w_sql",
+                "StrSafe_DB",
+                "get_text"
+            ],
+            "notes": "One of a family of near-identical CreateDefault* generators (A/E/Z/Y/Q/I/T) — each hand-tunes a specific badge type's default element positions via a long sequence of computed $Opts arrays and INSERT statements."
+        },
+        {
+            "id": "Accreditation/IdCardEmpty.php::CreateDefaultE::132",
+            "name": "CreateDefaultE",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/IdCardEmpty.php",
+            "line": 132,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function CreateDefaultE($CardNumber=0, $CardName='')",
+            "paramsRaw": "$CardNumber=0, $CardName=''",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Creates the default 'E' (elimination) badge layout by delegating to CreateDefaultQ() with card type 'E'.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "elimination"
+            ],
+            "parameters": [
+                {
+                    "name": "CardNumber",
+                    "type": "int",
+                    "description": "Card number/variant to create."
+                },
+                {
+                    "name": "CardName",
+                    "type": "string",
+                    "description": "Optional display name."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "CreateDefaultQ"
+            ],
+            "notes": "Thin wrapper — the 'E' and 'Q' (qualification) badge types share the exact same default layout logic."
+        },
+        {
+            "id": "Accreditation/IdCardEmpty.php::CreateDefaultZ::136",
+            "name": "CreateDefaultZ",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/IdCardEmpty.php",
+            "line": 136,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function CreateDefaultZ($CardNumber=0, $CardName='')",
+            "paramsRaw": "$CardNumber=0, $CardName=''",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Creates the default 'Z' badge layout by delegating to CreateDefaultY() with card type 'Z'.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "CardNumber",
+                    "type": "int",
+                    "description": "Card number/variant to create."
+                },
+                {
+                    "name": "CardName",
+                    "type": "string",
+                    "description": "Optional display name."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "CreateDefaultY"
+            ],
+            "notes": "Thin wrapper — the 'Z' and 'Y' badge types share the exact same default layout logic."
+        },
+        {
+            "id": "Accreditation/IdCardEmpty.php::CreateDefaultY::140",
+            "name": "CreateDefaultY",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/IdCardEmpty.php",
+            "line": 140,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function CreateDefaultY($CardNumber=0, $CardName='', $CardType='Y')",
+            "paramsRaw": "$CardNumber=0, $CardName='', $CardType='Y'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Creates and persists a default 'Y' (or 'Z', via CreateDefaultZ) landscape-oriented badge layout: logos, competition name/details, athlete name, flag, club, category, and qualification/final ranking placeholders.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "CardNumber",
+                    "type": "int",
+                    "description": "Card number/variant to create."
+                },
+                {
+                    "name": "CardName",
+                    "type": "string",
+                    "description": "Optional display name; defaults to the localized back-number badge label for the given card type."
+                },
+                {
+                    "name": "CardType",
+                    "type": "string",
+                    "description": "'Y' by default, or 'Z' when called via CreateDefaultZ()."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; inserts rows into IdCards and IdCardElements."
+            },
+            "dependencies": [
+                "emptyIdCard",
+                "safe_w_sql",
+                "StrSafe_DB",
+                "get_text"
+            ],
+            "notes": "Swaps width/height from the default settings to produce a landscape (rotated) badge, unlike the portrait-oriented CreateDefaultA()."
+        },
+        {
+            "id": "Accreditation/IdCardEmpty.php::CreateDefaultQ::231",
+            "name": "CreateDefaultQ",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/IdCardEmpty.php",
+            "line": 231,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function CreateDefaultQ($CardNumber=0, $CardName='', $CardType='Q')",
+            "paramsRaw": "$CardNumber=0, $CardName='', $CardType='Q'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Creates and persists a default 'Q' (qualification, or 'E' via CreateDefaultE) badge layout: logos, target indicator, competition name, athlete name, flag, club, and competition-details lines separated by rule lines.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "CardNumber",
+                    "type": "int",
+                    "description": "Card number/variant to create."
+                },
+                {
+                    "name": "CardName",
+                    "type": "string",
+                    "description": "Optional display name; defaults to the localized Qualification or Eliminations menu label depending on CardType."
+                },
+                {
+                    "name": "CardType",
+                    "type": "string",
+                    "description": "'Q' by default, or 'E' when called via CreateDefaultE()."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; inserts rows into IdCards and IdCardElements."
+            },
+            "dependencies": [
+                "emptyIdCard",
+                "safe_w_sql",
+                "StrSafe_DB",
+                "get_text"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/IdCardEmpty.php::CreateDefaultI::325",
+            "name": "CreateDefaultI",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/IdCardEmpty.php",
+            "line": 325,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function CreateDefaultI($CardNumber=0, $CardName='')",
+            "paramsRaw": "$CardNumber=0, $CardName=''",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Creates and persists a default 'I' (individual session) badge layout: event code, ranking, competition name, athlete name, flag, and club fields separated by rule lines.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "CardNumber",
+                    "type": "int",
+                    "description": "Card number/variant to create."
+                },
+                {
+                    "name": "CardName",
+                    "type": "string",
+                    "description": "Optional display name; defaults to the localized 'I-Session' label."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; inserts rows into IdCards and IdCardElements."
+            },
+            "dependencies": [
+                "emptyIdCard",
+                "safe_w_sql",
+                "StrSafe_DB",
+                "get_text"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Accreditation/IdCardEmpty.php::CreateDefaultT::423",
+            "name": "CreateDefaultT",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/IdCardEmpty.php",
+            "line": 423,
+            "fileModifiedAt": "2025-10-27T20:07:21+00:00",
+            "signatureRaw": "function CreateDefaultT($CardNumber=0, $CardName='')",
+            "paramsRaw": "$CardNumber=0, $CardName=''",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Creates and persists a default 'T' (team session) badge layout: event code, ranking, competition name, athlete name, club/flag, team-components line, and competition-details, separated by rule lines.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "CardNumber",
+                    "type": "int",
+                    "description": "Card number/variant to create."
+                },
+                {
+                    "name": "CardName",
+                    "type": "string",
+                    "description": "Optional display name; defaults to the localized 'T-Session' label."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; inserts rows into IdCards and IdCardElements."
+            },
+            "dependencies": [
+                "emptyIdCard",
+                "safe_w_sql",
+                "StrSafe_DB",
+                "get_text"
+            ],
+            "notes": "The most complex of the CreateDefault* generators — adds a dedicated 'TeamComponents' element not present in the individual-oriented variants."
+        },
+        {
+            "id": "Accreditation/IdCards-Actions.php::getFieldPos::435",
+            "name": "getFieldPos",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/IdCards-Actions.php",
+            "line": 435,
+            "fileModifiedAt": "2026-10-10T18:59:16+00:00",
+            "signatureRaw": "function getFieldPos($r, $new=false)",
+            "paramsRaw": "$r, $new=false",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Renders the HTML form/table markup for one badge layout element — either a compact edit-form (for a brand-new, not-yet-saved element) or a full table row (for an existing one) — with field-specific controls (position/size/color/font/alignment inputs, content-type dropdowns, image upload fields) chosen via IceType, using PHP's switch/case fallthrough to progressively build up a shared field set across related element types.",
+            "themes": [
+                "accreditation",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "r",
+                    "type": "object",
+                    "description": "The element row (IceType/IceOrder/IceContent/IceOptions, or a stub for a new element)."
+                },
+                {
+                    "name": "new",
+                    "type": "bool",
+                    "description": "true to render the compact 'new element' form instead of a full table row."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML markup for the element's editor row or form."
+            },
+            "dependencies": [
+                "get_text",
+                "getFonts",
+                "getModuleParameter",
+                "getStandardPhases",
+                "TournamentDate2StringShort",
+                "unserialize"
+            ],
+            "notes": "The largest and most intricate function in this section — its switch/case block deliberately falls through across ~25 element types to share common field groups (position/size/color/font), mirroring the same fallthrough structure used by CardCustom.php's badge-rendering switch for the same element-type taxonomy."
+        },
+        {
+            "id": "Accreditation/ImgIdCard.php::draw_pip::66",
+            "name": "draw_pip",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/ImgIdCard.php",
+            "line": 66,
+            "fileModifiedAt": "2026-04-23T09:28:37+00:00",
+            "signatureRaw": "function draw_pip($r)",
+            "paramsRaw": "$r",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Renders one badge layout element onto the in-memory preview image (GD) — background/logo/random images, SVG-to-PNG conversion via Imagick, placeholder sample text for every text-based element type (rendered with computed font size/color/background/hatched-pattern fill), and static placeholder icons for barcode/QR/flag/accommodation elements — used to generate a live low-res preview while editing a badge layout.",
+            "themes": [
+                "accreditation",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "r",
+                    "type": "object",
+                    "description": "The IdCardElements row (with unserialized Options) to render."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; draws directly onto the shared global $img GD resource."
+            },
+            "dependencies": [
+                "imagecreatefromjpeg",
+                "imagecreatefrompng",
+                "imagecopyresampled",
+                "Imagick",
+                "imagettfbbox",
+                "imagettftext",
+                "imagecolorallocate",
+                "imagefilledrectangle"
+            ],
+            "notes": "Uses the same switch/case element-type fallthrough taxonomy as CardCustom.php's real PDF renderer and IdCards-Actions.php's editor-row renderer, but substitutes placeholder sample text/icons since no real athlete data is available in the layout-preview context. Contains a large block of unreachable legacy code after an early `return;` statement — dead code left over from a prior single-field rendering approach, safe to ignore or clean up."
+        },
+        {
+            "id": "Accreditation/Lib.php::SetAccreditation::3",
+            "name": "SetAccreditation",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/Lib.php",
+            "line": 3,
+            "fileModifiedAt": "2026-09-04T19:21:47+00:00",
+            "signatureRaw": "function SetAccreditation($Id, $SetRap=0, $return='RicaricaOpener', $TourId=0, $AccOp=0)",
+            "paramsRaw": "$Id, $SetRap=0, $return='RicaricaOpener', $TourId=0, $AccOp=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Records an accreditation/check-in operation for one entry (e.g. badge printed, payment collected, accreditation granted) by upserting a row into AccEntries, skipping the write entirely if the entry is in status 7 (a race-condition guard against double-submission from a just-closed popup).",
+            "themes": [
+                "accreditation",
+                "db"
+            ],
+            "parameters": [
+                {
+                    "name": "Id",
+                    "type": "int",
+                    "description": "Entry id (EnId) the operation applies to."
+                },
+                {
+                    "name": "SetRap",
+                    "type": "int",
+                    "description": "Optional 'rappresentante'/report flag stored on the AccEntries row."
+                },
+                {
+                    "name": "return",
+                    "type": "string",
+                    "description": "Return-value mode: 'RicaricaOpener' (default) always returns true when a write happens; any other value instead returns 'AccreditationOK'/'AccreditationTwice' based on whether the row was actually inserted or just touched again."
+                },
+                {
+                    "name": "TourId",
+                    "type": "int",
+                    "description": "Optional tournament id; defaults to the session's current tournament."
+                },
+                {
+                    "name": "AccOp",
+                    "type": "int",
+                    "description": "Optional accreditation operation type id; defaults to the session's current operation."
+                }
+            ],
+            "returns": {
+                "type": "bool|string",
+                "description": "false if skipped due to status 7; otherwise true, or 'AccreditationOK'/'AccreditationTwice' depending on `return`."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_w_sql",
+                "safe_w_affected_rows",
+                "StrSafe_DB"
+            ],
+            "notes": "The core write path behind every accreditation/check-in/payment/badge-print action in this section — called from the gate scanner, badge printers, and manual accreditation UI alike, differentiated only by the AccOp operation-type id."
+        },
+        {
+            "id": "Accreditation/Lib.php::getAccrQuery::37",
+            "name": "getAccrQuery",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/Lib.php",
+            "line": 37,
+            "fileModifiedAt": "2026-09-04T19:21:47+00:00",
+            "signatureRaw": "function getAccrQuery($Id=0)",
+            "paramsRaw": "$Id=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Builds the SQL query listing entries eligible for the accreditation search/list screen, filtered by the current session's selected sessions/name/club/category/'remove accreditation' search fields, joined with photo/payment/accreditation status flags for the current operation.",
+            "themes": [
+                "accreditation",
+                "db"
+            ],
+            "parameters": [
+                {
+                    "name": "Id",
+                    "type": "int",
+                    "description": "Optional single entry id to filter to (bypasses the free-text search filters)."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "A complete SQL SELECT statement."
+            },
+            "dependencies": [
+                "StrSafe_DB"
+            ],
+            "notes": "Query builder only — does not execute the query itself; reads several $_SESSION filter flags (chk_Turni, chk_Photo, chk_Paid, chk_Accredited) and $_REQUEST search fields directly."
+        },
+        {
+            "id": "Accreditation/Lib.php::CheckAccreditationCode::80",
+            "name": "CheckAccreditationCode",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/Lib.php",
+            "line": 80,
+            "fileModifiedAt": "2026-09-04T19:21:47+00:00",
+            "signatureRaw": "function CheckAccreditationCode($EnCode, $Options=array(), $OnlyTour=false)",
+            "paramsRaw": "$EnCode, $Options=array(), $OnlyTour=false",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Resolves a scanned/typed accreditation code (bib, WA-style bib, or a '$'-prefixed raw entry id) to an entry id: first via the straightforward bib-lookup path (CheckBibIsOk()), then, if that fails, by matching the code against every configured QR/barcode template (IdCardElements) across the given tournaments, extracting encode/country/division/class placeholders via regex and re-validating the match.",
+            "themes": [
+                "accreditation",
+                "security"
+            ],
+            "parameters": [
+                {
+                    "name": "EnCode",
+                    "type": "string",
+                    "description": "The scanned/typed code to resolve."
+                },
+                {
+                    "name": "Options",
+                    "type": "array",
+                    "description": "Optional map of TourId => allowed sessions to search across (defaults to the current session's tournament with no session restriction)."
+                },
+                {
+                    "name": "OnlyTour",
+                    "type": "bool",
+                    "description": "When true, ignores session restrictions and searches the whole tournament."
+                }
+            ],
+            "returns": {
+                "type": "int",
+                "description": "The resolved entry id (EnId), or 0 if nothing matched."
+            },
+            "dependencies": [
+                "CheckBibIsOk",
+                "getIceRegExpMatches",
+                "getModuleParameter",
+                "getCodeFromId",
+                "safe_r_sql",
+                "safe_r_SQL",
+                "safe_fetch",
+                "safe_num_rows",
+                "StrSafe_DB"
+            ],
+            "notes": "The main entry point of the gate/accreditation scanning workflow — turns whatever a badge scanner or QR reader read into a concrete athlete. The regex-template matching path is the fallback used for World-Archery-style or custom QR/barcode formats configured per tournament via IdCardElements."
+        },
+        {
+            "id": "Accreditation/Lib.php::getIceRegExpMatches::210",
+            "name": "getIceRegExpMatches",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/Lib.php",
+            "line": 210,
+            "fileModifiedAt": "2026-09-04T19:21:47+00:00",
+            "signatureRaw": "function getIceRegExpMatches($IceContent)",
+            "paramsRaw": "$IceContent",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Parses a QR/barcode content template (e.g. '{ENCODE}-{DIVISION}-{CLASS}') and returns the 1-based regex capture-group index for each recognized placeholder token.",
+            "themes": [
+                "accreditation"
+            ],
+            "parameters": [
+                {
+                    "name": "IceContent",
+                    "type": "string",
+                    "description": "The raw template string containing {ENCODE}/{COUNTRY}/{DIVISION}/{CLASS}/{TOURNAMENT} placeholders."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Map of 'encode'/'country'/'division'/'class'/'tocode' to their capture-group index, or -1 if the placeholder is absent."
+            },
+            "dependencies": [],
+            "notes": "Used by CheckAccreditationCode() to know which regex capture group corresponds to which piece of scanned data."
+        },
+        {
+            "id": "Accreditation/Lib.php::CheckBibIsOk::243",
+            "name": "CheckBibIsOk",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/Lib.php",
+            "line": 243,
+            "fileModifiedAt": "2026-09-04T19:21:47+00:00",
+            "signatureRaw": "function CheckBibIsOk($Bib, $Where, $WAbib = null, $Country=null, $Division=null, $Class=null)",
+            "paramsRaw": "$Bib, $Where, $WAbib = null, $Country=null, $Division=null, $Class=null",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Looks up an entry by its bib code (or an extra/alternate code stored in ExtraData) under the given WHERE clause, optionally narrowed by country/division/class; redirects to a disambiguation page if multiple entries match, and falls back to a 3-part World-Archery-style bib (code-division-class) lookup if the plain lookup fails.",
+            "themes": [
+                "accreditation",
+                "db"
+            ],
+            "parameters": [
+                {
+                    "name": "Bib",
+                    "type": "string",
+                    "description": "The bib/code to look up."
+                },
+                {
+                    "name": "Where",
+                    "type": "string",
+                    "description": "Additional SQL WHERE clause (typically tournament/session scoping)."
+                },
+                {
+                    "name": "WAbib",
+                    "type": "array",
+                    "description": "Optional pre-split [code, division, class] fallback for World-Archery-style bibs."
+                },
+                {
+                    "name": "Country",
+                    "type": "string",
+                    "description": "Optional country-code filter."
+                },
+                {
+                    "name": "Division",
+                    "type": "string",
+                    "description": "Optional division filter."
+                },
+                {
+                    "name": "Class",
+                    "type": "string",
+                    "description": "Optional class filter (accepted but not applied in the WA-bib fallback branch)."
+                }
+            ],
+            "returns": {
+                "type": "int|false",
+                "description": "The matched entry id, or false if nothing (uniquely) matched."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch",
+                "safe_num_rows",
+                "StrSafe_DB"
+            ],
+            "notes": "On multiple matches it does `header('Location: SelArcher.php?bib=...'); exit;` directly from within this helper — an unusual side effect for what otherwise looks like a pure lookup function, worth knowing before reusing it in a context that can't handle a mid-call redirect."
+        },
+        {
+            "id": "Accreditation/Lib.php::GateLog::301",
+            "name": "GateLog",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/Lib.php",
+            "line": 301,
+            "fileModifiedAt": "2026-09-04T19:21:47+00:00",
+            "signatureRaw": "function GateLog($EnId, $Status, $TourId, $Direction=1)",
+            "paramsRaw": "$EnId, $Status, $TourId, $Direction=1",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Inserts a gate-access log row (entry, direction, status, timestamp, source IP) for the given tournament.",
+            "themes": [
+                "accreditation",
+                "db"
+            ],
+            "parameters": [
+                {
+                    "name": "EnId",
+                    "type": "int",
+                    "description": "Entry id passing through the gate."
+                },
+                {
+                    "name": "Status",
+                    "type": "int",
+                    "description": "Access status/result code to record."
+                },
+                {
+                    "name": "TourId",
+                    "type": "int",
+                    "description": "Tournament id."
+                },
+                {
+                    "name": "Direction",
+                    "type": "int",
+                    "description": "1 for entry, presumably -1 (or another value) for exit."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "safe_w_SQL",
+                "StrSafe_DB"
+            ],
+            "notes": "Used by the gate-control scanning pages to build an audit trail of who passed through which gate and when."
+        },
+        {
+            "id": "Accreditation/Lib.php::GetGateAccess::311",
+            "name": "GetGateAccess",
+            "class": null,
+            "side": "server",
+            "file": "Accreditation/Lib.php",
+            "line": 311,
+            "fileModifiedAt": "2026-09-04T19:21:47+00:00",
+            "signatureRaw": "function GetGateAccess($EnId)",
+            "paramsRaw": "$EnId",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:10:29+00:00",
+            "description": "Returns the net gate-access balance (sum of directions) recorded for one entry.",
+            "themes": [
+                "accreditation",
+                "db"
+            ],
+            "parameters": [
+                {
+                    "name": "EnId",
+                    "type": "int",
+                    "description": "Entry id to check."
+                }
+            ],
+            "returns": {
+                "type": "int",
+                "description": "Sum of GLDirection across the entry's gate-log rows (0 if none)."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "Used to determine whether an entry is currently 'inside' or 'outside' based on its accumulated in/out count."
+        }
+    ]
+}

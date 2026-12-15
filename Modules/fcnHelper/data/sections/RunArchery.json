@@ -1,0 +1,1572 @@
+{
+    "section": "RunArchery",
+    "generatedAt": "2026-12-15T10:52:18+00:00",
+    "totalCount": 43,
+    "enrichedCount": 43,
+    "functions": [
+        {
+            "id": "RunArchery/Participants.js::openPDF::1",
+            "name": "openPDF",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/Participants.js",
+            "line": 1,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function openPDF(obj , params)",
+            "paramsRaw": "obj , params",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Opens a PDF export page in a popup, optionally appending every checkbox/select field within the enclosing cell as query-string parameters.",
+            "themes": [
+                "runarchery",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "Element within the cell whose 'ref' attribute names the PDF page (without extension)."
+                },
+                {
+                    "name": "params",
+                    "type": "int",
+                    "description": "When 1, collects the cell's checkbox/select field values into the popup URL's query string."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a new window."
+            },
+            "dependencies": [
+                "jQuery",
+                "window.open"
+            ],
+            "notes": "Contains a likely bug: the form-building loop uses the literal string `'this.name'` as the object key (in quotes) instead of the interpolated `this.name` value, so every collected field silently overwrites the same 'this.name' key rather than being added under its own field name — only the last field's value survives when params=1."
+        },
+        {
+            "id": "RunArchery/PrintOut.js::printResultInd::1",
+            "name": "printResultInd",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/PrintOut.js",
+            "line": 1,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function printResultInd()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Opens the individual-event results PDF for the selected events, honoring the ORIS-export and detailed-view checkboxes.",
+            "themes": [
+                "runarchery",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "PrintPage"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/PrintOut.js::printResultTeam::15",
+            "name": "printResultTeam",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/PrintOut.js",
+            "line": 15,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function printResultTeam()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Opens the team-event results PDF for the selected events, honoring the ORIS-export and detailed-view checkboxes.",
+            "themes": [
+                "runarchery",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "PrintPage"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/PrintOut.js::PrintPage::29",
+            "name": "PrintPage",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/PrintOut.js",
+            "line": 29,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function PrintPage(form)",
+            "paramsRaw": "form",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Opens the results PDF popup with the given form parameters serialized into the query string.",
+            "themes": [
+                "runarchery",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "form",
+                    "type": "Object",
+                    "description": "The request parameters to serialize."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a new window."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.param",
+                "window.open",
+                "PDFResult.php"
+            ],
+            "notes": "Shared by printResultInd()/printResultTeam()."
+        },
+        {
+            "id": "RunArchery/PrintScore.js::printSpotter::2",
+            "name": "printSpotter",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/PrintScore.js",
+            "line": 2,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function printSpotter()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Opens the spotter/timing-sheet score PDF popup.",
+            "themes": [
+                "runarchery",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a new window."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.param",
+                "window.open",
+                "PDFScore.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/PrintScore.js::printLoop::9",
+            "name": "printLoop",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/PrintScore.js",
+            "line": 9,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function printLoop()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Opens the penalty-loop tracking sheet PDF popup.",
+            "themes": [
+                "runarchery",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a new window."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.param",
+                "window.open",
+                "PDFScore.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/PrintScore.js::printDelays::16",
+            "name": "printDelays",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/PrintScore.js",
+            "line": 16,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function printDelays()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Opens the start-delay tracking sheet PDF popup.",
+            "themes": [
+                "runarchery",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a new window."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.param",
+                "window.open",
+                "PDFScore.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/SetTarget.js::getEvents::5",
+            "name": "getEvents",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 5,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function getEvents()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Loads the event selector's options via AJAX (rendering a plain label instead of a dropdown when only one event exists), restoring a previously-selected event from the page-level `curEvent` global, then cascades into loading phases.",
+            "themes": [
+                "runarchery"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "doAlert",
+                "getPhases"
+            ],
+            "notes": "Entry point of the target/draw assignment page, run on document ready."
+        },
+        {
+            "id": "RunArchery/SetTarget.js::getPhases::34",
+            "name": "getPhases",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 34,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function getPhases()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Loads the phase selector's options for the selected event via AJAX (rendering a plain label when only one phase exists), updates the browser URL, restores a previously-selected phase from the page-level `curPhase` global, and cascades into loading the draw data.",
+            "themes": [
+                "runarchery"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; clears the table and URL query if no event is selected."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "doAlert",
+                "history.pushState",
+                "getData"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/SetTarget.js::getData::76",
+            "name": "getData",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 76,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function getData()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Loads the target/draw assignment table for the selected event/phase via AJAX and renders it, also toggling the 'create teams' shortcut button's visibility for team qualification phases.",
+            "themes": [
+                "runarchery",
+                "target"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; clears the table and URL query if no phase is selected."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "history.pushState",
+                "buildBody"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/SetTarget.js::createTeams::98",
+            "name": "createTeams",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 98,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function createTeams()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Auto-generates team assignments for the current event/phase via AJAX, after a confirmation prompt.",
+            "themes": [
+                "runarchery",
+                "participants"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if the user declines confirmation."
+            },
+            "dependencies": [
+                "jquery-confirm ($.confirm)",
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "getData"
+            ],
+            "notes": "Wired to the '#CreateTeams' button, only shown for team qualification phases."
+        },
+        {
+            "id": "RunArchery/SetTarget.js::assignRandom::128",
+            "name": "assignRandom",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 128,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function assignRandom()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Randomly assigns start order/times/targets for the current event/phase via AJAX, after a confirmation prompt, using the configured start time, delay, draw type, and group size.",
+            "themes": [
+                "runarchery",
+                "target",
+                "scheduling"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if the user declines confirmation."
+            },
+            "dependencies": [
+                "jquery-confirm ($.confirm)",
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "history.pushState",
+                "buildBody"
+            ],
+            "notes": "The randomized-draw generator for the whole event/phase, honoring the operator-configured group size and inter-group delay."
+        },
+        {
+            "id": "RunArchery/SetTarget.js::buildBody::168",
+            "name": "buildBody",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 168,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function buildBody(data)",
+            "paramsRaw": "data",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Renders the full target/draw assignment table for either team or individual events: per-row participation checkbox, editable bib/target/group fields, per-lap team-component selectors (for teams) built from each country's roster, and a start-list datetime field, with column sets varying by phase (0=qualification with target/group editing, >0=bracket phase with pool/from-rank display).",
+            "themes": [
+                "runarchery",
+                "target",
+                "participants",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "data",
+                    "type": "Object",
+                    "description": "Server response describing the event's team/individual mode, phase, draw type, headers, and per-entry row data."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing (shows an alert) if the server reports an error. Replaces '#tableBody' content."
+            },
+            "dependencies": [
+                "jQuery",
+                "checkReds"
+            ],
+            "notes": "The largest and most intricate rendering function in this file — builds substantially different table shapes for team vs. individual events and for qualification vs. bracket phases; always finishes by re-running checkReds() to apply conflict highlighting."
+        },
+        {
+            "id": "RunArchery/SetTarget.js::changeTeam::274",
+            "name": "changeTeam",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 274,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function changeTeam(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Saves a team's lap-component (archer) selection change via AJAX, applying the returned lap-selector values and re-running conflict detection on success, or flagging the field yellow on failure.",
+            "themes": [
+                "runarchery",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLSelectElement",
+                    "description": "The team-component selector that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "setReds"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/SetTarget.js::changeLap::300",
+            "name": "changeLap",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 300,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function changeLap(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Saves a per-lap archer-component selection change via AJAX, re-running conflict detection on success, or flagging the field yellow on failure.",
+            "themes": [
+                "runarchery",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLSelectElement",
+                    "description": "The lap-component selector that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "setReds"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/SetTarget.js::changeBib::322",
+            "name": "changeBib",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 322,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function changeBib(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Saves an edited bib-number field via AJAX, re-running conflict detection on success, or flagging the field yellow on failure.",
+            "themes": [
+                "runarchery"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The bib-number field that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "setReds"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/SetTarget.js::changeGrp::343",
+            "name": "changeGrp",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 343,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function changeGrp(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Saves an edited target-group field via AJAX, re-running conflict detection on success, or flagging the field yellow on failure.",
+            "themes": [
+                "runarchery",
+                "target"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The target-group field that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "setReds"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/SetTarget.js::changeTarget::364",
+            "name": "changeTarget",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 364,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function changeTarget(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Saves an edited target-number field via AJAX, re-running conflict detection on success, or flagging the field yellow on failure.",
+            "themes": [
+                "runarchery",
+                "target"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The target-number field that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "setReds"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/SetTarget.js::checkReds::385",
+            "name": "checkReds",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 385,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function checkReds()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Requests fresh conflict-detection data (duplicate bibs/targets/components, over-capacity start times) for the current event/phase via AJAX and applies it.",
+            "themes": [
+                "runarchery",
+                "target"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "setReds"
+            ],
+            "notes": "Client-side trigger for the server's searchReds()/searchRedTargets()/searchTimes()/searchRedComps() validation family; run after every table rebuild via buildBody()."
+        },
+        {
+            "id": "RunArchery/SetTarget.js::setReds::402",
+            "name": "setReds",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 402,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function setReds(data)",
+            "paramsRaw": "data",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Applies conflict highlighting to the rendered table from server-provided conflict lists: red on duplicate-bib fields, duplicate-target fields, and over-capacity start-time fields; also disables/hides each row's per-lap component options that aren't among that row's currently-selected team components.",
+            "themes": [
+                "runarchery",
+                "target",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "data",
+                    "type": "Object",
+                    "description": "Server response with `reds`/`redTargets`/`redComponents`/`redTimes` conflict lists."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "Shared apply-highlighting function called after every conflict-check response (checkReds(), changeTeam(), changeLap(), changeBib(), changeGrp(), changeTarget(), setStartList())."
+        },
+        {
+            "id": "RunArchery/SetTarget.js::selectAll::444",
+            "name": "selectAll",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 444,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function selectAll()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Checks every not-yet-checked participation checkbox and saves the batch of newly-included entries via AJAX, refreshing the table on success.",
+            "themes": [
+                "runarchery",
+                "participants"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "getData",
+                "console.log"
+            ],
+            "notes": "Leaves a `console.log(form)` debug statement in place. Wired to the header's 'select all' button built by buildBody()."
+        },
+        {
+            "id": "RunArchery/SetTarget.js::setDrawType::466",
+            "name": "setDrawType",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 466,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function setDrawType(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Loads the recommended delay and group-count for a newly-selected draw type via AJAX and applies them to the delay/group fields.",
+            "themes": [
+                "runarchery",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLSelectElement",
+                    "description": "The draw-type selector that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/SetTarget.js::toggleIsIn::481",
+            "name": "toggleIsIn",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 481,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function toggleIsIn(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Toggles one entry's participation flag via AJAX, enabling/disabling and populating its row's bib/team/start-list controls to match the new state (reverting the checkbox and alerting if the server rejects the change), then re-runs conflict detection.",
+            "themes": [
+                "runarchery",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The participation checkbox that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "doAlert",
+                "checkReds"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/SetTarget.js::setStartList::517",
+            "name": "setStartList",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/SetTarget.js",
+            "line": 517,
+            "fileModifiedAt": "2023-06-23T19:26:54+00:00",
+            "signatureRaw": "function setStartList(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Saves an edited start-list datetime field via AJAX, flashing the cell green on success and re-running conflict detection.",
+            "themes": [
+                "runarchery",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The start-list datetime field that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-action.php",
+                "setReds"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "RunArchery/index.js::getEvents::5",
+            "name": "getEvents",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 5,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function getEvents()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Loads the event selector's options via AJAX (rendering a plain label when only one event exists), restoring a previously-selected event from the page-level `curEvent` global, then cascades into loading phases.",
+            "themes": [
+                "runarchery"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "index-action.php",
+                "doAlert",
+                "getPhases"
+            ],
+            "notes": "Entry point of the Run Archery live scoring page, run on document ready. Name-duplicate of, but distinct from, RunArchery/SetTarget.js::getEvents() (a different page)."
+        },
+        {
+            "id": "RunArchery/index.js::getPhases::34",
+            "name": "getPhases",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 34,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function getPhases()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Loads the phase and lap selector options for the selected event via AJAX (rendering plain labels when only one option exists), updates the browser URL, restores previous phase/lap selections, toggles the 'send to next phase' button's visibility, and cascades into loading scoring data.",
+            "themes": [
+                "runarchery",
+                "elimination"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; clears the table and URL query if no event is selected."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "index-action.php",
+                "doAlert",
+                "history.pushState",
+                "getData"
+            ],
+            "notes": "Name-duplicate of, but distinct from, RunArchery/SetTarget.js::getPhases()."
+        },
+        {
+            "id": "RunArchery/index.js::getData::91",
+            "name": "getData",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 91,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function getData()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Loads the scoring table for the selected event/phase/pool/lap via AJAX and renders it, updating the shoot-off status and 'send to next phase' button state.",
+            "themes": [
+                "runarchery",
+                "target"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; clears the table and URL query if no phase is selected."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "index-action.php",
+                "doAlert",
+                "history.pushState",
+                "createBody"
+            ],
+            "notes": "Name-duplicate of, but distinct from, RunArchery/SetTarget.js::getData()."
+        },
+        {
+            "id": "RunArchery/index.js::createBody::127",
+            "name": "createBody",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 127,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function createBody(data , lap)",
+            "paramsRaw": "data , lap",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Renders the live scoring table for team or individual events: an IRM (status) selector and running-total time per entry, plus one row per lap with editable lap-time/arrows-shot/hits/loops-done fields (each disabled unless it belongs to the currently selected lap or 'all laps' is selected), running penalty totals, and time adjustment/final-time/rank columns — also (re)builds the pool selector when the event/phase has pools.",
+            "themes": [
+                "runarchery",
+                "target",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "data",
+                    "type": "Object",
+                    "description": "Server response with headers, pool list, team/individual flag, and per-entry row/lap data."
+                },
+                {
+                    "name": "lap",
+                    "type": "string",
+                    "description": "The currently selected lap filter (0 for 'all laps', enabling every lap's input fields)."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table body markup for the scoring table."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "The largest and most detailed rendering function in this file — builds a rowspan-based grid where the first lap's row carries the entry's shared columns (name/country/IRM/total time/adjustments/final rank) and subsequent laps are compact follow-on rows; the last lap of an individual event is rendered without arrow/hit fields (a 'time only' final lap)."
+        },
+        {
+            "id": "RunArchery/index.js::sendNextPhase::314",
+            "name": "sendNextPhase",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 314,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function sendNextPhase()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Advances the current event/phase to the next phase, either directly (if no shoot-off is pending) or after a confirmation prompt (if a shoot-off decision is involved).",
+            "themes": [
+                "runarchery",
+                "elimination"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jquery-confirm ($.confirm)",
+                "jQuery",
+                "doSendNextPhase"
+            ],
+            "notes": "Reads the '#sendNextPhase' button's 'ref' attribute (set by getData()/doSendNextPhase() from the server's SoStatus) to decide whether confirmation is needed."
+        },
+        {
+            "id": "RunArchery/index.js::doSendNextPhase::339",
+            "name": "doSendNextPhase",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 339,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function doSendNextPhase()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Triggers the server-side phase-advancement (seeding the next phase from current rankings/pool results) via AJAX and re-renders the scoring table for the new phase.",
+            "themes": [
+                "runarchery",
+                "elimination",
+                "ranking"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; clears the table and URL query if no phase was selected."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "index-action.php",
+                "doAlert",
+                "history.pushState",
+                "createBody"
+            ],
+            "notes": "Client-side trigger for the server's 'sendNextPhase' action handler — the Run Archery equivalent of the archery-match move2NextPhase() bracket-progression engines used elsewhere in the codebase."
+        },
+        {
+            "id": "RunArchery/index.js::importTimes::373",
+            "name": "importTimes",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 373,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function importTimes()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Opens a dialog for pasting a tab-separated bib/total-time/lap-times sheet, then submits the pasted text for bulk import via AJAX and shows the result message, refreshing the scoring table on confirmation.",
+            "themes": [
+                "runarchery"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing (alerts) if no phase is selected."
+            },
+            "dependencies": [
+                "jquery-confirm ($.confirm)",
+                "jQuery",
+                "$.post",
+                "index-action.php",
+                "getData"
+            ],
+            "notes": "Client-side trigger for the server's 'setTimeSheet' action handler (see index-action.php::getFloatFromTime()) — lets an operator bulk-import times copied from an external stopwatch/spreadsheet."
+        },
+        {
+            "id": "RunArchery/index.js::updateIrm::424",
+            "name": "updateIrm",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 424,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function updateIrm(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Confirms and saves a changed IRM (status) selection for an entry, reverting the selector to its original value if the operator cancels.",
+            "themes": [
+                "runarchery"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLSelectElement",
+                    "description": "The IRM status selector that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing (reverts) if the user declines confirmation."
+            },
+            "dependencies": [
+                "jquery-confirm ($.confirm)",
+                "jQuery",
+                "updateField"
+            ],
+            "notes": "IRM changes get an extra disclaimer/confirmation step since they can affect ranking eligibility (DNS/DNF/DSQ/deranking), unlike updateField()'s plain field saves."
+        },
+        {
+            "id": "RunArchery/index.js::updateField::447",
+            "name": "updateField",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 447,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function updateField(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Saves one scoring field's edit via AJAX (skipping unchanged date/time fields), then applies every returned per-lap value, per-entry shared value, updated rank, and normalized field value to the table, optionally resetting all lap-time fields when the total time was directly overridden.",
+            "themes": [
+                "runarchery",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The changed field."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "index-action.php"
+            ],
+            "notes": "The single most-connected save handler in this file — backs every editable field in the scoring table (lap time, arrows, hits, loops done, time adjustments, total time) and triggers a live rank recalculation on the server (see index-action.php's 'updateField' action)."
+        },
+        {
+            "id": "RunArchery/index.js::importLoops::497",
+            "name": "importLoops",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 497,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function importLoops()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Opens a quick-entry dialog for bulk-importing 'loops done' values by bib number.",
+            "themes": [
+                "runarchery",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jquery-confirm ($.alert)"
+            ],
+            "notes": "The dialog's input field is wired to doImportLoop() via an inline onblur handler."
+        },
+        {
+            "id": "RunArchery/index.js::importArrows::516",
+            "name": "importArrows",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 516,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function importArrows()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Opens a quick-entry dialog for bulk-importing 'hits'/'arrows shot' values by bib number.",
+            "themes": [
+                "runarchery",
+                "target",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jquery-confirm ($.alert)"
+            ],
+            "notes": "The dialog's input field is wired to doImportArrow() via an inline onblur handler."
+        },
+        {
+            "id": "RunArchery/index.js::doImportLoop::539",
+            "name": "doImportLoop",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 539,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function doImportLoop()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Applies the typed bib/loops-done pair from the quick-import dialog to the first matching not-yet-filled 'loops done' field on the page, triggers its change handler, logs the entry in the dialog's running list, and clears the inputs for the next entry.",
+            "themes": [
+                "runarchery"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "Wired to the loops-done input's onblur in the dialog built by importLoops(); designed for rapid sequential keyboard entry from a paper tally sheet."
+        },
+        {
+            "id": "RunArchery/index.js::doImportArrow::557",
+            "name": "doImportArrow",
+            "class": null,
+            "side": "client",
+            "file": "RunArchery/index.js",
+            "line": 557,
+            "fileModifiedAt": "2023-12-07T14:02:40+00:00",
+            "signatureRaw": "function doImportArrow()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:30:54+00:00",
+            "description": "Applies the typed bib/hits/arrows-shot values from the quick-import dialog to the first matching not-yet-filled 'arrows' row on the page, triggers both fields' change handlers, logs the entry in the dialog's running list, and clears the inputs for the next entry.",
+            "themes": [
+                "runarchery",
+                "target"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "Wired to the arrows-shot input's onblur in the dialog built by importArrows()."
+        },
+        {
+            "id": "RunArchery/Lib.php::insertRunParticipant::3",
+            "name": "insertRunParticipant",
+            "class": null,
+            "side": "server",
+            "file": "RunArchery/Lib.php",
+            "line": 3,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function insertRunParticipant($Team, $Event, $Entry, $NumLaps, $SubTeam=0)",
+            "paramsRaw": "$Team, $Event, $Entry, $NumLaps, $SubTeam=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:29:20+00:00",
+            "description": "Enrolls one athlete or team into a Run Archery event: marks them as participating, creates their ranking row (assigning the next available bib for a new team, or the athlete's own entry/extra code as bib for individuals) and one RunArchery lap-tracking row per configured lap, then returns their existing startlist time/bib if already assigned.",
+            "themes": [
+                "runarchery",
+                "db"
+            ],
+            "parameters": [
+                {
+                    "name": "Team",
+                    "type": "int",
+                    "description": "1 for a team entry, 0 for an individual."
+                },
+                {
+                    "name": "Event",
+                    "type": "string",
+                    "description": "Event code to enroll into."
+                },
+                {
+                    "name": "Entry",
+                    "type": "int",
+                    "description": "Entry id (individual) or country/team id (team)."
+                },
+                {
+                    "name": "NumLaps",
+                    "type": "int",
+                    "description": "Number of laps to pre-create tracking rows for."
+                },
+                {
+                    "name": "SubTeam",
+                    "type": "int",
+                    "description": "Sub-team index, for events allowing multiple teams per country."
+                }
+            ],
+            "returns": {
+                "type": "object|string",
+                "description": "A row with StartList/RarBib if the entry could be resolved, or an empty string otherwise."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "Uses `insert ignore` throughout so re-enrolling an already-participating entry is a safe no-op; the team-bib-assignment query computes max(bib)+1 across existing team ranks to hand out sequential team numbers."
+        },
+        {
+            "id": "RunArchery/Lib.php::searchRedComps::72",
+            "name": "searchRedComps",
+            "class": null,
+            "side": "server",
+            "file": "RunArchery/Lib.php",
+            "line": 72,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function searchRedComps($Event)",
+            "paramsRaw": "$Event",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * @param $Event Event to search for duplicate teamcomponents\n * @return array of duplicate EnIds (part of more teams on the same event)\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:29:20+00:00",
+            "description": "Finds team-final component entries (archers) assigned to more than one team within the same event.",
+            "themes": [
+                "runarchery",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "Event",
+                    "type": "string",
+                    "description": "Event code to check."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "List of entry ids belonging to more than one team for the event."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "A data-integrity check surfaced in the Run Archery setup UI to flag accidental double team-assignments."
+        },
+        {
+            "id": "RunArchery/Lib.php::searchReds::85",
+            "name": "searchReds",
+            "class": null,
+            "side": "server",
+            "file": "RunArchery/Lib.php",
+            "line": 85,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function searchReds($Team, $Event, $BibNum='')",
+            "paramsRaw": "$Team, $Event, $BibNum=''",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:29:20+00:00",
+            "description": "Finds entries sharing a duplicate bib number within an event (optionally scoped to one specific bib).",
+            "themes": [
+                "runarchery",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "Team",
+                    "type": "int",
+                    "description": "1 to check team ranks, 0 for individual ranks."
+                },
+                {
+                    "name": "Event",
+                    "type": "string",
+                    "description": "Event code to filter results to."
+                },
+                {
+                    "name": "BibNum",
+                    "type": "string",
+                    "description": "Optional; restrict the check to one bib number."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Unique list of entry (or subteam-qualified entry) ids sharing a duplicate bib within the given event."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch",
+                "StrSafe_DB"
+            ],
+            "notes": "Bib duplication is checked across the whole tournament (since bibs must be globally unique per RarBib), then filtered down to just the requested event."
+        },
+        {
+            "id": "RunArchery/Lib.php::searchTimes::104",
+            "name": "searchTimes",
+            "class": null,
+            "side": "server",
+            "file": "RunArchery/Lib.php",
+            "line": 104,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function searchTimes($Time='')",
+            "paramsRaw": "$Time=''",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:29:20+00:00",
+            "description": "Finds start-list times assigned to more athletes than the maximum group size allows (based on the qualification session's athletes-per-target setting), also including the zero-seconds-truncated variant of each flagged time.",
+            "themes": [
+                "runarchery",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Time",
+                    "type": "string",
+                    "description": "Accepted but unused parameter."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "List of over-capacity start-list timestamp strings."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "A data-integrity check flagging start-time slots that have been assigned to more archers than the configured group size supports."
+        },
+        {
+            "id": "RunArchery/Lib.php::searchRedTargets::129",
+            "name": "searchRedTargets",
+            "class": null,
+            "side": "server",
+            "file": "RunArchery/Lib.php",
+            "line": 129,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function searchRedTargets($Team, $Event)",
+            "paramsRaw": "$Team, $Event",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * This function checks when group/target are set that there are less than 2 (group start) or SesAth4Target (target availability in single start)\n * @param $Team\n * @param $Event\n * @return array\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:29:20+00:00",
+            "description": "Finds entries whose target assignment conflicts with the event's start format: for group-start phases (later phases or a non-individual-start elimination type), any target shared by more than one archer; for individual-start qualification, any group whose member count exceeds the session's athletes-per-target capacity.",
+            "themes": [
+                "runarchery",
+                "target"
+            ],
+            "parameters": [
+                {
+                    "name": "Team",
+                    "type": "int",
+                    "description": "1 to check team ranks, 0 for individual ranks."
+                },
+                {
+                    "name": "Event",
+                    "type": "string",
+                    "description": "Event code to filter results to."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "List of entry ids with a conflicting target/group assignment for the given event."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "Combines two UNIONed queries covering the two different start formats Run Archery supports (group-start vs. individual-start-with-shared-target-group)."
+        },
+        {
+            "id": "RunArchery/index-action.php::getFloatFromTime::598",
+            "name": "getFloatFromTime",
+            "class": null,
+            "side": "server",
+            "file": "RunArchery/index-action.php",
+            "line": 598,
+            "fileModifiedAt": "2026-09-04T19:21:51+00:00",
+            "signatureRaw": "function getFloatFromTime($TIME)",
+            "paramsRaw": "$TIME",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:29:20+00:00",
+            "description": "Parses a time value in either 'H:M:S.mmm'-style colon/decimal notation or a plain (comma-or-dot decimal) number of seconds into a float number of seconds.",
+            "themes": [
+                "runarchery",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "TIME",
+                    "type": "string",
+                    "description": "The time string to parse."
+                }
+            ],
+            "returns": {
+                "type": "float",
+                "description": "The parsed value in seconds."
+            },
+            "dependencies": [],
+            "notes": "Used throughout this file's 'updateField'/'setTimeSheet' action handlers to normalize operator-entered lap/total/adjustment times (which may come from a pasted spreadsheet using comma decimals) into the float-seconds format stored in the DB."
+        }
+    ]
+}

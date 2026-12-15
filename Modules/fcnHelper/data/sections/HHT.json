@@ -1,0 +1,1458 @@
+{
+    "section": "HHT",
+    "generatedAt": "2026-12-15T10:52:17+00:00",
+    "totalCount": 36,
+    "enrichedCount": 36,
+    "functions": [
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::resetInputHht::3",
+            "name": "resetInputHht",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 3,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function resetInputHht()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Clears the HHT-chain add/edit form fields back to their blank defaults (port reset to 9001) and clears any error styling.",
+            "themes": [
+                "hht",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "SetStyle",
+                "document.getElementById"
+            ],
+            "notes": "Called after a successful save to reset the form for adding the next chain."
+        },
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::selectAllEvents::11",
+            "name": "selectAllEvents",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 11,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function selectAllEvents()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Checks every not-yet-checked event checkbox in the event-assignment form and saves each newly-checked event's association.",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.myform",
+                "saveHhtEvent"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::saveHhtEvent::23",
+            "name": "saveHhtEvent",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 23,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function saveHhtEvent(EventCode)",
+            "paramsRaw": "EventCode",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Queues and saves one event's enabled/disabled association with an HHT chain via a shared XMLHttp object POST, draining the queue with one request at a time.",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [
+                {
+                    "name": "EventCode",
+                    "type": "string",
+                    "description": "Optional; event code whose checkbox changed, queued for saving. Called with no argument to drain the queue."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "the shared global XMLHttp object",
+                "document.getElementById",
+                "saveHhtEvent_StateChange"
+            ],
+            "notes": "Part of the saveHhtEvent() -> saveHhtEvent_StateChange() -> saveHhtEvent_Response() chain; called both from individual checkbox changes and by selectAllEvents()."
+        },
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::saveHhtEvent_StateChange::53",
+            "name": "saveHhtEvent_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 53,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function saveHhtEvent_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "onreadystatechange handler for the shared XMLHttp request started by saveHhtEvent(): once complete with HTTP 200, delegates to saveHhtEvent_Response().",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "saveHhtEvent_Response",
+                "the shared global XMLHttp object"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::saveHhtEvent_Response::73",
+            "name": "saveHhtEvent_Response",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 73,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function saveHhtEvent_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Clears the saved event row's warning style on success, or reverts the checkbox and flags the row as a warning on failure, then reschedules the queue drain via saveHhtEvent() after 10ms.",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "SetStyle",
+                "document.getElementById",
+                "setTimeout",
+                "saveHhtEvent",
+                "the shared global XMLHttp object"
+            ],
+            "notes": "Final link of the saveHhtEvent() chain."
+        },
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::saveHht::109",
+            "name": "saveHht",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 109,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function saveHht()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Saves a new HHT chain (IP address, port, name) via the shared XMLHttp object POST.",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "the shared global XMLHttp object",
+                "document.getElementById",
+                "saveHht_StateChange"
+            ],
+            "notes": "Part of the saveHht() -> saveHht_StateChange() -> saveHht_Response() chain."
+        },
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::saveHht_StateChange::134",
+            "name": "saveHht_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 134,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function saveHht_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "onreadystatechange handler for the shared XMLHttp request started by saveHht(): once complete with HTTP 200, delegates to saveHht_Response().",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "saveHht_Response",
+                "the shared global XMLHttp object"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::saveHht_Response::154",
+            "name": "saveHht_Response",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 154,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function saveHht_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "On success, appends a new table row for the saved HHT chain (name/IP/port plus a delete icon) and resets the add form; on failure, flags the form as a warning.",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "document.createElement",
+                "resetInputHht",
+                "SetStyle"
+            ],
+            "notes": "Final link of the saveHht() chain; wires the new row's delete icon to deleteHht() via an inline onclick."
+        },
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::deleteHht::211",
+            "name": "deleteHht",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 211,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function deleteHht(row)",
+            "paramsRaw": "row",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Deletes an HHT chain via the shared XMLHttp object POST, after a confirmation prompt.",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [
+                {
+                    "name": "row",
+                    "type": "int",
+                    "description": "Id of the HHT chain to delete."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if the user declines confirmation."
+            },
+            "dependencies": [
+                "confirm",
+                "the shared global XMLHttp object",
+                "deleteHht_StateChange"
+            ],
+            "notes": "Part of the deleteHht() -> deleteHht_StateChange() -> deleteHht_Response() chain; wired via an inline onclick built by saveHht_Response()'s generated row."
+        },
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::deleteHht_StateChange::236",
+            "name": "deleteHht_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 236,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function deleteHht_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "onreadystatechange handler for the shared XMLHttp request started by deleteHht(): once complete with HTTP 200, delegates to deleteHht_Response().",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "deleteHht_Response",
+                "the shared global XMLHttp object"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "HHT/Fun_AJAX_Configuration.js::deleteHht_Response::256",
+            "name": "deleteHht_Response",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_AJAX_Configuration.js",
+            "line": 256,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function deleteHht_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Removes the deleted HHT chain's table row on success.",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": "Final link of the deleteHht() chain."
+        },
+        {
+            "id": "HHT/Fun_JS.js::UpdateLinks::6",
+            "name": "UpdateLinks",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_JS.js",
+            "line": 6,
+            "fileModifiedAt": "2011-07-29T21:21:12+00:00",
+            "signatureRaw": "function UpdateLinks(checked , Form)",
+            "paramsRaw": "checked , Form",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Rebuilds the next/previous-page navigation links' query strings to carry forward the current HHT chain/session selection and, if propagation is enabled, every checked checkbox's name/value from the given form.",
+            "themes": [
+                "hht",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "checked",
+                    "type": "boolean",
+                    "description": "Whether to propagate the form's checked checkbox values into the next/prev links."
+                },
+                {
+                    "name": "Form",
+                    "type": "string",
+                    "description": "Optional form id to read checkboxes from; defaults to 'FrmSetup'."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; updates '#HhtNextPage'/'#HhtPrevPage' hrefs."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "String.prototype.get (local extension)"
+            ],
+            "notes": "Relies on a small `String.prototype.get()` polyfill defined at the top of this file that extracts one query-string parameter's value from a URL string."
+        },
+        {
+            "id": "HHT/Fun_JS.js::resetCmbSession::33",
+            "name": "resetCmbSession",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_JS.js",
+            "line": 33,
+            "fileModifiedAt": "2011-07-29T21:21:12+00:00",
+            "signatureRaw": "function resetCmbSession()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Clears the HHT search-session dropdown and its associated search-result panel.",
+            "themes": [
+                "hht",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": "Wired to the HHT chain selector's onchange (see server-side ComboHHT())."
+        },
+        {
+            "id": "HHT/Fun_JS.js::incSeq::43",
+            "name": "incSeq",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_JS.js",
+            "line": 43,
+            "fileModifiedAt": "2011-07-29T21:21:12+00:00",
+            "signatureRaw": "function incSeq()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Advances the arrow-range/end (volée) sequence fields to the next contiguous range (preserving the current range's width), clamped to a maximum of 99, and resets the target status colors.",
+            "themes": [
+                "hht",
+                "target"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; silently does nothing if the next range would exceed 99."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "resetColors"
+            ],
+            "notes": "Used to step through successive arrow-collection ranges when broadcasting HHT commands for consecutive ends."
+        },
+        {
+            "id": "HHT/Fun_JS.js::decSeq::67",
+            "name": "decSeq",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_JS.js",
+            "line": 67,
+            "fileModifiedAt": "2011-07-29T21:21:12+00:00",
+            "signatureRaw": "function decSeq()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Steps the arrow-range/end (volée) sequence fields back to the previous contiguous range (preserving the current range's width), clamped to a minimum of 1, and resets the target status colors.",
+            "themes": [
+                "hht",
+                "target"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; silently does nothing if the previous range would go below 1."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "resetColors"
+            ],
+            "notes": "Counterpart of incSeq()."
+        },
+        {
+            "id": "HHT/Fun_JS.js::resetColors::92",
+            "name": "resetColors",
+            "class": null,
+            "side": "client",
+            "file": "HHT/Fun_JS.js",
+            "line": 92,
+            "fileModifiedAt": "2011-07-29T21:21:12+00:00",
+            "signatureRaw": "function resetColors()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:28:28+00:00",
+            "description": "Strips every status color class from the HHT terminal grid's letter cells, restoring them to the plain 'htt_letter' style.",
+            "themes": [
+                "hht",
+                "target",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementsByTagName"
+            ],
+            "notes": "Called by incSeq()/decSeq() when the operator moves to a different arrow range, clearing stale status coloring from the previous range's broadcast results (see server-side TableHTT()/TableFinalHTT())."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::toBase62::73",
+            "name": "toBase62",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 73,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function toBase62($v)",
+            "paramsRaw": "$v",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Converts an integer 0-61 to its single Base62 character (0-9, A-Z, a-z).",
+            "themes": [
+                "hht",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "v",
+                    "type": "int",
+                    "description": "Value to encode, must be 0-61."
+                }
+            ],
+            "returns": {
+                "type": "string|bool",
+                "description": "The Base62 character, or false if out of range."
+            },
+            "dependencies": [],
+            "notes": "Used by phaseEncode() to compactly pack a session/hour/minute value into the short phase codes sent over the HHT serial protocol's limited-width fields."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::fromBase62::83",
+            "name": "fromBase62",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 83,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function fromBase62($v)",
+            "paramsRaw": "$v",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Converts a single Base62 character back to its integer value 0-61.",
+            "themes": [
+                "hht",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "v",
+                    "type": "string",
+                    "description": "A single Base62 character (0-9, A-Z, a-z)."
+                }
+            ],
+            "returns": {
+                "type": "int|bool",
+                "description": "The decoded integer, or false if not a valid Base62 character."
+            },
+            "dependencies": [],
+            "notes": "Inverse of toBase62(); used by phaseDecode()."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::numDay::97",
+            "name": "numDay",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 97,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function numDay($date)",
+            "paramsRaw": "$date",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Computes the number of whole days between a given date and the tournament's start date.",
+            "themes": [
+                "hht",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "date",
+                    "type": "string",
+                    "description": "Date string to compute the day offset for."
+                }
+            ],
+            "returns": {
+                "type": "int",
+                "description": "Number of days since the tournament's ToWhenFromUTS session timestamp."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "Used by phaseEncode()/phaseDecode() to pack a final's scheduled date into a single letter (A-Z for individual, a-z for team) representing a day offset within a max-27-day tournament window."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::phaseEncode::153",
+            "name": "phaseEncode",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 153,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function phaseEncode($what,$session,$dist)",
+            "paramsRaw": "$what,$session,$dist",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Encodes a qualification session/distance or a final's scheduled date/time into the compact phase code used by the HHT serial protocol: '0' + Base62 session + distance digit for qualification, or a day-offset letter (uppercase for individual, lowercase for team) plus Base62 hour/minute for finals.",
+            "themes": [
+                "hht",
+                "qualification",
+                "elimination"
+            ],
+            "parameters": [
+                {
+                    "name": "what",
+                    "type": "int",
+                    "description": "-1 for qualification, 0 for individual final, 1 for team final."
+                },
+                {
+                    "name": "session",
+                    "type": "string",
+                    "description": "Qualification session number, or a 'YYYY-MM-DD HH:MM:00' scheduled datetime for finals."
+                },
+                {
+                    "name": "dist",
+                    "type": "int",
+                    "description": "Distance number (1-8), used only for qualification."
+                }
+            ],
+            "returns": {
+                "type": "string|bool",
+                "description": "The encoded phase code, or false if the inputs don't fit the expected shape."
+            },
+            "dependencies": [
+                "toBase62",
+                "numDay"
+            ],
+            "notes": "An earlier, session-range-limited version of this function (session 1-9 only) is left commented out above the active implementation — kept as historical reference rather than removed."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::phaseDecode::231",
+            "name": "phaseDecode",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 231,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function phaseDecode($phase)",
+            "paramsRaw": "$phase",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Decodes a compact HHT phase code (as produced by phaseEncode()) back into a qualification session/distance or a final's scheduled datetime.",
+            "themes": [
+                "hht",
+                "qualification",
+                "elimination"
+            ],
+            "parameters": [
+                {
+                    "name": "phase",
+                    "type": "string",
+                    "description": "The encoded phase code from an HHT device response."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "[what, session, dist] — what: -1/0/1 for qualification/individual-final/team-final; session: the decoded session number or full datetime string; dist: distance number (0 for finals)."
+            },
+            "dependencies": [
+                "fromBase62",
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "Inverse of phaseEncode(); used by serial.php::SendHTT() to interpret which qualification distance or final match an incoming 'Collect' response's raw phase bytes refer to. Also has an earlier commented-out version preserved above it."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::TableHTT::281",
+            "name": "TableHTT",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 281,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function TableHTT($RowSize,$FormName,$Broadcast,$Oks,$FromDB,$Disable,$NotUsed=false, $Status=array())",
+            "paramsRaw": "$RowSize,$FormName,$Broadcast,$Oks,$FromDB,$Disable,$NotUsed=false, $Status=array()",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * Genera la tabella dei terminali\n *\n * @param int $RowSize: terminali per riga\n * @param string $FormName: Nome della form in cui vengono generati i terminali.\n * \t\t\t\t\t\t\tServe quando $Broadcast=false\n * @param bool $Broadcast: true se il tutti rappresenta il broadcast effettivo oppure false se la check è\n * \t\t\t\t\t\t\tuna seleziona tutti (jsvascript)\n * @param string[] $Oks: vettore con i valori dei terminali aggiornati\n * @param string[] $FromDB: vettore con i valori dei terminali che sono già stati scaricati (vengono da db)\n * @param string[] $Disable: vettore con i valori dei terminali non considerati\n * @return string: output html\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Renders the qualification target/terminal selection grid: one column per target, with a checkbox to include the target and one colored letter cell per archer position (A-D), colored by live status (red/green/orange/disabled/pending-yellow) or by whether the terminal was already downloaded/updated/excluded, and disabling letters beyond a session's configured athletes-per-target.",
+            "themes": [
+                "hht",
+                "target",
+                "qualification",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "RowSize",
+                    "type": "int",
+                    "description": "Number of target columns per table row."
+                },
+                {
+                    "name": "FormName",
+                    "type": "string",
+                    "description": "Name of the enclosing form, used to wire the select-all/none checkbox handler when not broadcasting."
+                },
+                {
+                    "name": "Broadcast",
+                    "type": "bool",
+                    "description": "true if the top checkbox represents an actual broadcast-to-all command rather than a client-side select-all convenience."
+                },
+                {
+                    "name": "Oks",
+                    "type": "array",
+                    "description": "Target+letter keys already successfully updated (rendered green)."
+                },
+                {
+                    "name": "FromDB",
+                    "type": "array",
+                    "description": "Target+letter keys already downloaded from the DB (rendered red)."
+                },
+                {
+                    "name": "Disable",
+                    "type": "array",
+                    "description": "Target+letter keys to render disabled and non-selectable."
+                },
+                {
+                    "name": "NotUsed",
+                    "type": "bool",
+                    "description": "Accepted but unused parameter."
+                },
+                {
+                    "name": "Status",
+                    "type": "array",
+                    "description": "Optional explicit per-target-letter status override map (values: 'Red'/'Green'/'Orange'/'Disabled'), taking priority over the Oks/FromDB/Disable arrays."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table markup for the terminal selection grid."
+            },
+            "dependencies": [
+                "GetSessions",
+                "createAvailableTargetSQL",
+                "safe_r_sql",
+                "safe_num_rows",
+                "safe_fetch",
+                "get_text",
+                "StrSafe_DB",
+                "$CFG"
+            ],
+            "notes": "The core rendering function for HHT device commands issued against qualification targets — the color-coding drives the operator's live view of which handheld terminals have responded to the last broadcast."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::TableFinalHTT::412",
+            "name": "TableFinalHTT",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 412,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function TableFinalHTT($RowSize,$FormName,$Broadcast,$Oks,$FromDB,$Disable, $ABCD=false, $Status=array())",
+            "paramsRaw": "$RowSize,$FormName,$Broadcast,$Oks,$FromDB,$Disable, $ABCD=false, $Status=array()",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Renders the finals target/terminal selection grid, restricting the visible letters per target to the bracket's actual archer-per-target bitmask (1 or 2 letters unless ABCD override is set) and disabling a target's checkbox until explicitly re-enabled via a click-through link, with the same status color-coding as TableHTT().",
+            "themes": [
+                "hht",
+                "target",
+                "elimination"
+            ],
+            "parameters": [
+                {
+                    "name": "RowSize",
+                    "type": "int",
+                    "description": "Number of target columns per table row."
+                },
+                {
+                    "name": "FormName",
+                    "type": "string",
+                    "description": "Name of the enclosing form, for the select-all/none checkbox handler."
+                },
+                {
+                    "name": "Broadcast",
+                    "type": "bool",
+                    "description": "true if the top checkbox is an actual broadcast command."
+                },
+                {
+                    "name": "Oks",
+                    "type": "array",
+                    "description": "Target+letter keys already successfully updated (rendered green)."
+                },
+                {
+                    "name": "FromDB",
+                    "type": "array",
+                    "description": "Target+letter keys already downloaded (rendered red)."
+                },
+                {
+                    "name": "Disable",
+                    "type": "array",
+                    "description": "Target+letter keys to render disabled."
+                },
+                {
+                    "name": "ABCD",
+                    "type": "bool",
+                    "description": "When true, always shows all 4 archer-letter slots regardless of the match's actual bitmask."
+                },
+                {
+                    "name": "Status",
+                    "type": "array",
+                    "description": "Optional explicit per-target-letter status override map, same as TableHTT()."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table markup for the finals terminal selection grid."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_num_rows",
+                "safe_fetch",
+                "get_text",
+                "StrSafe_DB"
+            ],
+            "notes": "The finals-specific sibling of TableHTT() — reads FinSchedule/Grids/Events to determine each target's actual bracket bitmask (single or double occupancy) and enforces an explicit opt-in click before a target's checkbox becomes selectable, presumably to prevent accidental broadcasts to targets not actually in a live match."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::RowTour::563",
+            "name": "RowTour",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 563,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function RowTour()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Fetches the current tournament's session-count and distance-count settings.",
+            "themes": [
+                "hht",
+                "db"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "object|null",
+                "description": "The tournament row (ToId/ToNumSession/TtNumDist), or null if not found."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_num_rows",
+                "safe_fetch",
+                "StrSafe_DB"
+            ],
+            "notes": "A commented-out older version (joining a since-removed Tournament*Type table for per-session target counts) is preserved above the active implementation."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::numHHT::586",
+            "name": "numHHT",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 586,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function numHHT()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Counts how many HHT device-chain configurations exist for the current tournament.",
+            "themes": [
+                "hht",
+                "db"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "int",
+                "description": "Number of configured HHT chains."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_num_rows",
+                "StrSafe_DB"
+            ],
+            "notes": "Used by ComboSes() to decide whether to show the full-tournament session list or restrict to just the single configured chain's assigned sessions."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::ComboHHT::593",
+            "name": "ComboHHT",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 593,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function ComboHHT()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Renders the HHT chain selector: a hidden field pre-selecting the single configured chain if there's only one, or a dropdown of every configured chain otherwise.",
+            "themes": [
+                "hht",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "string",
+                "description": "HTML markup for the chain selector control."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_num_rows",
+                "safe_fetch",
+                "StrSafe_DB"
+            ],
+            "notes": "Also has the side effect of setting `$_REQUEST['x_Hht']` when auto-selecting the sole configured chain."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::ComboSes::618",
+            "name": "ComboSes",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 618,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function ComboSes($RowTour, $AllHHT=false, &$ComboSesArray=null)",
+            "paramsRaw": "$RowTour, $AllHHT=false, &$ComboSesArray=null",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Renders the session/final selector for the HHT command page: depending on the selected chain and mode, lists either every qualification session plus every scheduled individual/team final (when broadcasting to all chains or the chain has no session restriction), or only the sessions/finals explicitly associated with the selected chain via HhtEvents.",
+            "themes": [
+                "hht",
+                "qualification",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "RowTour",
+                    "type": "object",
+                    "description": "The tournament row (currently unused in the function body beyond being accepted)."
+                },
+                {
+                    "name": "AllHHT",
+                    "type": "bool|string",
+                    "description": "false for normal chain-scoped listing; true, 'Teams', or 'Individuals' to force listing all sessions/finals across every chain, optionally restricted to one event type."
+                },
+                {
+                    "name": "ComboSesArray",
+                    "type": "array",
+                    "description": "Optional output parameter (by reference) collecting the raw list of session/final option values rendered."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML markup for the session/final <select> control (empty if no HHT chain is selected and AllHHT is false)."
+            },
+            "dependencies": [
+                "getPoolMatchesPhases",
+                "getPoolMatchesPhasesWA",
+                "GetSessions",
+                "safe_r_sql",
+                "safe_num_rows",
+                "safe_fetch",
+                "get_text",
+                "namePhase",
+                "numHHT",
+                "StrSafe_DB"
+            ],
+            "notes": "One of the more intricate query builders in this file — groups finals by scheduled date/time across multiple events sharing the same phase into combined option labels (e.g. '1/4 Final (EvA+EvB)')."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::SelectTableHTT::805",
+            "name": "SelectTableHTT",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 805,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function SelectTableHTT($RowSize,$FormName,$Broadcast,$Oks,$FromDB,$Disable, $ABCD=false, $Status=array())",
+            "paramsRaw": "$RowSize,$FormName,$Broadcast,$Oks,$FromDB,$Disable, $ABCD=false, $Status=array()",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Dispatches to TableHTT() for a numeric (qualification) session selection or TableFinalHTT() for a non-numeric (final) session key.",
+            "themes": [
+                "hht",
+                "target"
+            ],
+            "parameters": [
+                {
+                    "name": "RowSize",
+                    "type": "int",
+                    "description": "Number of target columns per table row."
+                },
+                {
+                    "name": "FormName",
+                    "type": "string",
+                    "description": "Name of the enclosing form."
+                },
+                {
+                    "name": "Broadcast",
+                    "type": "bool",
+                    "description": "true if the top checkbox is an actual broadcast command."
+                },
+                {
+                    "name": "Oks",
+                    "type": "array",
+                    "description": "Already-updated target+letter keys."
+                },
+                {
+                    "name": "FromDB",
+                    "type": "array",
+                    "description": "Already-downloaded target+letter keys."
+                },
+                {
+                    "name": "Disable",
+                    "type": "array",
+                    "description": "Disabled target+letter keys."
+                },
+                {
+                    "name": "ABCD",
+                    "type": "bool",
+                    "description": "Forwarded to TableFinalHTT() as its ABCD parameter (and misleadingly reused as TableHTT()'s NotUsed positional parameter)."
+                },
+                {
+                    "name": "Status",
+                    "type": "array",
+                    "description": "Optional explicit per-target-letter status override map."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML table markup from whichever underlying function was called."
+            },
+            "dependencies": [
+                "TableHTT",
+                "TableFinalHTT"
+            ],
+            "notes": "The single entry point most HHT command pages call, letting callers stay agnostic to whether the selected session is a qualification session or a final."
+        },
+        {
+            "id": "HHT/Fun_HHT.local.inc.php::HhtParam::813",
+            "name": "HhtParam",
+            "class": null,
+            "side": "server",
+            "file": "HHT/Fun_HHT.local.inc.php",
+            "line": 813,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function HhtParam($Id)",
+            "paramsRaw": "$Id",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Looks up one HHT chain's configured IP address and port.",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [
+                {
+                    "name": "Id",
+                    "type": "int",
+                    "description": "HHT chain (HsId) to look up."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "[ipAddress, port], defaulting to ['127.0.0.1', '9001'] if the chain isn't found."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_num_rows",
+                "safe_fetch",
+                "StrSafe_DB"
+            ],
+            "notes": "Used to build the connection parameters passed to serial.php::SendHTT()."
+        },
+        {
+            "id": "HHT/configHHT.inc.php::CalculateChecksum::19",
+            "name": "CalculateChecksum",
+            "class": null,
+            "side": "server",
+            "file": "HHT/configHHT.inc.php",
+            "line": 19,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function CalculateChecksum($text)",
+            "paramsRaw": "$text",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Computes the HHT serial protocol's 7-bit checksum byte for a command frame (sum of byte values masked to 7 bits, offset by 32).",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [
+                {
+                    "name": "text",
+                    "type": "string",
+                    "description": "The frame bytes to checksum."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "A single checksum character."
+            },
+            "dependencies": [],
+            "notes": "Used by serial.php::PrepareTxFrame() to finalize outgoing command frames per the HHT terminal protocol spec."
+        },
+        {
+            "id": "HHT/configHHT.inc.php::CalculateDisplayChecksum::29",
+            "name": "CalculateDisplayChecksum",
+            "class": null,
+            "side": "server",
+            "file": "HHT/configHHT.inc.php",
+            "line": 29,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function CalculateDisplayChecksum($text)",
+            "paramsRaw": "$text",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Computes the HHT display-unit protocol's 8-bit checksum byte for a frame (sum of byte values masked to 8 bits).",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [
+                {
+                    "name": "text",
+                    "type": "string",
+                    "description": "The frame bytes to checksum."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "A single checksum character."
+            },
+            "dependencies": [],
+            "notes": "Used by serial.php::PrepareDisplayFrame()/PrepareFinalDisplayFrame() — a different checksum width (8-bit vs. the 7-bit terminal-command checksum) reflects the separate scoreboard-display sub-protocol."
+        },
+        {
+            "id": "HHT/configHHT.inc.php::OutText::38",
+            "name": "OutText",
+            "class": null,
+            "side": "server",
+            "file": "HHT/configHHT.inc.php",
+            "line": 38,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function OutText($text)",
+            "paramsRaw": "$text",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Formats a raw protocol frame as a human-readable byte-by-byte hex/decimal/char dump for debugging.",
+            "themes": [
+                "hht",
+                "utility"
+            ],
+            "parameters": [
+                {
+                    "name": "text",
+                    "type": "string",
+                    "description": "Raw frame bytes to dump."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "HTML <pre> block listing each byte's index, decimal value, character, and hex value."
+            },
+            "dependencies": [],
+            "notes": "A debugging aid, referenced in commented-out debug lines in serial.php::SendHTT() rather than called in normal operation."
+        },
+        {
+            "id": "HHT/serial.php::PrepareTxFrame::4",
+            "name": "PrepareTxFrame",
+            "class": null,
+            "side": "server",
+            "file": "HHT/serial.php",
+            "line": 4,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function PrepareTxFrame($devices, $sentence)",
+            "paramsRaw": "$devices, $sentence",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Builds one raw command frame per target device in the HHT terminal serial protocol (STX + length + ENQ + module-address byte + module name + payload + checksum + EOT), for a device address or list of addresses.",
+            "themes": [
+                "hht"
+            ],
+            "parameters": [
+                {
+                    "name": "devices",
+                    "type": "int|array",
+                    "description": "A single device address (0-221) or list of addresses to build frames for."
+                },
+                {
+                    "name": "sentence",
+                    "type": "string",
+                    "description": "The command payload to embed; must not itself be an array."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "List of fully-formed frame strings, one per valid device address."
+            },
+            "dependencies": [
+                "CalculateChecksum"
+            ],
+            "notes": "The low-level frame-assembly primitive behind every HHT command sent by SendHTT()."
+        },
+        {
+            "id": "HHT/serial.php::SendHTT::27",
+            "name": "SendHTT",
+            "class": null,
+            "side": "server",
+            "file": "HHT/serial.php",
+            "line": 27,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function SendHTT($HhtParams, $sentences, $sendResultArray = false, $overTO = 0)",
+            "paramsRaw": "$HhtParams, $sentences, $sendResultArray = false, $overTO = 0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Opens a TCP connection to an HHT chain's serial-to-network bridge, sends one or more pre-built command frames, and reads/parses each device's response according to its command type — arrow-collection responses (decoding target/archer/arrow-range/phase via phaseDecode()), firmware-update progress output, terminal-name/total-flags acknowledgements, software-release queries, and paired athlete-data ('READ') responses — retrying once if a response appears mid-transmission when the timeout fires.",
+            "themes": [
+                "hht",
+                "target"
+            ],
+            "parameters": [
+                {
+                    "name": "HhtParams",
+                    "type": "array",
+                    "description": "[ipAddress, port] of the HHT chain's network bridge."
+                },
+                {
+                    "name": "sentences",
+                    "type": "string|array",
+                    "description": "One or more pre-built frame strings to send in sequence."
+                },
+                {
+                    "name": "sendResultArray",
+                    "type": "bool",
+                    "description": "Accepted but unused in the function body."
+                },
+                {
+                    "name": "overTO",
+                    "type": "int",
+                    "description": "Extra microseconds added to the per-response timeout and inter-request delay."
+                }
+            ],
+            "returns": {
+                "type": "array|null",
+                "description": "List of parsed response objects/values (shape depends on the command type sent), or null if the connection couldn't be opened."
+            },
+            "dependencies": [
+                "fsockopen",
+                "stream_set_blocking",
+                "fputs",
+                "fgetc",
+                "feof",
+                "fclose",
+                "getmicrotime",
+                "phaseDecode",
+                "usleep"
+            ],
+            "notes": "The central request/response engine of the whole HHT integration — a hand-rolled byte-level socket protocol parser with response-type dispatch based on the original request's shape (frame length, embedded control bytes, or literal command prefixes like 'READ'/'SW-'). Considerable inline Italian commentary documents the byte-offset layout of each response type."
+        },
+        {
+            "id": "HHT/serial.php::PrepareDisplayFrame::220",
+            "name": "PrepareDisplayFrame",
+            "class": null,
+            "side": "server",
+            "file": "HHT/serial.php",
+            "line": 220,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function PrepareDisplayFrame($lText='', $rText='', $lLight=' ', $rLight=' ', $abcd=' ', $contrast=9)",
+            "paramsRaw": "$lText='', $rText='', $lLight=' ', $rLight=' ', $abcd=' ', $contrast=9",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Builds a command frame for the HHT scoreboard display unit, formatting left/right text (5 chars each, space-padded), light indicators, contrast level (clamped 0-9), and an archer-letter indicator string.",
+            "themes": [
+                "hht",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "lText",
+                    "type": "string",
+                    "description": "Left display text."
+                },
+                {
+                    "name": "rText",
+                    "type": "string",
+                    "description": "Right display text."
+                },
+                {
+                    "name": "lLight",
+                    "type": "string",
+                    "description": "Left light indicator character."
+                },
+                {
+                    "name": "rLight",
+                    "type": "string",
+                    "description": "Right light indicator character."
+                },
+                {
+                    "name": "abcd",
+                    "type": "string",
+                    "description": "4-character archer-letter indicator string."
+                },
+                {
+                    "name": "contrast",
+                    "type": "int",
+                    "description": "Display contrast level, clamped to 0-9 (defaults to 9 if out of range)."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "The complete display-unit command frame."
+            },
+            "dependencies": [
+                "CalculateDisplayChecksum"
+            ],
+            "notes": "Used to push free-text status messages to a physical HHT scoreboard display."
+        },
+        {
+            "id": "HHT/serial.php::PrepareFinalDisplayFrame::237",
+            "name": "PrepareFinalDisplayFrame",
+            "class": null,
+            "side": "server",
+            "file": "HHT/serial.php",
+            "line": 237,
+            "fileModifiedAt": "2025-12-23T20:29:07+00:00",
+            "signatureRaw": "function PrepareFinalDisplayFrame($Larr,$Rarr,$Lsum,$Rsum,$Ltot,$Rtot)",
+            "paramsRaw": "$Larr,$Rarr,$Lsum,$Rsum,$Ltot,$Rtot",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:27:47+00:00",
+            "description": "Builds a pair of command frames for the HHT scoreboard display unit showing a live finals match's left/right arrow value, end sum, and running total.",
+            "themes": [
+                "hht",
+                "elimination",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "Larr",
+                    "type": "string",
+                    "description": "Left archer's arrow value."
+                },
+                {
+                    "name": "Rarr",
+                    "type": "string",
+                    "description": "Right archer's arrow value."
+                },
+                {
+                    "name": "Lsum",
+                    "type": "string",
+                    "description": "Left archer's end total."
+                },
+                {
+                    "name": "Rsum",
+                    "type": "string",
+                    "description": "Right archer's end total."
+                },
+                {
+                    "name": "Ltot",
+                    "type": "string",
+                    "description": "Left archer's running match total."
+                },
+                {
+                    "name": "Rtot",
+                    "type": "string",
+                    "description": "Right archer's running match total."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "Two concatenated display-unit command frames (one per side)."
+            },
+            "dependencies": [
+                "CalculateDisplayChecksum"
+            ],
+            "notes": "The finals-specific display push, distinct in wire format from PrepareDisplayFrame()'s free-text variant — sends numeric score fields directly."
+        }
+    ]
+}
