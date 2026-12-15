@@ -7,6 +7,7 @@ CheckTourSession(true);
 checkACL(AclQualification, AclReadWrite);
 
 require_once(__DIR__ . '/models.php');
+require_once(dirname(__DIR__) . '/lib/autoplacement.inc.php');
 
 $action   = isset($_GET['action'])   ? $_GET['action']          : '';
 $sessId   = isset($_GET['sessId'])   ? intval($_GET['sessId'])   : 1;
@@ -287,6 +288,26 @@ switch ($action) {
         $cible    = new QP_Cible($tourId, $sessId, $cibleNum);
         $cible->clear();
         http_response_code(200);
+        break;
+
+    // ---------------------------------------------------------------
+    // Placement Auto : proposition (lecture seule)
+    // ---------------------------------------------------------------
+    case 'autoPlacePropose':
+        JsonOut(ap_propose($tourId, $sessId));
+        break;
+
+    // ---------------------------------------------------------------
+    // Placement Auto : application des changements cochés (POST, ids[] = archers à déplacer)
+    // ---------------------------------------------------------------
+    case 'autoPlaceApply':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            JsonOut(['ok' => false, 'msg' => 'POST requis']);
+            break;
+        }
+        $ids = isset($_POST['ids']) && is_array($_POST['ids']) ? array_map('intval', $_POST['ids']) : [];
+        JsonOut(ap_apply($tourId, $sessId, $ids));
         break;
 
     default:

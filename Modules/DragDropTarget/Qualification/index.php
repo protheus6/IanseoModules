@@ -79,6 +79,7 @@ $JS_SCRIPT = [
 ,    ]),
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/blason.js"></script>',
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/Qualification/qualification.js"></script>',
+    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/autoplacement.js"></script>',
 ];
 
 // Display name and time
@@ -159,6 +160,7 @@ include('Common/Templates/head.php');
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('PrintTargetFacesSummary', 'Tournament')) ?>"          onclick="openGlobalRecap()">
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('TargetFacesOrder', 'Tournament')) ?>" onclick="openOrder()">
   <input type="button" class="Button" value="+ <?= htmlspecialchars(get_text('AddParticipant', 'Tournament')) ?>" onclick="openPopEdit(0, 0)" style="font-weight:bold;">
+  <input type="button" class="Button" value="<?= htmlspecialchars(get_text('AutoPlacement', 'DragDropTarget')) ?>" onclick="openAutoPlacement()" style="font-weight:bold;">
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('TargetAssErase', 'Tournament')) ?>" onclick="clearAllCibles()" style="color:#c00; font-weight:bold;">
 </div>
 
@@ -214,6 +216,7 @@ include('Common/Templates/head.php');
 </div>
 
 <?php include(dirname(__DIR__) . '/lib/order_modal.php'); ?>
+<?php include(dirname(__DIR__) . '/lib/autoplacement_modal.php'); ?>
 
 
 <!-- ============================================================
