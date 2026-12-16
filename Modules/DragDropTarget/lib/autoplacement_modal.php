@@ -29,6 +29,7 @@ var AP_LNG = <?= json_encode([
 #apCard h3 { text-align:center; margin:0 0 .5rem 0; font-size:1.1em; }
 #apClose { position:absolute; top:.5rem; right:.5rem; border:none; background:transparent; font-size:1.2rem; cursor:pointer; }
 #apBody { overflow:auto; flex:1; min-height:80px; }
+#apOpts { display:flex; gap:1.2rem; align-items:center; flex-wrap:wrap; margin-bottom:.5rem; padding:.4rem .6rem; background:#f3f6fa; border:1px solid #cdd7e3; font-size:.9em; }
 #apBar { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; margin-bottom:.5rem; font-size:.9em; }
 #apBar .ap-count { font-weight:bold; }
 .ap-table { border-collapse:collapse; width:100%; font-size:.88em; }
@@ -48,6 +49,55 @@ var AP_LNG = <?= json_encode([
   <div id="apCard">
     <button type="button" id="apClose" onclick="closeAutoPlacement()">✕</button>
     <h3><?= get_text('AutoPlacement', 'DragDropTarget') ?></h3>
+    <div id="apOpts">
+      <label><?= get_text('AutoPlacementOptCategories', 'DragDropTarget') ?> :
+        <select id="apOptCat">
+          <option value="mixed"><?= get_text('AutoPlacementCatMixed', 'DragDropTarget') ?></option>
+          <option value="grouped"><?= get_text('AutoPlacementCatGrouped', 'DragDropTarget') ?></option>
+        </select>
+      </label>
+      <label><?= get_text('AutoPlacementOptOrder', 'DragDropTarget') ?> :
+        <select id="apOptOrder">
+          <option value="default"><?= get_text('AutoPlacementOrderDefault', 'DragDropTarget') ?></option>
+          <option value="alpha"><?= get_text('AutoPlacementOrderAlpha', 'DragDropTarget') ?></option>
+          <option value="random"><?= get_text('AutoPlacementOrderRandom', 'DragDropTarget') ?></option>
+        </select>
+        <input type="button" class="Button" id="apNewDraw" style="display:none;" value="<?= htmlspecialchars(get_text('AutoPlacementNewDraw', 'DragDropTarget')) ?>">
+      </label>
+      <label><?= get_text('AutoPlacementOptClubs', 'DragDropTarget') ?> :
+        <select id="apOptClub">
+          <option value="spread"><?= get_text('AutoPlacementClubsSpread', 'DragDropTarget') ?></option>
+          <option value="grouped"><?= get_text('AutoPlacementClubsGrouped', 'DragDropTarget') ?></option>
+          <option value="free"><?= get_text('AutoPlacementClubsFree', 'DragDropTarget') ?></option>
+        </select>
+      </label>
+      <label><?= get_text('AutoPlacementOptFaces', 'DragDropTarget') ?> :
+        <select id="apOptFace">
+          <option value="mixed"><?= get_text('AutoPlacementFacesMixed', 'DragDropTarget') ?></option>
+          <option value="identical"><?= get_text('AutoPlacementFacesIdentical', 'DragDropTarget') ?></option>
+        </select>
+      </label>
+      <?php
+        $apAth   = isset($session) ? intval($session->ath) : 4;
+        $apFirst = isset($session) ? intval($session->firstTarget) : 1;
+        $apLast  = isset($session) ? $apFirst + intval($session->targets) - 1 : 0;
+      ?>
+      <label><?= get_text('AutoPlacementOptMax', 'DragDropTarget') ?> :
+        <select id="apOptMax">
+          <option value="0"><?= get_text('AutoPlacementMaxAll', 'DragDropTarget') ?> (<?= $apAth ?>)</option>
+          <?php for ($i = $apAth - 1; $i >= 1; $i--): ?>
+            <option value="<?= $i ?>"><?= $i ?></option>
+          <?php endfor; ?>
+        </select>
+      </label>
+      <label><?= get_text('AutoPlacementOptRange', 'DragDropTarget') ?> :
+        <?= get_text('AutoPlacementRangeFrom', 'DragDropTarget') ?>
+        <input type="number" id="apOptFrom" min="<?= $apFirst ?>" max="<?= $apLast ?>" placeholder="<?= $apFirst ?>" style="width:4.5em;">
+        <?= get_text('AutoPlacementRangeTo', 'DragDropTarget') ?>
+        <input type="number" id="apOptTo" min="<?= $apFirst ?>" max="<?= $apLast ?>" placeholder="<?= $apLast ?>" style="width:4.5em;">
+      </label>
+      <label><input type="checkbox" id="apOptKeep"> <?= get_text('AutoPlacementKeep', 'DragDropTarget') ?></label>
+    </div>
     <div id="apBar">
       <label><input type="checkbox" id="apCheckAll" onchange="apToggleAll(this.checked)"> <?= get_text('SelectAll') ?></label>
       <label><input type="checkbox" id="apShowSame" onchange="apRenderRows()"> <?= get_text('AutoPlacementShowSame', 'DragDropTarget') ?></label>

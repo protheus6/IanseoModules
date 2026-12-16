@@ -294,7 +294,7 @@ switch ($action) {
     // Placement Auto : proposition (lecture seule)
     // ---------------------------------------------------------------
     case 'autoPlacePropose':
-        JsonOut(ap_propose($tourId, $sessId));
+        JsonOut(ap_propose($tourId, $sessId, $_GET));
         break;
 
     // ---------------------------------------------------------------
@@ -307,7 +307,7 @@ switch ($action) {
             break;
         }
         $ids = isset($_POST['ids']) && is_array($_POST['ids']) ? array_map('intval', $_POST['ids']) : [];
-        JsonOut(ap_apply($tourId, $sessId, $ids));
+        JsonOut(ap_apply($tourId, $sessId, $ids, $_POST));
         break;
 
     default:

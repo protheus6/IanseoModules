@@ -44,7 +44,8 @@ function ap_paired_letter(string $letter, int $ath): string
  * La place ($target, $letter) est-elle valide pour l'archer $p, vu l'état courant du plan ?
  * (= contraintes dures d'ArcManager : verrou de distance, grille de blason)
  *
- * @param array $state ['seats'=>[t][letter]=>archer, 'dist'=>[t]=>distance]
+ * @param array $state ['seats'=>[t][letter]=>archer, 'dist'=>[t]=>distance, 'strictFace'=>bool]
+ *                     strictFace : une cible ne porte qu'un seul type de blason
  */
 function ap_can_place(array $p, int $target, string $letter, array $state, int $ath): bool
 {
@@ -71,6 +72,7 @@ function ap_can_place(array $p, int $target, string $letter, array $state, int $
     // même règle que QP_Cible::checkBlasonIncompatibility)
     $col = ap_column($letter, $ath);
     foreach ($seats as $l => $other) {
+        if (!empty($state['strictFace']) && $other['faceKey'] !== $p['faceKey']) return false;
         if (ap_column($l, $ath) === $col && $other['faceKey'] !== $p['faceKey']) return false;
         if ($other['faceKey'] !== $p['faceKey'] && ($other['imgV'] >= 4 || $p['imgV'] >= 4)) return false;
     }
@@ -100,19 +102,108 @@ function ap_struct_key(string $s): string
 }
 
 /**
+ * Normalise les options du placement (liste blanche : ces valeurs viennent du navigateur).
+ *   faceMode: 'mixed'     plusieurs blasons possibles sur une cible, s'ils sont compatibles (comportement d'origine)
+ *             'identical' une cible ne porte qu'un seul type de blason (deux blasons physiquement identiques,
+ *                         comme les trispots classique / poulies, comptent pour un seul type)
+ *   catMode : 'mixed'   catégories mélangées (comportement d'origine)
+ *             'grouped' catégories regroupées : les archers d'une même catégorie se suivent sur les cibles
+ *   order   : 'default' gros blasons puis clubs les plus nombreux (comportement d'origine)
+ *             'alpha'   ordre alphabétique (nom, prénom)
+ *             'random'  ordre aléatoire (reproductible grâce à 'seed')
+ *   clubMode: 'spread'  répartir les clubs sur les cibles (comportement d'origine)
+ *             'free'    remplir dans l'ordre, sans contrainte de club
+ *             'grouped' regrouper les archers d'un même club sur des cibles qui se suivent
+ *   keep    : true = conserver les placements existants, ne placer que les archers sans cible
+ *   maxPerTarget : nombre maximum d'archers par cible (0 = toutes les places)
+ *   targetFrom / targetTo : plage de cibles utilisables (0 = pas de limite)
+ *   seed    : graine du tirage aléatoire (tirée au hasard si absente)
+ */
+function ap_opts(array $src): array
+{
+    $cat    = $src['catMode'] ?? 'mixed';
+    $order  = $src['order'] ?? 'default';
+    $club   = $src['clubMode'] ?? 'spread';
+    $face   = $src['faceMode'] ?? 'mixed';
+    $keep   = $src['keep'] ?? false;
+    $seed   = intval($src['seed'] ?? 0);
+    $from   = max(0, intval($src['targetFrom'] ?? 0));
+    $to     = max(0, intval($src['targetTo'] ?? 0));
+    if ($from > 0 && $to > 0 && $from > $to) [$from, $to] = [$to, $from];
+    return [
+        'catMode'      => in_array($cat, ['mixed', 'grouped'], true) ? $cat : 'mixed',
+        'order'        => in_array($order, ['default', 'alpha', 'random'], true) ? $order : 'default',
+        'clubMode'     => in_array($club, ['spread', 'free', 'grouped'], true) ? $club : 'spread',
+        'faceMode'     => in_array($face, ['mixed', 'identical'], true) ? $face : 'mixed',
+        'keep'         => in_array($keep, [true, 1, '1', 'true', 'yes'], true),
+        'maxPerTarget' => max(0, intval($src['maxPerTarget'] ?? 0)),
+        'targetFrom'   => $from,
+        'targetTo'     => $to,
+        'seed'         => $seed > 0 ? $seed : mt_rand(1, 2147483646),
+    ];
+}
+
+/**
  * Calcule le placement optimal.
  *
  * @param array $archers  Chaque archer :
- *        id, name, structId, structName, distance(int), wheelchair(bool),
+ *        id, name, sortName, cat, structId, structName, distance(int), wheelchair(bool),
  *        faceKey(string), imgV(int), nbArcher(int), diameter(int), blasonName(string),
  *        curTarget(int), curLetter(string)
  * @param int[]    $targets  Numéros de cibles disponibles, dans l'ordre
  * @param string[] $letters  Lettres disponibles sur chaque cible (A,B,C,D…)
+ * @param array    $opts     Voir ap_opts()
  * @return array ['placements'=>[...], 'nonPlaced'=>[...]]
  */
-function ap_compute(array $archers, array $targets, array $letters): array
+function ap_compute(array $archers, array $targets, array $letters, array $opts = []): array
 {
-    $ath = count($letters);
+    $ath       = count($letters);
+    $opts      = ap_opts($opts);
+    $grouped   = $opts['catMode'] === 'grouped';
+    $clubMode  = $opts['clubMode'];
+    $maxPer    = ($opts['maxPerTarget'] > 0) ? min($opts['maxPerTarget'], $ath) : $ath;
+    $allTargets = $targets;
+    // Plage de cibles utilisables pour les NOUVEAUX placements
+    $targets = array_values(array_filter($allTargets, function ($t) use ($opts) {
+        return ($opts['targetFrom'] === 0 || $t >= $opts['targetFrom'])
+            && ($opts['targetTo'] === 0 || $t <= $opts['targetTo']);
+    }));
+
+    $state      = ['seats' => [], 'dist' => [], 'strictFace' => $opts['faceMode'] === 'identical'];
+    $compo      = []; // [target][structure] => nb d'archers déjà placés
+    $compoCat   = []; // [target][catégorie] => nb d'archers déjà placés
+    $placements = [];
+    $nonPlaced  = [];
+
+    // Enregistre un archer à une place dans le plan
+    $seat = function (array $p, int $t, string $l) use (&$state, &$compo, &$compoCat) {
+        $state['seats'][$t][$l] = $p;
+        if (empty($state['dist'][$t]) && $p['distance'] > 0) $state['dist'][$t] = $p['distance'];
+        $sk = ap_struct_key($p['structName']);
+        if ($sk !== '') $compo[$t][$sk] = ($compo[$t][$sk] ?? 0) + 1;
+        $compoCat[$t][$p['cat']] = ($compoCat[$t][$p['cat']] ?? 0) + 1;
+    };
+
+    // Conserver les placements existants : les archers déjà sur une place valide y restent, et occupent
+    // la place dans le plan (distance, clubs, blasons) ; seuls les autres sont placés.
+    if ($opts['keep']) {
+        usort($archers, fn($a, $b) => $a['id'] <=> $b['id']);
+        $rest = [];
+        foreach ($archers as $p) {
+            $t = $p['curTarget']; $l = $p['curLetter'];
+            if ($t > 0 && in_array($t, $allTargets, true) && in_array($l, $letters, true) && !isset($state['seats'][$t][$l])) {
+                $seat($p, $t, $l);
+                $placements[] = [
+                    'id' => $p['id'], 'name' => $p['name'], 'structName' => $p['structName'], 'cat' => $p['cat'],
+                    'blason' => $p['blasonName'], 'distance' => $p['distance'],
+                    'target' => $t, 'letter' => $l, 'curTarget' => $t, 'curLetter' => $l, 'changed' => false,
+                ];
+            } else {
+                $rest[] = $p;
+            }
+        }
+        $archers = $rest;
+    }
 
     // Effectif par structure : les plus représentées sont placées en premier (à taille de blason égale)
     // pour que leurs archers soient répartis avant que les cibles ne se remplissent.
@@ -122,31 +213,63 @@ function ap_compute(array $archers, array $targets, array $letters): array
         $effectif[$k] = ($effectif[$k] ?? 0) + 1;
     }
 
+    // Rang aléatoire reproductible (même graine + mêmes archers = même tirage)
+    $rnd = [];
+    if ($opts['order'] === 'random') {
+        $ids = array_column($archers, 'id');
+        sort($ids);
+        mt_srand($opts['seed']);
+        shuffle($ids);
+        $rnd = array_flip($ids);
+    }
+
     // Ordre de placement. Fauteuils roulants d'abord (leur place de devant bloque celle de derrière,
-    // donc ils doivent choisir avant que les autres n'occupent les rangées), puis gros blasons,
-    // puis structures les plus nombreuses (ArcManager : OrderByDescending(Taille).ThenByDescending(effectif)...).
-    usort($archers, function ($a, $b) use ($effectif) {
+    // donc ils doivent choisir avant que les autres n'occupent les rangées), puis les blasons pleine largeur
+    // (80 / 122 cm : ils occupent toute la cible et ne se mélangent avec aucun autre, donc à placer avant).
+    // Ensuite, TRIER PAR BLASON (gros d'abord) regroupe les types de blason en blocs : c'est voulu pour l'ordre
+    // par défaut et pour « blasons identiques » ; avec « blasons mixtes » et un ordre alphabétique ou aléatoire,
+    // on ne trie PAS par blason, sinon l'ordre choisi ne jouerait qu'à l'intérieur de chaque bloc et on n'obtiendrait
+    // jamais de mélange. Puis, selon les options : catégorie (si regroupées), club (si regroupés), puis ordre
+    // par défaut / alphabétique / aléatoire.
+    $faceSort = ($opts['faceMode'] === 'identical' || $opts['order'] === 'default');
+    usort($archers, function ($a, $b) use ($effectif, $grouped, $clubMode, $opts, $rnd, $faceSort) {
         if ($a['wheelchair'] !== $b['wheelchair']) return $a['wheelchair'] ? -1 : 1;
-        if ($a['diameter'] !== $b['diameter']) return $b['diameter'] <=> $a['diameter'];
-        if ($a['imgV'] !== $b['imgV']) return $b['imgV'] <=> $a['imgV'];
+        $fa = $a['imgV'] >= 4; $fb = $b['imgV'] >= 4;
+        if ($fa !== $fb) return $fa ? -1 : 1;
+        if ($faceSort) {
+            if ($a['diameter'] !== $b['diameter']) return $b['diameter'] <=> $a['diameter'];
+            if ($a['imgV'] !== $b['imgV']) return $b['imgV'] <=> $a['imgV'];
+        }
+        if ($grouped) {
+            $c = strcmp($a['cat'], $b['cat']);
+            if ($c !== 0) return $c;
+        }
         $ka = ap_struct_key($a['structName']);
         $kb = ap_struct_key($b['structName']);
-        $ea = $ka === '' ? 0 : $effectif[$ka];
-        $eb = $kb === '' ? 0 : $effectif[$kb];
-        if ($ea !== $eb) return $eb <=> $ea;
-        $c = strcmp($ka, $kb);
-        return $c !== 0 ? $c : ($a['id'] <=> $b['id']);
+        if ($clubMode === 'grouped') {
+            $c = strcmp($ka, $kb);
+            if ($c !== 0) return $c;
+        }
+        if ($opts['order'] === 'alpha') {
+            $c = strcmp($a['sortName'], $b['sortName']);
+            if ($c !== 0) return $c;
+        } elseif ($opts['order'] === 'random') {
+            if ($rnd[$a['id']] !== $rnd[$b['id']]) return $rnd[$a['id']] <=> $rnd[$b['id']];
+        } else {
+            $ea = $ka === '' ? 0 : $effectif[$ka];
+            $eb = $kb === '' ? 0 : $effectif[$kb];
+            if ($ea !== $eb) return $eb <=> $ea;
+            $c = strcmp($ka, $kb);
+            if ($c !== 0) return $c;
+        }
+        return $a['id'] <=> $b['id'];
     });
-
-    $state      = ['seats' => [], 'dist' => []];
-    $compo      = []; // [target][structure] => nb d'archers déjà placés
-    $placements = [];
-    $nonPlaced  = [];
 
     foreach ($archers as $p) {
         $cands = [];      // nouvelle face / place valide
         $candsJoin = [];  // place sous une face déjà posée du même type
         foreach ($targets as $t) {
+            if (count($state['seats'][$t] ?? []) >= $maxPer) continue; // cible « complète » selon la limite choisie
             foreach ($letters as $l) {
                 if (!ap_can_place($p, $t, $l, $state, $ath)) continue;
                 if (ap_joins_existing_face($p, $t, $l, $state, $ath)) $candsJoin[] = [$t, $l];
@@ -165,22 +288,36 @@ function ap_compute(array $archers, array $targets, array $letters): array
             continue;
         }
 
-        // Mixité : parmi les candidats, la cible où la structure de l'archer est la moins représentée
-        // (à égalité : ordre naturel des cibles / lettres, conservé par le tri stable ci-dessous).
+        // Choix de la place parmi les candidats : on minimise, dans l'ordre,
+        //  - (catégories regroupées) 0 si la cible contient déjà cette catégorie, sinon 1 ;
+        //  - (clubs regroupés)       0 si la cible contient déjà ce club, sinon 1 ;
+        //  - (clubs répartis)        le nombre d'archers du MÊME club déjà sur la cible.
+        // Les archers étant triés par catégorie / club, le regroupement vient du remplissage dans l'ordre :
+        // on complète la cible de la catégorie / du club avant de passer à la suivante, sans laisser de
+        // place vide ; une cible peut donc porter deux catégories ou deux clubs à la jonction.
+        // À égalité (ou sans critère) : ordre naturel des cibles / lettres, le premier candidat gagne.
         $sk = ap_struct_key($p['structName']);
         $best = null; $bestScore = null;
         foreach ($cands as $c) {
-            $score = ($sk === '') ? 0 : ($compo[$c[0]][$sk] ?? 0);
+            $score = [];
+            if ($grouped) {
+                $score[] = ($compoCat[$c[0]][$p['cat']] ?? 0) > 0 ? 0 : 1;
+            }
+            $sameClub = ($sk === '') ? 0 : ($compo[$c[0]][$sk] ?? 0);
+            if ($clubMode === 'spread') {
+                $score[] = $sameClub;
+            } elseif ($clubMode === 'grouped') {
+                $score[] = $sameClub > 0 ? 0 : 1;
+            }
             if ($bestScore === null || $score < $bestScore) { $best = $c; $bestScore = $score; }
         }
         [$t, $l] = $best;
 
-        $state['seats'][$t][$l] = $p;
-        if (empty($state['dist'][$t]) && $p['distance'] > 0) $state['dist'][$t] = $p['distance'];
-        if ($sk !== '') $compo[$t][$sk] = ($compo[$t][$sk] ?? 0) + 1;
+        $seat($p, $t, $l);
 
         $placements[] = [
             'id' => $p['id'], 'name' => $p['name'], 'structName' => $p['structName'],
+            'cat' => $p['cat'],
             'blason' => $p['blasonName'], 'distance' => $p['distance'],
             'target' => $t, 'letter' => $l,
             'curTarget' => $p['curTarget'], 'curLetter' => $p['curLetter'],
@@ -199,7 +336,6 @@ function ap_compute(array $archers, array $targets, array $letters): array
     usort($placements, fn($a, $b) => [$a['target'], $a['letter']] <=> [$b['target'], $b['letter']]);
     return ['placements' => $placements, 'nonPlaced' => $nonPlaced];
 }
-
 
 // ===============================================================
 //  Couche iAnseo : lecture du départ et écriture du plan
@@ -232,6 +368,8 @@ function ap_load(int $tourId, int $sessId): array
         $archers[] = [
             'id'         => $p->id,
             'name'       => $p->prenom . ' ' . $p->nom,
+            'sortName'   => mb_strtoupper($p->nom . ' ' . $p->prenom),
+            'cat'        => $p->getCategory(),
             'structId'   => $p->structId,
             'structName' => $p->structName,
             'distance'   => intval($p->distance),
@@ -250,13 +388,14 @@ function ap_load(int $tourId, int $sessId): array
 }
 
 /** Calcule le plan d'un départ (lecture seule). */
-function ap_propose(int $tourId, int $sessId): array
+function ap_propose(int $tourId, int $sessId, array $optsSrc = []): array
 {
     $d = ap_load($tourId, $sessId);
     if (!$d['targets'] || !$d['letters']) {
         return ['ok' => false, 'msg' => get_text('AutoPlacementNoSetup', 'DragDropTarget')];
     }
-    $r = ap_compute($d['archers'], $d['targets'], $d['letters']);
+    $opts = ap_opts($optsSrc);
+    $r = ap_compute($d['archers'], $d['targets'], $d['letters'], $opts);
     $changes = count(array_filter($r['placements'], fn($p) => $p['changed']));
     return [
         'ok'         => true,
@@ -264,6 +403,7 @@ function ap_propose(int $tourId, int $sessId): array
         'nonPlaced'  => $r['nonPlaced'],
         'skipped'    => $d['skipped'],
         'changes'    => $changes,
+        'opts'       => $opts, // dont la graine réellement utilisée : à renvoyer telle quelle pour appliquer le même tirage
     ];
 }
 
@@ -276,9 +416,9 @@ function ap_propose(int $tourId, int $sessId): array
  * Une place ne porte qu'un archer : on libère d'abord TOUS les archers concernés, puis on réaffecte
  * (les déplacements forment des chaînes A -> place de B -> place de C...).
  */
-function ap_apply(int $tourId, int $sessId, ?array $ids = null): array
+function ap_apply(int $tourId, int $sessId, ?array $ids = null, array $optsSrc = []): array
 {
-    $plan = ap_propose($tourId, $sessId);
+    $plan = ap_propose($tourId, $sessId, $optsSrc);
     if (!$plan['ok']) return $plan;
 
     $changes = [];

@@ -19,19 +19,61 @@ function apChanges() {
     return apData ? apData.placements.filter(function (p) { return p.changed; }) : [];
 }
 
-function openAutoPlacement() {
+var apSeed = 0;      // seed of the random draw (0 = the server picks a new one)
+var AP_OPTS_KEY = 'apOpts';
+
+function apGetOpts() {
+    return {
+        catMode:      $('#apOptCat').val(),
+        order:        $('#apOptOrder').val(),
+        clubMode:     $('#apOptClub').val(),
+        faceMode:     $('#apOptFace').val(),
+        maxPerTarget: $('#apOptMax').val(),
+        targetFrom:   $('#apOptFrom').val() || 0,
+        targetTo:     $('#apOptTo').val() || 0,
+        keep:         $('#apOptKeep').prop('checked') ? 1 : 0,
+        seed:         apSeed
+    };
+}
+
+function apRestoreOpts() {
+    try {
+        var o = JSON.parse(localStorage.getItem(AP_OPTS_KEY) || '{}');
+        // a saved value is only restored if it is still a valid choice (options may change between versions)
+        var setSel = function (sel, v) {
+            if (v !== undefined && $(sel).find('option[value="' + v + '"]').length) $(sel).val(v);
+        };
+        setSel('#apOptCat', o.catMode);
+        setSel('#apOptOrder', o.order);
+        setSel('#apOptClub', o.clubMode);
+        setSel('#apOptFace', o.faceMode);
+        setSel('#apOptMax', o.maxPerTarget);
+        if (o.targetFrom > 0) $('#apOptFrom').val(o.targetFrom);
+        if (o.targetTo > 0)   $('#apOptTo').val(o.targetTo);
+        $('#apOptKeep').prop('checked', !!(+o.keep));
+    } catch (e) {}
+    $('#apNewDraw').toggle($('#apOptOrder').val() === 'random');
+}
+
+function apSaveOpts() {
+    var o = apGetOpts(); delete o.seed;
+    try { localStorage.setItem(AP_OPTS_KEY, JSON.stringify(o)); } catch (e) {}
+}
+
+function apCompute() {
     apData = null;
     apOn   = {};
     $('#apBody').html('<em>' + apEsc(AP_LNG.computing) + '</em>');
     $('#apStatus').text('').removeClass('ap-err');
     $('#apCount').text('');
     $('#apValidate').prop('disabled', true);
-    $('#apModal').css('display', 'flex');
 
-    $.getJSON(QP_ROOT + 'ajax.php', {action: 'autoPlacePropose', sessId: $('#departId').val(), _ts: Date.now()})
+    var params = $.extend({action: 'autoPlacePropose', sessId: $('#departId').val(), _ts: Date.now()}, apGetOpts());
+    $.getJSON(QP_ROOT + 'ajax.php', params)
         .done(function (r) {
             if (!r.ok) { $('#apBody').empty(); $('#apStatus').text(r.msg).addClass('ap-err'); return; }
             apData = r;
+            apSeed = r.opts.seed;   // the draw actually used: sent back as is when validating
             apChanges().forEach(function (p) { apOn[p.id] = true; });   // all ticked by default
             apRenderRows();
         })
@@ -40,6 +82,28 @@ function openAutoPlacement() {
             $('#apStatus').text(AP_LNG.errCompute).addClass('ap-err');
         });
 }
+
+function openAutoPlacement() {
+    apSeed = 0;
+    apRestoreOpts();
+    $('#apModal').css('display', 'flex');
+    apCompute();
+}
+
+$(document).on('change', '#apOptCat, #apOptClub, #apOptFace, #apOptMax, #apOptFrom, #apOptTo, #apOptKeep', function () {
+    apSaveOpts();
+    apCompute();
+});
+$(document).on('change', '#apOptOrder', function () {
+    apSeed = 0;   // a new order means a new draw
+    $('#apNewDraw').toggle(this.value === 'random');
+    apSaveOpts();
+    apCompute();
+});
+$(document).on('click', '#apNewDraw', function () {
+    apSeed = 0;
+    apCompute();
+});
 
 function closeAutoPlacement() {
     $('#apModal').hide();
@@ -144,7 +208,7 @@ function apValidate() {
     if (!ids.length) return;
     $('#apValidate').prop('disabled', true);
     $('#apStatus').removeClass('ap-err').text(AP_LNG.applying);
-    $.post(QP_ROOT + 'ajax.php?action=autoPlaceApply&sessId=' + encodeURIComponent($('#departId').val()), {ids: ids}, null, 'json')
+    $.post(QP_ROOT + 'ajax.php?action=autoPlaceApply&sessId=' + encodeURIComponent($('#departId').val()), $.extend({ids: ids}, apGetOpts()), null, 'json')
         .done(function (r) {
             if (!r.ok) { $('#apStatus').addClass('ap-err').text(r.msg || AP_LNG.errApply); $('#apValidate').prop('disabled', false); return; }
             closeAutoPlacement();
