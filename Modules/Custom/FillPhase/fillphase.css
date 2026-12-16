@@ -203,6 +203,12 @@
     margin-bottom: 14px;
 }
 
+.fp-modal-hint {
+    margin: -4px 0 10px;
+    font-size: .85em;
+    color: #555;
+}
+
 .fp-modal-field {
     margin-bottom: 10px;
     display: flex;

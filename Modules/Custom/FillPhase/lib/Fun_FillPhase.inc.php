@@ -28,11 +28,13 @@ require_once('Partecipants/Fun_Targets.php');
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Statut de chaque départ de qualification (nb archers / nb remplis / nb validés), détaillé
- * série par série (une série = une distance) pour permettre un remplissage fin. "Rempli" = un
- * score existe (QuD{n}ArrowString non vide) ; "validé" = feuille de marque confirmée
- * (QuConfirm), comme après un scan sur Modules/Barcodes/GetScoreBarCode.php — deux statuts
- * distincts, remplir n'implique plus valider.
+ * Statut de chaque départ de qualification (nb archers / nb remplis / nb validés / nb sans
+ * cible), détaillé série par série (une série = une distance) pour permettre un remplissage fin.
+ * "Rempli" = un score existe (QuD{n}ArrowString non vide) ; "validé" = feuille de marque
+ * confirmée (QuConfirm), comme après un scan sur Modules/Barcodes/GetScoreBarCode.php — deux
+ * statuts distincts, remplir n'implique plus valider. "unassigned" = présent sur le départ mais
+ * sans cible/lettre (QuTarget=0 ou QuLetter='') — archers ajoutés via FP_CompleteQualSession() en
+ * attente de FP_AssignQualTargets().
  */
 function FP_GetQualSessionsStatus($tourId) {
     $tourId = intval($tourId);
@@ -54,7 +56,8 @@ function FP_GetQualSessionsStatus($tourId) {
 
         $rs = safe_r_sql("SELECT COUNT(*) AS Nb,
                 SUM(IF((QuConfirm & {$mask})={$mask}, 1, 0)) AS NbConfirmed,
-                SUM(IF({$filledCond}, 1, 0)) AS NbFilled
+                SUM(IF({$filledCond}, 1, 0)) AS NbFilled,
+                SUM(IF(QuTarget=0 OR QuLetter='', 1, 0)) AS NbUnassigned
             FROM Entries
             INNER JOIN Qualifications ON QuId=EnId
             WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1 AND QuSession={$sesOrder}");
@@ -97,6 +100,7 @@ function FP_GetQualSessionsStatus($tourId) {
             'total'      => $total,
             'filled'     => intval($r->NbFilled ?? 0),
             'confirmed'  => intval($r->NbConfirmed ?? 0),
+            'unassigned' => intval($r->NbUnassigned ?? 0),
             'distances'  => $perDist,
             'capacity'   => $capacity,
             'emptySlots' => $emptySlots,
@@ -237,17 +241,19 @@ function FP_PickClassAndDivisionForArcher($tourId, $sex, $dob, $classIds, $divId
 }
 
 /**
- * Crée une nouvelle inscription (Entries+Qualifications, QuSession=0) dans ce tournoi à partir
- * d'une ligne de la base fédérale LookUpEntries (licencié pas encore inscrit à CE tournoi) — même
- * champs/logique que Partecipants/PopEdit.php pour une inscription neuve ($id==0) : résolution du
- * club (FP_ResolveClubCountryId), classe/division via FP_PickClassAndDivisionForArcher(), EnAthlete
- * via le croisement Divisions/Classes du tournoi, blason par défaut via
- * Partecipants/Fun_Targets.php::getTargets() (même mécanisme de repli que
+ * Crée une nouvelle inscription (Entries+Qualifications, QuSession=$session) dans ce tournoi à
+ * partir d'une ligne de la base fédérale LookUpEntries (licencié pas encore inscrit à CE
+ * tournoi) — même champs/logique que Partecipants/PopEdit.php pour une inscription neuve
+ * ($id==0) : résolution du club (FP_ResolveClubCountryId), classe/division via
+ * FP_PickClassAndDivisionForArcher(), EnAthlete via le croisement Divisions/Classes du tournoi,
+ * blason par défaut via Partecipants/Fun_Targets.php::getTargets() (même mécanisme de repli que
  * Fun_Partecipants.local.inc.php::GetRows() pour une EnTargetFace absente/invalide). $defTargets
- * est le résultat de getTargets() (calculé une seule fois par appelant, pas par archer). Retourne
- * null si aucune classe/division valide n'a pu être choisie (voir FP_PickClassAndDivisionForArcher).
+ * est le résultat de getTargets() (calculé une seule fois par appelant, pas par archer).
+ * $session (0 par défaut) n'affecte QUE le départ : aucune cible/lettre n'est posée ici, c'est le
+ * rôle de FP_AssignQualTargets(). Retourne null si aucune classe/division valide n'a pu être
+ * choisie (voir FP_PickClassAndDivisionForArcher).
  */
-function FP_CreateEntryFromLue($lue, $tourId, $classIds, $divIds, $defTargets) {
+function FP_CreateEntryFromLue($lue, $tourId, $classIds, $divIds, $defTargets, $session = 0) {
     $tourId = intval($tourId);
     $sex    = intval($lue->LueSex);
     $dob    = trim((string) $lue->LueCtrlCode);
@@ -293,14 +299,16 @@ function FP_CreateEntryFromLue($lue, $tourId, $classIds, $divIds, $defTargets) {
         EnIndClEvent=1, EnTeamClEvent=1, EnIndFEvent=1, EnTeamFEvent=1, EnTeamMixEvent=1");
 
     $enId = intval(safe_w_last_id());
-    safe_w_sql("INSERT INTO Qualifications (QuId, QuSession) VALUES ({$enId}, 0)");
+    safe_w_sql("INSERT INTO Qualifications (QuId, QuSession) VALUES ({$enId}, " . intval($session) . ')');
 
     return $enId;
 }
 
 /**
- * Complète un départ de qualification en affectant des archers pris au hasard dans les
- * emplacements libres (cible+lettre). Le vivier combine deux sources :
+ * Complète un départ de qualification en y INSCRIVANT des archers pris au hasard (QuSession
+ * seulement) — ne leur affecte PAS de cible/lettre, c'est le rôle de FP_AssignQualTargets()
+ * (bouton séparé), pour permettre de choisir qui est sur le départ avant de décider comment la
+ * salle est occupée. Le vivier combine deux sources :
  *  - les archers déjà inscrits au tournoi mais pas encore affectés à un départ
  *    (Qualifications.QuSession=0 — "orphelins" venus de la saisie/import des participants) :
  *    simple affectation d'une inscription existante, même principe que QP_UpdateParticipant
@@ -314,9 +322,10 @@ function FP_CreateEntryFromLue($lue, $tourId, $classIds, $divIds, $defTargets) {
  * chaque liste admet une sélection multiple (OR au sein d'une même liste, AND entre listes).
  * $clubPrefix (chaîne, vide = pas de filtre) restreint aux archers dont le numéro de structure
  * commence par ce préfixe (Countries.CoCode pour les orphelins, LookUpEntries.LueCountry pour les
- * licenciés fédéraux). $count (0/null = toutes les places libres) borne le nombre d'archers
- * ajoutés — si le vivier filtré est plus petit que le nombre demandé/de places libres, on ajoute
- * ce qu'on peut et on le signale dans le retour plutôt que d'échouer.
+ * licenciés fédéraux). $count (0/null = toute la place disponible) borne le nombre d'archers
+ * ajoutés, elle-même bornée par la capacité physique du départ (nb cibles x archers/cible) moins
+ * le nombre d'archers déjà présents — si le vivier filtré est plus petit que le nombre demandé/la
+ * place disponible, on ajoute ce qu'on peut et on le signale dans le retour plutôt que d'échouer.
  */
 function FP_CompleteQualSession($session, $tourId, $classIds, $sexList, $divIds, $clubPrefix, $count) {
     $session = intval($session);
@@ -336,45 +345,23 @@ function FP_CompleteQualSession($session, $tourId, $classIds, $sexList, $divIds,
         return array('error' => 'Les qualifications sont verrouillées pour ce tournoi.');
     }
 
-    $rs  = safe_r_sql("SELECT SesTar4Session, SesAth4Target, SesFirstTarget FROM Session
+    $rs  = safe_r_sql("SELECT SesTar4Session, SesAth4Target FROM Session
         WHERE SesTournament={$tourId} AND SesOrder={$session} AND SesType='Q'");
     $ses = safe_fetch($rs);
     if (!$ses) return array('error' => 'Départ introuvable.');
 
-    $targets      = intval($ses->SesTar4Session);
-    $athPerTarget = intval($ses->SesAth4Target);
-    $firstTarget  = max(1, intval($ses->SesFirstTarget));
-    if ($targets <= 0 || $athPerTarget <= 0) {
+    $capacity = intval($ses->SesTar4Session) * intval($ses->SesAth4Target);
+    if ($capacity <= 0) {
         return array('error' => 'Départ sans cible configurée.');
     }
 
-    // même table de lettres que QP_UpdateParticipant (Modules/Custom/PlanQualifs/lib/models.php)
-    $letters = array(1 => 'A', 2 => 'B', 3 => 'C', 4 => 'D', 5 => 'E', 6 => 'F', 7 => 'G', 8 => 'H');
-
-    $occupied = array();
-    $rsOcc = safe_r_sql("SELECT QuTarget, QuLetter FROM Qualifications
-        INNER JOIN Entries ON QuId=EnId
-        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1
-          AND QuSession={$session} AND QuTarget!=0 AND QuLetter!=''");
-    while ($r = safe_fetch($rsOcc)) $occupied[intval($r->QuTarget) . '|' . $r->QuLetter] = true;
-
-    // les cibles d'un départ sont numérotées [SesFirstTarget .. SesFirstTarget+SesTar4Session-1],
-    // PAS [1..SesTar4Session] — confirmé par Partecipants/TargetFromRank.php, qui rejette toute
-    // cible hors de cet intervalle (`SesFirstTarget > destFrom` ou `SesTar4Session+SesFirstTarget-1
-    // < destTo`). `Tournament/ManSessions.php` permet de régler "Première Cible" par départ
-    // (ex. départ 2 commence à la cible 6) pour que plusieurs départs successifs sur le même
-    // créneau se partagent la même salle sans se chevaucher physiquement.
-    $emptySlots = array();
-    for ($t = $firstTarget; $t <= $firstTarget + $targets - 1; $t++) {
-        for ($l = 1; $l <= min($athPerTarget, count($letters)); $l++) {
-            $letter = $letters[$l];
-            if (!isset($occupied["{$t}|{$letter}"])) {
-                $emptySlots[] = array('target' => $t, 'letter' => $letter);
-            }
-        }
-    }
-    if (!count($emptySlots)) {
-        return array('assigned' => 0, 'requested' => 0, 'emptySlots' => 0, 'available' => 0);
+    $rsTotal = safe_r_sql("SELECT COUNT(*) AS Nb FROM Entries
+        INNER JOIN Qualifications ON QuId=EnId
+        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1 AND QuSession={$session}");
+    $total = intval(safe_fetch($rsTotal)->Nb ?? 0);
+    $room  = max(0, $capacity - $total);
+    if (!$room) {
+        return array('assigned' => 0, 'requested' => 0, 'emptySlots' => 0, 'available' => 0, 'created' => 0);
     }
 
     // vivier 1 : archers déjà inscrits à ce tournoi mais pas encore affectés à un départ
@@ -425,44 +412,160 @@ function FP_CompleteQualSession($session, $tourId, $classIds, $sexList, $divIds,
     while ($r = safe_fetch($rsLue)) $pool[] = array('type' => 'lue', 'lue' => $r);
 
     shuffle($pool);
-    shuffle($emptySlots);
 
-    $requested = intval($count) > 0 ? intval($count) : count($emptySlots);
-    $maxSlots  = min($requested, count($emptySlots));
+    $requested = intval($count) > 0 ? intval($count) : $room;
+    $maxToAdd  = min($requested, $room);
 
     $defTargets = getTargets();
     $created    = 0;
     $assigned   = 0;
-    $slotIdx    = 0;
 
     foreach ($pool as $item) {
-        if ($assigned >= $maxSlots) break;
+        if ($assigned >= $maxToAdd) break;
 
         if ($item['type'] === 'lue') {
-            $archer = FP_CreateEntryFromLue($item['lue'], $tourId, $classIds, $divIds, $defTargets);
+            $archer = FP_CreateEntryFromLue($item['lue'], $tourId, $classIds, $divIds, $defTargets, $session);
             if ($archer === null) continue;
             $created++;
         } else {
             $archer = intval($item['enId']);
+            safe_w_sql("UPDATE Qualifications SET QuSession={$session} WHERE QuId={$archer} AND QuSession=0");
         }
 
-        $slot     = $emptySlots[$slotIdx++];
-        $targetNo = $session . str_pad((string) $slot['target'], 3, '0', STR_PAD_LEFT) . $slot['letter'];
-        safe_w_sql("UPDATE Qualifications
-            SET QuSession={$session}, QuTarget=" . intval($slot['target']) . ",
-                QuLetter=" . StrSafe_DB($slot['letter']) . ",
-                QuTargetNo=" . StrSafe_DB($targetNo) . "
-            WHERE QuId={$archer} AND QuSession=0");
         $assigned++;
     }
 
     return array(
         'assigned'   => $assigned,
         'requested'  => $requested,
-        'emptySlots' => count($emptySlots),
+        'emptySlots' => $room,
         'available'  => count($pool),
         'created'    => $created,
     );
+}
+
+/**
+ * Affecte une cible+lettre aux archers déjà présents sur un départ (QuSession=$session) mais pas
+ * encore affectés à un emplacement physique (QuTarget=0 ou QuLetter='') — en pratique les archers
+ * ajoutés via FP_CompleteQualSession(), qui ne fait plus qu'inscrire sur le départ sans poser de
+ * cible. Tirage au hasard parmi les emplacements encore libres, même table de lettres/même
+ * construction de QuTargetNo que l'ancien FP_CompleteQualSession() (et même prise en compte de
+ * SesFirstTarget — voir le commentaire détaillé ci-dessous). Idempotent : ne touche que les
+ * archers sans cible ; si le départ a moins de place libre que d'archers à affecter (ne devrait
+ * pas arriver puisque FP_CompleteQualSession() borne déjà ses ajouts à la capacité du départ), le
+ * surplus reste non affecté et c'est signalé dans le retour plutôt que de planter.
+ */
+function FP_AssignQualTargets($session, $tourId) {
+    $session = intval($session);
+    $tourId  = intval($tourId);
+
+    checkFullACL(AclRoot, '', AclReadWrite);
+    if (IsBlocked(BIT_BLOCK_QUAL)) {
+        return array('error' => 'Les qualifications sont verrouillées pour ce tournoi.');
+    }
+
+    $rs  = safe_r_sql("SELECT SesTar4Session, SesAth4Target, SesFirstTarget FROM Session
+        WHERE SesTournament={$tourId} AND SesOrder={$session} AND SesType='Q'");
+    $ses = safe_fetch($rs);
+    if (!$ses) return array('error' => 'Départ introuvable.');
+
+    $targets      = intval($ses->SesTar4Session);
+    $athPerTarget = intval($ses->SesAth4Target);
+    $firstTarget  = max(1, intval($ses->SesFirstTarget));
+    if ($targets <= 0 || $athPerTarget <= 0) {
+        return array('error' => 'Départ sans cible configurée.');
+    }
+
+    // même table de lettres que QP_UpdateParticipant (Modules/Custom/PlanQualifs/lib/models.php)
+    $letters = array(1 => 'A', 2 => 'B', 3 => 'C', 4 => 'D', 5 => 'E', 6 => 'F', 7 => 'G', 8 => 'H');
+
+    $occupied = array();
+    $rsOcc = safe_r_sql("SELECT QuTarget, QuLetter FROM Qualifications
+        INNER JOIN Entries ON QuId=EnId
+        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1
+          AND QuSession={$session} AND QuTarget!=0 AND QuLetter!=''");
+    while ($r = safe_fetch($rsOcc)) $occupied[intval($r->QuTarget) . '|' . $r->QuLetter] = true;
+
+    // les cibles d'un départ sont numérotées [SesFirstTarget .. SesFirstTarget+SesTar4Session-1],
+    // PAS [1..SesTar4Session] — confirmé par Partecipants/TargetFromRank.php, qui rejette toute
+    // cible hors de cet intervalle (`SesFirstTarget > destFrom` ou `SesTar4Session+SesFirstTarget-1
+    // < destTo`). `Tournament/ManSessions.php` permet de régler "Première Cible" par départ
+    // (ex. départ 2 commence à la cible 6) pour que plusieurs départs successifs sur le même
+    // créneau se partagent la même salle sans se chevaucher physiquement.
+    $emptySlots = array();
+    for ($t = $firstTarget; $t <= $firstTarget + $targets - 1; $t++) {
+        for ($l = 1; $l <= min($athPerTarget, count($letters)); $l++) {
+            $letter = $letters[$l];
+            if (!isset($occupied["{$t}|{$letter}"])) {
+                $emptySlots[] = array('target' => $t, 'letter' => $letter);
+            }
+        }
+    }
+
+    $unassigned = array();
+    $rsU = safe_r_sql("SELECT EnId FROM Entries
+        INNER JOIN Qualifications ON QuId=EnId
+        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1
+          AND QuSession={$session} AND (QuTarget=0 OR QuLetter='')");
+    while ($r = safe_fetch($rsU)) $unassigned[] = intval($r->EnId);
+
+    if (!count($unassigned) || !count($emptySlots)) {
+        return array('assigned' => 0, 'unassigned' => count($unassigned), 'emptySlots' => count($emptySlots));
+    }
+
+    shuffle($unassigned);
+    shuffle($emptySlots);
+
+    $assigned = 0;
+    foreach ($unassigned as $archer) {
+        if ($assigned >= count($emptySlots)) break;
+
+        $slot     = $emptySlots[$assigned];
+        $targetNo = $session . str_pad((string) $slot['target'], 3, '0', STR_PAD_LEFT) . $slot['letter'];
+        safe_w_sql("UPDATE Qualifications
+            SET QuTarget=" . intval($slot['target']) . ",
+                QuLetter=" . StrSafe_DB($slot['letter']) . ",
+                QuTargetNo=" . StrSafe_DB($targetNo) . "
+            WHERE QuId={$archer} AND QuSession={$session} AND (QuTarget=0 OR QuLetter='')");
+        $assigned++;
+    }
+
+    return array(
+        'assigned'   => $assigned,
+        'unassigned' => count($unassigned) - $assigned,
+        'emptySlots' => count($emptySlots) - $assigned,
+    );
+}
+
+/**
+ * Inverse de FP_AssignQualTargets() : retire la cible/lettre de TOUS les archers d'un départ
+ * (remet QuTarget=0, QuLetter='', QuTargetNo=''), sans les désinscrire du départ ni toucher à
+ * leurs scores — contrairement à FP_EmptyQualSession() ("Vider le départ"), personne n'est
+ * supprimé. Permet de revenir à l'état "inscrits mais pas encore placés" pour refaire une
+ * affectation différente (ex. après avoir changé la salle/les cibles disponibles).
+ */
+function FP_UnassignQualTargets($session, $tourId) {
+    $session = intval($session);
+    $tourId  = intval($tourId);
+
+    checkFullACL(AclRoot, '', AclReadWrite);
+    if (IsBlocked(BIT_BLOCK_QUAL)) {
+        return array('error' => 'Les qualifications sont verrouillées pour ce tournoi.');
+    }
+
+    $ids = array();
+    $rs = safe_r_sql("SELECT EnId FROM Entries
+        INNER JOIN Qualifications ON QuId=EnId
+        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1
+          AND QuSession={$session} AND (QuTarget!=0 OR QuLetter!='')");
+    while ($r = safe_fetch($rs)) $ids[] = intval($r->EnId);
+
+    if (count($ids)) {
+        safe_w_sql("UPDATE Qualifications SET QuTarget=0, QuLetter='', QuTargetNo=''
+            WHERE QuId IN (" . implode(',', $ids) . ')');
+    }
+
+    return array('unassigned' => count($ids));
 }
 
 /**

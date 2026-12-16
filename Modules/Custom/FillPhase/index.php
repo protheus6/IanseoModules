@@ -105,6 +105,7 @@ include('Common/Templates/head.php');
 <div id="fpCompleteModal" class="fp-modal fp-hidden">
   <div class="fp-modal-box">
     <div class="fp-modal-title">Compléter le départ <span id="fpCompleteModalSession"></span></div>
+    <p class="fp-modal-hint">Les archers sont inscrits sur ce départ mais ne reçoivent pas de cible ici — utilisez ensuite le bouton « Affecter les cibles » pour les placer.</p>
     <div class="fp-modal-field">
       <label>Catégorie d'âge</label>
       <div id="fpCompleteClass" class="fp-checklist"></div>

@@ -420,9 +420,11 @@
                 msg = 'Départ déjà complet, rien à ajouter.';
             } else if (data.assigned < data.requested) {
                 msg = data.assigned + ' archer(s) ajouté(s) sur ' + data.requested + ' demandé(s) ' +
-                    '(seulement ' + data.available + ' disponible(s) avec ces filtres).';
+                    '(seulement ' + data.available + ' disponible(s) avec ces filtres), sans cible — ' +
+                    'utilisez « Affecter les cibles » pour les placer.';
             } else {
-                msg = data.assigned + ' archer(s) ajouté(s) au départ ' + session + '.';
+                msg = data.assigned + ' archer(s) ajouté(s) au départ ' + session + ', sans cible — ' +
+                    'utilisez « Affecter les cibles » pour les placer.';
             }
             setStatus(msg);
             showOverlay('Mise à jour de l’affichage...');
@@ -452,6 +454,34 @@
         }).catch(function (e) {
             showFetchError(null, e);
         });
+    };
+
+    window.fpAssignQualTargets = function (session) {
+        setStatus('Traitement...');
+        showOverlay('Affectation des cibles du départ ' + session + '...');
+        doFetch('assignQualTargets', { session: session }).then(function (data) {
+            if (data && data.error) {
+                showFetchError(data);
+                fpLoadStatus(function () { hideOverlay(); });
+                return;
+            }
+            var msg = data.assigned > 0
+                ? data.assigned + ' archer(s) affecté(s) à une cible sur le départ ' + session + '.'
+                : 'Aucun archer à affecter sur le départ ' + session + ' (tous ont déjà une cible, ou plus de place libre).';
+            setStatus(msg);
+            showOverlay('Mise à jour de l’affichage...');
+            fpLoadStatus(function () { hideOverlay(); });
+        }).catch(function (e) {
+            showFetchError(null, e);
+        });
+    };
+
+    window.fpUnassignQualTargets = function (session) {
+        call('unassignQualTargets', { session: session }, function (data) {
+            if (data && !data.error) {
+                setStatus(data.unassigned + ' archer(s) retiré(s) de leur cible sur le départ ' + session + '.');
+            }
+        }, 'Désaffectation des cibles du départ ' + session + '...');
     };
 
     function renderVegasFR(data) {
@@ -563,6 +593,23 @@
             );
             if (noCapacity) btnComplete.disabled = true;
             tdAction.appendChild(btnComplete);
+            tdAction.appendChild(document.createTextNode(' '));
+
+            // "Affecter les cibles" : étape séparée de "Compléter le départ" (qui n'inscrit plus
+            // que sur le départ, sans cible) — place sur un emplacement libre les archers présents
+            // qui n'en ont pas encore. Une fois tout le monde placé, bascule en "Désaffecter les
+            // cibles" (l'inverse — retire la cible de tout le monde, sans désinscrire personne).
+            var unassigned  = ses.unassigned || 0;
+            var allAssigned = ses.total > 0 && unassigned === 0;
+            var btnAssign = allAssigned
+                ? button('Désaffecter les cibles', function () { window.fpUnassignQualTargets(ses.session); }, 'fp-btn-undo')
+                : button(
+                    unassigned > 0 ? ('Affecter les cibles (' + unassigned + ')') : 'Cibles affectées',
+                    function () { window.fpAssignQualTargets(ses.session); },
+                    unassigned > 0 ? 'fp-btn-go' : 'fp-btn-done'
+                );
+            if (!allAssigned && !(unassigned > 0)) btnAssign.disabled = true;
+            tdAction.appendChild(btnAssign);
             trHead.appendChild(tdAction);
 
             body.appendChild(trHead);
