@@ -134,6 +134,11 @@ $lang['ParticipantsTargetFace']='Participants/Target face';
 $lang['PopupBlocked']='Please allow pop-ups to print.';
 $lang['PrintBlasonPlan']='Target face plan';
 $lang['PrintBlasonPlanTitle']='Print, for each time slot, which target face to mount on each target';
+$lang['PrintFormatCondensed']='Condensed plan';
+$lang['PrintFormatCondensedHint']='A single table: rows = time slots, columns = targets (like the auto-placement preview)';
+$lang['PrintFormatCurrent']='Normal plan';
+$lang['PrintFormatCurrentHint']='One section per time slot, with the targets shown as cards';
+$lang['PrintFormatTitle']='Print format';
 $lang['PrintPlan']='Print target plan';
 $lang['Quantity']='Quantity';
 $lang['RemoveArcher']='Permanently delete « __ARCHER__ »?
@@ -166,6 +171,9 @@ $lang['UnassignAllOfTarget']='Unassign all archers from target __TARGET__?';
 $lang['UnassignTarget']='Unassign all archers from target';
 $lang['Unknown']='Unknown';
 $lang['UpdateNextTimelines']='Update the following schedules';
+$lang['WaitCategory']='Category';
+$lang['WaitDetail']='Detail';
+$lang['WaitTimes']='Waiting times';
 $lang['WarmUpShort']='Warm-up';
 $lang['WithoutSession']='Without session';
 ?>

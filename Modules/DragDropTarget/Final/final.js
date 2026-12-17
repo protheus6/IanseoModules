@@ -2157,6 +2157,14 @@ function pfPrint() {
         '.ps-slot-time { font-size: 1.15em; }',
         '.ps-slot-wave { font-size: .85em; font-weight: normal; opacity: .85; }',
         '.ps-slot-hdr-training { background: #a85d00; }',
+        '.ps-pause {',
+        '  display: flex; align-items: baseline; gap: 10px; break-inside: avoid; page-break-inside: avoid;',
+        '  margin-bottom: 14px; padding: 3px 10px; border: 1px dashed #999; border-radius: 4px;',
+        '  background: #f0f0f0; color: #555;',
+        '}',
+        '.ps-pause .ps-slot-date { font-size: .9em; }',
+        '.ps-pause .ps-slot-time { font-size: 1.05em; font-weight: bold; }',
+        '.ps-pause-lbl { margin-left: auto; font-weight: bold; text-transform: uppercase; letter-spacing: .03em; }',
         '.ps-slot-training {',
         '  margin-left: auto; font-size: .95em; font-weight: bold; text-transform: uppercase;',
         '  letter-spacing: .03em; background: rgba(255,255,255,.25); padding: 2px 8px;',
@@ -2206,11 +2214,250 @@ function pfPrint() {
     win.document.close();
 }
 
+/* ---- Print format choice: current plan (cards) or condensed table ---- */
+function pfOpenPrintChoice() {
+    if (!pfData) return;
+    document.getElementById('pfPrintChoice').style.display = 'flex';
+}
+function pfClosePrintChoice() {
+    document.getElementById('pfPrintChoice').style.display = 'none';
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') pfClosePrintChoice(); });
+
+/** Condensed print: ONE table, rows = time slots (one per wave), columns = targets; adjacent targets
+ *  with the same block are merged into one coloured cell, empty slots are printed as break rows.
+ *  Same layout as the preview of the automatic placement (lib/autoplan.js, fapRender). */
+function pfPrintCondensed() {
+    if (!pfData) return;
+    var targets = (pfData.targets || []).slice();
+    var slots   = (pfData.slots || []).slice().sort(function (a, b) { return pfSlotStartMs(a) - pfSlotStartMs(b); });
+    var waveLabels = ['AB', 'CD', 'EF', 'GH'];
+    var N = targets.length;
+
+    var titleParts = [];
+    document.querySelectorAll('table.Tabella .Title').forEach(function (el) {
+        // title without the tournament code (<span class="pf-tourcode">)
+        var c = el.cloneNode(true);
+        c.querySelectorAll('.pf-tourcode').forEach(function (x) { x.remove(); });
+        var t = c.textContent.replace(/\s+/g, ' ').trim();
+        if (t) titleParts.push(t);
+    });
+    // Title only (no sub-titles: the date line and the "plan" line are left out)
+    var titleHtml = '<div>' + pfEscHtml(titleParts.length ? titleParts[0] : (Lng_PrintFOP + ' — ' + Lng_OrisFinals)) + '</div>';
+
+    var rows = '', prevDate = null, any = false;
+    var SEP = '<tr class="pc-sep"><td colspan="' + (N + 2) + '"></td></tr>';   // black separator line between rows
+    slots.forEach(function (slot) {
+        var blocks = slot.blocks || [];
+        var dur    = Number(slot.duration) || 0;
+        var rowsForSlot = '';
+
+        if (!blocks.length) {
+            // empty slot = break
+            var pd = dur * (slot.waves || 1);
+            var pt = '<td class="pc-time">' + slot.time + '–' + pfAddMinutes(slot.time, pd) + '</td>';   // time on both sides
+            rowsForSlot = '<tr>' + pt
+                        + '<td colspan="' + N + '" class="pc-pause">' + pfEscHtml(Lng_Pause) + (pd > 0 ? ' — ' + pd + ' min' : '') + '</td>'
+                        + pt + '</tr>' + SEP;
+        } else {
+            var totalWaves = Math.max(slot.waves || 1, 1);
+            blocks.forEach(function (b) { totalWaves = Math.max(totalWaves, (b.waveRow || 0) + 1); });
+            for (var wr = 0; wr < totalWaves; wr++) {
+                var byTarget = {}, used = false;
+                blocks.forEach(function (b) {
+                    if ((b.waveRow || 0) !== wr) return;
+                    (b.targetList || []).forEach(function (t) { byTarget[t] = b; used = true; });
+                });
+                if (!used) continue;
+                var st = pfAddMinutes(slot.time, dur * wr), en = pfAddMinutes(slot.time, dur * (wr + 1));
+                var tag = totalWaves > 1 ? ' <span class="pc-wave">' + (waveLabels[wr] || ('V' + (wr + 1))) + '</span>' : '';
+                var tds = '';
+                for (var i = 0; i < N;) {
+                    var blk = byTarget[targets[i]] || null;
+                    if (!blk) { tds += '<td></td>'; i++; continue; }
+                    var span = 1;
+                    while (i + span < N && byTarget[targets[i + span]] === blk) span++;
+                    var isTr  = blk.type === 'training';
+                    var label = isTr ? (Lng_WarmUpShort + ' ' + (blk.event || '')) : ((blk.event || '') + ' ' + (blk.phaseName || ''));
+                    var color = blk.color || '#eee';
+                    tds += '<td colspan="' + span + '" class="pc-cell' + (isTr ? ' pc-warm' : '') + '" style="background:' + color + ';color:' + pfContrastColor(color) + ';">'
+                         + pfEscHtml(label.trim()) + '</td>';
+                    i += span;
+                }
+                var wt = '<td class="pc-time">' + st + '–' + en + tag + '</td>';   // time on both sides
+                rowsForSlot += '<tr>' + wt + tds + wt + '</tr>' + SEP;
+            }
+        }
+        if (!rowsForSlot) return;
+        any = true;
+        if (slot.date !== prevDate) {
+            rows += '<tr><td colspan="' + (N + 2) + '" class="pc-date">' + pfEscHtml(slot.date) + '</td></tr>';
+            prevDate = slot.date;
+        }
+        rows += rowsForSlot;
+    });
+
+    var head = '<tr><th>' + pfEscHtml(Lng_Hour) + '</th>';
+    targets.forEach(function (t) { head += '<th>' + t + '</th>'; });
+    head += '<th>' + pfEscHtml(Lng_Hour) + '</th></tr>';
+    if (rows.slice(-SEP.length) === SEP) rows = rows.slice(0, -SEP.length);   // no line after the last row
+    var body = any ? '<table class="pc-grid">' + head + rows + '</table>'
+                   : '<div class="pc-empty">' + pfEscHtml(Lng_NotScheduled) + '</div>';
+
+    var css = [
+        '@page { size: A4 landscape; margin: 10mm; }',
+        '*, *::before, *::after { print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important; }',
+        'html, body { background: #fff; color: #000; margin: 0; padding: 0; font-family: sans-serif; font-size: 11px; }',
+        'body { width: 277mm; }',  /* = printable width (A4 landscape - margins): same layout on screen and on paper */
+        '.pc-title { text-align: center; margin-bottom: 10px; color: #1e3a5a; line-height: 1.4; }',
+        '.pc-title div:first-child { font-size: 1.5em; font-weight: bold; }',
+        '.pc-empty { text-align: center; color: #777; margin-top: 2em; }',
+        '.pc-grid { border-collapse: separate; border-spacing: 2px 1px; width: 100%; table-layout: fixed; }',  /* small gap between rows */
+        '.pc-grid tr.pc-sep td { height: 0; padding: 0; border: 0; border-top: 1px solid #000; border-radius: 0; }',
+        '.pc-grid th, .pc-grid td { border: 1px solid #999; border-radius: 3px; padding: 3px 4px; text-align: center; overflow: hidden; }',
+        '.pc-grid th { background: #1e3a5a; color: #fff; }',
+        '.pc-grid th:first-child, .pc-grid th:last-child, .pc-time { width: 15ch; }',
+        '.pc-grid tr { break-inside: avoid; page-break-inside: avoid; }',
+        '.pc-time { font-weight: bold; white-space: nowrap; background: #f3f6fa; }',
+        '.pc-wave { font-weight: normal; font-size: .85em; color: #555; }',
+        '.pc-date { background: #dde5ee; font-weight: bold; text-align: left !important; }',
+        '.pc-cell { font-weight: bold; font-size: .9em; overflow-wrap: anywhere; }',
+        '.pc-warm { opacity: .6; border-style: dashed !important; }',
+        '.pc-pause { background: repeating-linear-gradient(45deg,#eee 0 6px,#ddd 6px 12px); font-weight: bold; color: #555; text-transform: uppercase; letter-spacing: .03em; }',
+    ].join('\n');
+
+    var win = window.open('', '_blank', 'width=1100,height=800');
+    if (!win) { alert(Lng_PopupBlocked); return; }
+    win.document.write(
+        '<!DOCTYPE html><html><head><meta charset="utf-8">'
+      + '<title>' + pfEscHtml(Lng_PrintFOP) + ' — ' + pfEscHtml(Lng_Print) + '</title>'
+      + '<style>' + css + '</style></head><body>'
+      + '<div id="pcWrap"><div class="pc-title">' + titleHtml + '</div>'
+      + body + '</div>'
+      // Fit on ONE page: if the content is taller than the printable height of an A4 landscape page
+      // (210mm - 2 x 10mm margins), scale it down (never below 50%) before printing.
+      + '<script>window.addEventListener("load", function () {'
+      + '  var w = document.getElementById("pcWrap");'
+      + '  var availH = (190 / 25.4) * 96 * 0.97, h = w.offsetHeight;'
+      + '  if (h > availH) w.style.zoom = Math.max(0.5, availH / h).toFixed(3);'
+      + '  window.print();'
+      + '});<\/script>'
+      + '</body></html>'
+    );
+    win.document.close();
+}
+
+/* ---- Waiting times per category (between successive phases of the same event) ---- */
+
+/** Same definition as the auto-placement statistics (lib/autoplan.inc.php): for each phase, the wait is the gap
+ *  between its start and the end of the previous phase of the same event (the smallest strictly earlier phase;
+ *  Bronze/Gold (1 and 0) follow the semi-finals). Warm-ups only count for the start of the category. */
+function pfComputeWaitStats() {
+    var ev = {};
+    (pfData.slots || []).forEach(function (slot) {
+        var dur = (parseInt(slot.duration, 10) || 0) * 60000, base = pfSlotStartMs(slot);
+        (slot.blocks || []).forEach(function (b) {
+            var wr = b.waveRow || 0, st = base + wr * dur, en = st + dur;
+            var key = (parseInt(b.teamEvent, 10) === 1 ? 'T|' : 'I|') + b.event;
+            var e = ev[key] || (ev[key] = { code: b.event, team: parseInt(b.teamEvent, 10) === 1, first: st, last: en, date: slot.date, phases: {} });
+            e.first = Math.min(e.first, st);
+            if (b.type === 'training') return;
+            e.last = Math.max(e.last, en);
+            var ph = parseInt(b.phase, 10);
+            var p = e.phases[ph] || (e.phases[ph] = { phase: ph, name: b.phaseName || String(ph), start: st, end: en, date: slot.date });
+            p.start = Math.min(p.start, st); p.end = Math.max(p.end, en);
+        });
+    });
+    var out = [];
+    Object.keys(ev).forEach(function (k) {
+        var e = ev[k], list = Object.keys(e.phases).map(function (x) { return e.phases[x]; });
+        list.sort(function (a, b) { return a.start - b.start; });
+        var wait = 0, mx = 0, gaps = [];
+        list.forEach(function (it) {
+            var pe = null, pn = '';
+            list.forEach(function (o) {
+                var before = it.phase <= 1 ? (o.phase >= 2) : (o.phase > it.phase);
+                if (before && o.date === it.date && (pe === null || o.end > pe)) { pe = o.end; pn = o.name; }
+            });
+            if (pe === null) return;
+            var g = Math.max(0, Math.round((it.start - pe) / 60000));
+            wait += g; mx = Math.max(mx, g);
+            if (g > 0) gaps.push(pn + ' → ' + it.name + ' : ' + g + ' ' + Lng_Min);
+        });
+        out.push({ code: e.code, team: e.team, first: e.first, last: e.last, wait: wait, max: mx, gaps: gaps });
+    });
+    out.sort(function (a, b) { return a.first - b.first || (a.code < b.code ? -1 : 1); });
+    return out;
+}
+
+function pfWaitHm(ms) { var d = new Date(ms); return pfPad2(d.getHours()) + ':' + pfPad2(d.getMinutes()); }
+
+/** HTML <table> of the waiting times (shared by the on-screen modal and the printout). */
+function pfWaitTableHtml() {
+    var rows = pfComputeWaitStats();
+    if (!rows.length) return '<div style="text-align:center;color:#777;padding:1em;">' + pfEscHtml(Lng_NotScheduled) + '</div>';
+    var h = '<table><tr><th>' + pfEscHtml(Lng_WaitCategory) + '</th><th class="n">' + pfEscHtml(Lng_Start) + '</th><th class="n">' + pfEscHtml(Lng_End)
+          + '</th><th class="n">' + pfEscHtml(Lng_WaitSum) + '</th><th class="n">' + pfEscHtml(Lng_WaitMax) + '</th><th>' + pfEscHtml(Lng_WaitDetail) + '</th></tr>';
+    rows.forEach(function (r) {
+        h += '<tr><td>' + (r.team ? '👥 ' : '') + pfEscHtml(r.code) + '</td><td class="n">' + pfWaitHm(r.first) + '</td><td class="n">' + pfWaitHm(r.last)
+           + '</td><td class="n">' + r.wait + ' ' + pfEscHtml(Lng_Min) + '</td><td class="n">' + r.max + ' ' + pfEscHtml(Lng_Min)
+           + '</td><td>' + pfEscHtml(r.gaps.join(' ; ')) + '</td></tr>';
+    });
+    h += '</table>';
+    return h;
+}
+
+function pfOpenWaitTimes() {
+    if (!pfData) return;
+    document.getElementById('pfWaitBody').innerHTML = pfWaitTableHtml();
+    document.getElementById('pfWait').style.display = 'flex';
+}
+function pfCloseWaitTimes() { document.getElementById('pfWait').style.display = 'none'; }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') pfCloseWaitTimes(); });
+
+function pfPrintWaitTimes() {
+    if (!pfData) return;
+    var title = '';
+    var el = document.querySelector('table.Tabella .Title');
+    if (el) { var c = el.cloneNode(true); c.querySelectorAll('.pf-tourcode').forEach(function (x) { x.remove(); }); title = c.textContent.replace(/\s+/g, ' ').trim(); }
+    var css = [
+        '@page { size: A4 portrait; margin: 12mm; }',
+        '*, *::before, *::after { print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important; }',
+        'html, body { background: #fff; color: #000; margin: 0; padding: 0; font-family: sans-serif; font-size: 12px; }',
+        '.t { text-align: center; color: #1e3a5a; line-height: 1.4; margin-bottom: 12px; }',
+        '.t div:first-child { font-size: 1.5em; font-weight: bold; }',
+        '.t div:last-child { font-size: 1.15em; font-weight: bold; }',
+        'table { border-collapse: collapse; width: 100%; }',
+        'th, td { border: 1px solid #999; padding: 4px 7px; text-align: left; }',
+        'th { background: #1e3a5a; color: #fff; }',
+        'tr { break-inside: avoid; page-break-inside: avoid; }',
+        '.n { text-align: right; white-space: nowrap; }',
+    ].join('\n');
+    var win = window.open('', '_blank', 'width=900,height=1100');
+    if (!win) { alert(Lng_PopupBlocked); return; }
+    win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + pfEscHtml(Lng_WaitTimes) + '</title><style>' + css + '</style></head><body>'
+        + '<div class="t"><div>' + pfEscHtml(title) + '</div><div>' + pfEscHtml(Lng_WaitTimes) + '</div></div>'
+        + pfWaitTableHtml()
+        + '<script>window.addEventListener("load", function () { window.print(); });<\/script></body></html>');
+    win.document.close();
+}
+
 /** Builds the HTML of one or more <div class="ps-slot"> sections (one per wave
  *  that actually has something scheduled) for a single time slot. Unlike the
  *  blason plan, trainings are kept (the director needs to see warm-ups too). */
 function pfBuildScheduleSlotSection(slot, targets) {
     var waveLabels = ['AB', 'CD', 'EF', 'GH'];
+
+    // A slot with nothing scheduled in it is a break (pause zone, e.g. the gap between two slots):
+    // print it as a slim band so the printed schedule shows when nothing is shot.
+    if (!(slot.blocks || []).length) {
+        var pauseDur = (Number(slot.duration) || 0) * (slot.waves || 1);
+        return '<div class="ps-pause">'
+             +   '<span class="ps-slot-date">' + pfEscHtml(slot.date) + '</span>'
+             +   '<span class="ps-slot-time">' + slot.time + ' – ' + pfAddMinutes(slot.time, pauseDur) + '</span>'
+             +   '<span class="ps-pause-lbl">' + pfEscHtml(Lng_Pause) + (pauseDur > 0 ? ' · ' + pauseDur + ' min' : '') + '</span>'
+             + '</div>';
+    }
 
     var waveGroups = {};
     (slot.blocks || []).forEach(function (blk) {

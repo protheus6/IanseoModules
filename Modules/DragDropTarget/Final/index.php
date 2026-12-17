@@ -93,6 +93,15 @@ $JS_SCRIPT = [
 		'Lng_Switch2Waves' => get_text('Switch2Waves', 'DragDropTarget'),
 		'Lng_Unknown' => get_text('Unknown', 'DragDropTarget'),
 		'Lng_PopupBlocked' => get_text('PopupBlocked', 'DragDropTarget'),
+		'Lng_Pause' => get_text('AutoPlanPause', 'DragDropTarget'),
+		'Lng_WaitTimes' => get_text('WaitTimes', 'DragDropTarget'),
+		'Lng_WaitDetail' => get_text('WaitDetail', 'DragDropTarget'),
+		'Lng_WaitCategory' => get_text('WaitCategory', 'DragDropTarget'),
+		'Lng_Start' => get_text('AutoPlanStart', 'DragDropTarget'),
+		'Lng_End' => get_text('AutoPlanEnd', 'DragDropTarget'),
+		'Lng_WaitSum' => get_text('AutoPlanWaitSum', 'DragDropTarget'),
+		'Lng_WaitMax' => get_text('AutoPlanWaitMax', 'DragDropTarget'),
+		'Lng_Min' => get_text('AutoPlanMin', 'DragDropTarget'),
 		'Lng_DeleteWarmUp' => get_text('DeleteWarmUp', 'DragDropTarget'),
 		'Lng_NoUnscheduledBlocks' => get_text('NoUnscheduledBlocks', 'DragDropTarget'),
 		'Lng_TrainingExpand' => get_text('TrainingExpand', 'DragDropTarget'),
@@ -126,7 +135,7 @@ include('Common/Templates/head.php');
 <table class="Tabella" style="width:100%;">
   <tr>
     <th class="Title" colspan="3">
-      <?= get_text('PrintFOP', 'Tournament') ?> — <?= get_text('OrisFinals', 'Tournament') ?> — <?= $tourCode ?> / <?= $tourName ?>
+      <?= get_text('PrintFOP', 'Tournament') ?> — <?= get_text('OrisFinals', 'Tournament') ?> — <span class="pf-tourcode"><?= $tourCode ?> / </span><?= $tourName ?>
     </th>
   </tr>
   <tr>
@@ -147,8 +156,9 @@ include('Common/Templates/head.php');
     <input type="checkbox" id="chkBlason" onchange="pfToggleBlasons(this.checked)">
     <?= get_text('ShowFaces', 'DragDropTarget') ?>
   </label>
-  <input type="button" class="Button" value="🖨 <?= get_text('Print', 'Tournament') ?>" onclick="pfPrint()" title="<?= get_text('PrintPlan', 'DragDropTarget') ?>">
+  <input type="button" class="Button" value="🖨 <?= get_text('Print', 'Tournament') ?>" onclick="pfOpenPrintChoice()" title="<?= get_text('PrintPlan', 'DragDropTarget') ?>">
   <input type="button" class="Button" value="🎯 <?= get_text('PrintBlasonPlan', 'DragDropTarget') ?>" onclick="pfPrintBlasonPlan()" title="<?= get_text('PrintBlasonPlanTitle', 'DragDropTarget') ?>">
+  <input type="button" class="Button" value="⏱ <?= htmlspecialchars(get_text('WaitTimes', 'DragDropTarget')) ?>" onclick="pfOpenWaitTimes()">
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('PrintTargetFacesSummary', 'Tournament')) ?>" onclick="pfOpenGlobalRecap()">
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('TargetFacesOrder', 'Tournament')) ?>" onclick="openOrder()">
   <input type="button" class="Button" value="⚙ <?= htmlspecialchars(get_text('AutoPlanButton', 'DragDropTarget')) ?>" onclick="fapOpen()" style="font-weight:bold;">
@@ -242,6 +252,52 @@ include('Common/Templates/head.php');
   </div>
 
 </div><!-- .pf-layout -->
+
+<style>
+#pfPrintChoice { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:2500; align-items:center; justify-content:center; }
+#pfPrintChoice .pfpc-box { background:#fff; width:min(520px,94vw); padding:14px 16px 12px; border-radius:6px; box-shadow:0 4px 20px #0006; }
+#pfPrintChoice h3 { margin:0 0 10px; font-size:1.1em; text-align:center; }
+#pfPrintChoice .pfpc-opt { display:block; width:100%; text-align:left; margin-bottom:8px; padding:8px 12px; border:1px solid #9ab; border-radius:4px; background:#f3f6fa; cursor:pointer; }
+#pfPrintChoice .pfpc-opt:hover { background:#e3ecf7; border-color:#47a; }
+#pfPrintChoice .pfpc-opt b { display:block; font-size:1em; }
+#pfPrintChoice .pfpc-opt span { font-size:.85em; color:#555; }
+#pfPrintChoice .pfpc-foot { text-align:right; }
+</style>
+<style>
+#pfWait { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:2500; align-items:center; justify-content:center; padding:1rem; }
+#pfWait .pfw-box { background:#fff; width:min(980px,96vw); max-height:92vh; display:flex; flex-direction:column; padding:14px 16px 12px; border-radius:6px; box-shadow:0 4px 20px #0006; }
+#pfWait h3 { margin:0 0 8px; font-size:1.1em; text-align:center; }
+#pfWait .pfw-body { overflow:auto; flex:1; }
+#pfWait table { border-collapse:collapse; width:100%; }
+#pfWait th, #pfWait td { border:1px solid #bbb; padding:3px 7px; text-align:left; }
+#pfWait th { background:#1e3a5a; color:#fff; }
+#pfWait td.n, #pfWait th.n { text-align:right; white-space:nowrap; }
+#pfWait .pfw-foot { text-align:right; margin-top:8px; }
+</style>
+<div id="pfWait" onclick="if(event.target===this)pfCloseWaitTimes()">
+  <div class="pfw-box">
+    <h3>⏱ <?= htmlspecialchars(get_text('WaitTimes', 'DragDropTarget')) ?></h3>
+    <div class="pfw-body" id="pfWaitBody"></div>
+    <div class="pfw-foot">
+      <input type="button" class="Button" value="🖨 <?= htmlspecialchars(get_text('Print', 'Tournament')) ?>" onclick="pfPrintWaitTimes()">
+      <input type="button" class="Button" value="<?= htmlspecialchars(get_text('Close')) ?>" onclick="pfCloseWaitTimes()">
+    </div>
+  </div>
+</div>
+<div id="pfPrintChoice" onclick="if(event.target===this)pfClosePrintChoice()">
+  <div class="pfpc-box">
+    <h3><?= htmlspecialchars(get_text('PrintFormatTitle', 'DragDropTarget')) ?></h3>
+    <button type="button" class="pfpc-opt" onclick="pfClosePrintChoice(); pfPrint();">
+      <b>🖨 <?= htmlspecialchars(get_text('PrintFormatCurrent', 'DragDropTarget')) ?></b>
+      <span><?= htmlspecialchars(get_text('PrintFormatCurrentHint', 'DragDropTarget')) ?></span>
+    </button>
+    <button type="button" class="pfpc-opt" onclick="pfClosePrintChoice(); pfPrintCondensed();">
+      <b>▦ <?= htmlspecialchars(get_text('PrintFormatCondensed', 'DragDropTarget')) ?></b>
+      <span><?= htmlspecialchars(get_text('PrintFormatCondensedHint', 'DragDropTarget')) ?></span>
+    </button>
+    <div class="pfpc-foot"><input type="button" class="Button" value="<?= htmlspecialchars(get_text('Close')) ?>" onclick="pfClosePrintChoice()"></div>
+  </div>
+</div>
 
 <!-- Tournament name (used by the global summary) -->
 <span id="tourNameOnly" style="display:none"><?= $tourName ?></span>

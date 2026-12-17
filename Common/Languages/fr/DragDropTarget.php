@@ -134,6 +134,11 @@ $lang['ParticipantsTargetFace']='Archers/blason';
 $lang['PopupBlocked']='Autorisez les popups pour imprimer.';
 $lang['PrintBlasonPlan']='Plan des blasons';
 $lang['PrintBlasonPlanTitle']='Imprimer, pour chaque créneau horaire, le blason à poser sur chaque cible';
+$lang['PrintFormatCondensed']='Plan condensé';
+$lang['PrintFormatCondensedHint']='Un seul tableau : lignes = créneaux, colonnes = cibles (comme l’aperçu du placement automatique)';
+$lang['PrintFormatCurrent']='Plan normal';
+$lang['PrintFormatCurrentHint']='Une section par créneau, les cibles sous forme de cartes';
+$lang['PrintFormatTitle']='Format d’impression';
 $lang['PrintPlan']='Imprimer le plan de cible';
 $lang['Quantity']='Quantité';
 $lang['RemoveArcher']='Supprimer définitivement « __ARCHER__ » ?
@@ -166,6 +171,9 @@ $lang['UnassignAllOfTarget']='Désaffecter tous les archers de la cible __TARGET
 $lang['UnassignTarget']='Désaffecter tous les archers de la cible';
 $lang['Unknown']='inconnue';
 $lang['UpdateNextTimelines']='Mettre à jour les horaires suivants';
+$lang['WaitCategory']='Catégorie';
+$lang['WaitDetail']='Détail';
+$lang['WaitTimes']='Temps d’attente';
 $lang['WarmUpShort']='Échauff.';
 $lang['WithoutSession']='Sans départ';
 ?>
