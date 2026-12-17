@@ -655,32 +655,36 @@ col.pf-col-add    { width: var(--pf-col-add);     }
 }
 .pf-tile-rm:hover { opacity: 1; color: #c00; }
 
-.pf-tile-seg {
-    position: absolute;
-    top: 2px; left: 3px;
-    font-size: 1.5em;
-    cursor: pointer;
-    opacity: .45;
-    z-index: 1;
-    color: #333;
-    line-height: 1;
-    font-weight: normal;
-}
-.pf-tile-seg:hover { opacity: 1; color: #00a; }
-
-/* Toggle button 1/2 archers per target */
+.pf-tile-seg,
 .pf-tile-two {
     position: absolute;
-    bottom: 2px; left: 3px;
-    font-size: .72em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px; height: 20px;
+    padding: 0 3px;
+    box-sizing: border-box;
+    background: rgba(255,255,255,.92);
+    border: 1px solid rgba(0,0,0,.45);
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.25);
     cursor: pointer;
-    opacity: .5;
+    opacity: 1;
     z-index: 1;
-    color: #333;
+    color: #222;
     line-height: 1;
-    font-weight: bold;
 }
-.pf-tile-two:hover { opacity: 1; color: #00a; }
+.pf-tile-seg { bottom: 2px; left: 3px; }
+/* Toggle button 1/2 archers per target */
+.pf-tile-two { bottom: 2px; left: 3px; }
+/* Both buttons present: side by side (anchored at the bottom of the tile, away from the category title) */
+.pf-tile-seg ~ .pf-tile-two { bottom: 2px; left: 26px; }
+.pf-tile-seg svg, .pf-tile-two svg { display: block; }
+.pf-tile-seg:hover, .pf-tile-two:hover {
+    background: #fff;
+    border-color: #00a;
+    color: #00a;
+}
 
 /* Tile with order conflict: vivid red border */
 .pf-tile--conflict {

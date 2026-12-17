@@ -1,3 +1,9 @@
+/* Tile button icons (inline SVG, drawn in currentColor) */
+var PF_ICON_SPLIT = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M8 3v10"/><path d="M5.5 6.5 3.5 8l2 1.5M10.5 6.5 12.5 8l-2 1.5"/></svg>';
+var PF_ICON_MERGE = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 8h3.5M13.5 8H10"/><path d="M4.5 6 6.5 8l-2 2M11.5 6 9.5 8l2 2"/></svg>';
+var PF_ICON_ONE = '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><circle cx="8" cy="5" r="2.6"/><path d="M4 14v-1.5a4 4 0 0 1 8 0V14z"/></svg>';
+var PF_ICON_TWO = '<svg viewBox="0 0 20 16" width="18" height="14" fill="currentColor"><circle cx="6" cy="5" r="2.4"/><path d="M2.4 14v-1.5a3.6 3.6 0 0 1 7.2 0V14z"/><circle cx="14" cy="5" r="2.4"/><path d="M10.4 14v-1.5a3.6 3.6 0 0 1 7.2 0V14z"/></svg>';
+
 /**
  * PlanFinales — Finals target plan
  * Dependencies: jQuery, Dragula
@@ -602,6 +608,8 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         h += '<div class="pf-conflict-badge" title="' + pfEscHtml(conflictMsg) + '">⚠ '+ Lng_Conflict +'</div>';
     }
 
+    // Action buttons (split/merge, 1-2 archers) are anchored at the bottom of the tile
+    var btns = '';
     h += '<div class="pf-tile-hdr">';
 
     // Buttons in the header
@@ -615,17 +623,30 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         // that other phase's data on save.
         var canSeg = !block._canonOnly && !block._mirrorOnly &&
                      ((nM > 1) || (nM === 1 && block.twoPerTarget === false && !block.noMirrorMatchNo && (block.targetList || []).length >= 2));
-        if (canSeg) {
-            h += '<span class="pf-tile-seg" onclick="pfSegmentTile(\'' + pfEsc(block.id) + '\',' + slotIdx + ',event)" title="'+ Lng_Split +'">⊕</span>';
+        // Merge button: shown on a segment (_sN) when at least one sibling segment is in the same slot
+        var mSeg = /^(.+)_s\d+$/.exec(block.id);
+        var canMerge = false;
+        if (mSeg && pfData.slots[slotIdx]) {
+            var nSib = 0;
+            pfData.slots[slotIdx].blocks.forEach(function (b2) {
+                var m2 = /^(.+)_s\d+$/.exec(b2.id);
+                if (m2 && m2[1] === mSeg[1] && b2.type === 'phase') nSib++;
+            });
+            canMerge = nSib >= 2;
+        }
+        if (canMerge) {
+            btns += '<span class="pf-tile-seg pf-tile-merge" onclick="pfMergeTile(\'' + pfEsc(block.id) + '\',' + slotIdx + ',event)" title="'+ Lng_Merge +'">' + PF_ICON_MERGE + '</span>';
+        } else if (canSeg) {
+            btns += '<span class="pf-tile-seg" onclick="pfSegmentTile(\'' + pfEsc(block.id) + '\',' + slotIdx + ',event)" title="'+ Lng_Split +'">' + PF_ICON_SPLIT + '</span>';
         }
     }
     // Toggle 1/2-archer-per-target button (all individual phase blocks, wave or not)
     if (block.type === 'phase' && parseInt(block.teamEvent) !== 1) {
-        var twoLbl   = block.twoPerTarget === false ? '×1' : '×2';
+        var twoLbl   = block.twoPerTarget === false ? PF_ICON_ONE : PF_ICON_TWO;
         var twoTitle = block.twoPerTarget === false
             ? Lng_Switch2Archers
             : Lng_Switch1Archer;
-        h += '<span class="pf-tile-two" onclick="pfToggleTwoPerTarget(\'' + pfEsc(block.id) + '\',' + slotIdx + ',event)" title="' + twoTitle + '">' + twoLbl + '</span>';
+        btns += '<span class="pf-tile-two" onclick="pfToggleTwoPerTarget(\'' + pfEsc(block.id) + '\',' + slotIdx + ',event)" title="' + twoTitle + '">' + twoLbl + '</span>';
     }
 
     // Title + wave badge
@@ -783,6 +804,7 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         h += '</div>';
     }
 
+    h += btns;
     h += '</div>';
     return h;
 }
@@ -1688,6 +1710,102 @@ function pfSegmentTile(blockId, slotIdx, e) {
 }
 
 /* ============================================================
+   Merge the segments (_sN) of a tile back into a single block
+   ============================================================ */
+function pfMergeTile(blockId, slotIdx, e) {
+    e && e.stopPropagation();
+    var slot = pfData.slots[slotIdx];
+    if (!slot) return;
+    var segRx = /^(.+)_s\d+$/;
+    var mm = segRx.exec(blockId);
+    if (!mm) return;
+    var baseId = mm[1];
+
+    var segs = [], firstIdx = -1;
+    slot.blocks.forEach(function (b, i) {
+        var m = segRx.exec(b.id);
+        if (m && m[1] === baseId && b.type === 'phase') {
+            segs.push(b);
+            if (firstIdx < 0) firstIdx = i;
+        }
+    });
+    if (segs.length < 2) return;
+
+    segs.sort(function (a, b) {
+        return parseInt(a.id.replace(/^.+_s/, ''), 10) - parseInt(b.id.replace(/^.+_s/, ''), 10);
+    });
+
+    var merged = JSON.parse(JSON.stringify(segs[0]));
+    merged.id = baseId;
+    merged.matches = [];
+    delete merged._canonOnly;
+    delete merged._mirrorOnly;
+    delete merged._segments;
+    var seenMatchNos = {}, tSet = {}, tl = [];
+    segs.forEach(function (sg) {
+        (sg.matches || []).forEach(function (m) {
+            // Deduplicate by matchNo (case of _s0/_s1 with the same ×1 match)
+            if (!seenMatchNos[m.matchNo]) {
+                seenMatchNos[m.matchNo] = true;
+                merged.matches.push(JSON.parse(JSON.stringify(m)));
+            }
+        });
+        (sg.targetList || []).forEach(function (t) {
+            if (!tSet[t]) { tSet[t] = true; tl.push(t); }
+        });
+    });
+    tl.sort(function (a, b) { return pfData.targets.indexOf(a) - pfData.targets.indexOf(b); });
+    merged.targetList = tl;
+
+    // Non-adjacent segments: try to pack the merged block on contiguous targets
+    // so that it really becomes one tile. Other blocks are never moved.
+    var allT = pfData.targets, nT = tl.length;
+    var idxs = tl.map(function (t) { return allT.indexOf(t); });
+    var isContig = idxs.every(function (v, i) { return i === 0 || v === idxs[i - 1] + 1; });
+    var packed = true;
+    if (!isContig) {
+        packed = false;
+        var wave = merged.waveRow || 0;
+        var busy = {};
+        slot.blocks.forEach(function (b) {
+            if (segs.indexOf(b) >= 0 || (b.waveRow || 0) !== wave) return;
+            (b.targetList || []).forEach(function (t) { busy[t] = true; });
+        });
+        var fits = function (st) {
+            if (st < 0 || st + nT > allT.length) return false;
+            for (var k = 0; k < nT; k++) if (busy[allT[st + k]]) return false;
+            return true;
+        };
+        // Preferred starts: first segment's start, then ending at the last segment, then any free window
+        var starts = [idxs[0], idxs[idxs.length - 1] - nT + 1];
+        for (var st0 = 0; st0 + nT <= allT.length; st0++) starts.push(st0);
+        for (var si = 0; si < starts.length && !packed; si++) {
+            if (!fits(starts[si])) continue;
+            var win = allT.slice(starts[si], starts[si] + nT);
+            var step = (merged.twoPerTarget === false) ? 2 : 1;
+            merged.matches.sort(function (a, b) {
+                return allT.indexOf(a.target) - allT.indexOf(b.target);
+            });
+            merged.matches.forEach(function (m, k) {
+                if (m.target > 0 && win[k * step] !== undefined) m.target = win[k * step];
+            });
+            merged.targetList = win;
+            packed = true;
+        }
+    }
+
+    // Replace the segments by the merged block, at the position of the first one
+    slot.blocks = slot.blocks.filter(function (b) { return segs.indexOf(b) < 0; });
+    slot.blocks.splice(Math.min(firstIdx, slot.blocks.length), 0, merged);
+
+    pfDirty = true;
+    pfStatus(packed ? Lng_ChangesNotSaved : Lng_MergeNoRoom, packed ? '' : 'error');
+    pfRender();
+    pfRefreshDragula();
+    pfLoadUnscheduled();
+}
+
+/* ============================================================
    Toggle 1 archer / 2 archers per target
    ============================================================ */
 function pfToggleTwoPerTarget(blockId, slotIdx, e) {
@@ -1699,6 +1817,24 @@ function pfToggleTwoPerTarget(blockId, slotIdx, e) {
         });
     }
     if (!blk || blk.type !== 'phase') return;
+
+    // A ×1 half-tile (_s0 canonical / _s1 mirror) going back to ×2: merge both halves
+    // first, otherwise we would end up with two ×2 tiles for a single match.
+    if ((blk._canonOnly || blk._mirrorOnly) && blk.twoPerTarget === false) {
+        var halfBase = (/^(.+)_s\d+$/.exec(blk.id) || [])[1];
+        var halfBlk = blk;
+        pfMergeTile(blk.id, slotIdx, null);
+        blk = null;
+        pfData.slots[slotIdx].blocks.forEach(function (b) {
+            if (halfBase && b.id === halfBase) blk = b;
+        });
+        if (!blk) {         // other half not in this slot: just drop the half flags
+            blk = halfBlk;
+            delete blk._canonOnly;
+            delete blk._mirrorOnly;
+        }
+        blockId = blk.id;
+    }
 
     // Toggle: false (×1) → true (×2) and vice versa
     var newVal = (blk.twoPerTarget === false);   // false→true, true→false

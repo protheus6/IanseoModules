@@ -167,3 +167,5 @@
 'WaitCategory', 'DragDropTarget', 'Category', 'Catégorie'
 'WaitDetail', 'DragDropTarget', 'Detail', 'Détail'
 'WaitTimes', 'DragDropTarget', 'Waiting times', 'Temps d’attente'
+'Merge', 'DragDropTarget', 'Merge', 'Regrouper'
+'MergeNoRoom', 'DragDropTarget', 'Merged, but not enough free adjacent targets: the tile stays in several pieces.', 'Regroupé, mais pas assez de cibles contiguës libres : la tuile reste en plusieurs morceaux.'
