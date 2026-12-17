@@ -139,7 +139,7 @@ switch ($action) {
         break;
 
     // ---------------------------------------------------------------
-    // Picking list : Archers (par Faces or per classes)
+    // Picking list : Archers (per face or per class)
     // ---------------------------------------------------------------
     case 'pickingList':
         $tfId          = isset($_GET['tfId'])          ? intval($_GET['tfId'])        : 0;
@@ -298,7 +298,7 @@ switch ($action) {
         break;
 
     // ---------------------------------------------------------------
-    // Placement Auto : application des changements cochés (POST, ids[] = archers à déplacer)
+    // Auto Placement: apply the ticked changes (POST, ids[] = archers to move)
     // ---------------------------------------------------------------
     case 'autoPlaceApply':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

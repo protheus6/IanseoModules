@@ -429,7 +429,7 @@ function pqInitHoverStructure() {
 function pqInitHoverCategory() {
     $(document).on('mouseenter', '.pq-halo-category', function () {
         var cat = $(this).data('pq-category');
-        // Libellés des blasons des archers de la catégorie survolée (pour le récapitulatif)
+        // Labels of the faces used by the hovered category's archers (for the recap)
         var aliases = {};
         $('.pq-halo-archer').each(function () {
             if ($(this).data('pq-category') !== cat) return;
@@ -443,8 +443,8 @@ function pqInitHoverCategory() {
                 $(this).addClass('pq-archer-dim').removeClass('pq-archer-hl');
             }
         });
-        // Blasons des cibles : uniquement ceux devant lesquels tire VRAIMENT un archer de la catégorie
-        // (même type de blason pour plusieurs catégories => seuls ceux de la catégorie survolée s'allument).
+        // Target faces: only those an archer of the category REALLY shoots at
+        // (same face type for several categories => only those of the hovered category light up).
         var hlFaces = [];
         $('.qp-cible-names').each(function () {
             var orders = {}, any = false;
@@ -464,7 +464,7 @@ function pqInitHoverCategory() {
             if ($(this).closest('.qp-cible-card').length) {
                 match = hlFaces.indexOf(this) !== -1;
             } else {
-                // récapitulatif : pas de cible, on se base sur le libellé des blasons de la catégorie
+                // recap: no target, so we rely on the label of the category's faces
                 match = !!aliases[pqBlasonKey(this)];
             }
             if (match) {
@@ -479,9 +479,9 @@ function pqInitHoverCategory() {
     });
 }
 
-// Clé de comparaison d'un blason : son libellé (alias). Les archers et les blasons de la cible portent
-// l'id numérique dans data-pq-blason et le libellé dans data-pq-blason-alias ; les lignes de la liste
-// « par blason » portent directement le libellé dans data-pq-blason ; le récapitulatif a data-face.
+// Comparison key of a face: its label (alias). Archers and target faces carry
+// the numeric id in data-pq-blason and the label in data-pq-blason-alias; the rows of the
+// "by face" list carry the label directly in data-pq-blason; the recap has data-face.
 function pqBlasonKey(el) {
     var k = el.getAttribute('data-pq-blason-alias');
     if (k === null || k === '') k = el.getAttribute('data-face');
@@ -491,11 +491,11 @@ function pqBlasonKey(el) {
 function pqInitHoverBlason() {
     $(document).on('mouseenter', '.pq-halo-blason', function () {
         var blasonAlias = pqBlasonKey(this);
-        var distance    = Number($(this).data('pq-distance')) || 0; // 0 = pas de filtre de distance
+        var distance    = Number($(this).data('pq-distance')) || 0; // 0 = no distance filter
         $('.pq-halo-archer, .pq-halo-blason').each(function () {
             var aliasMatch = pqBlasonKey(this) === blasonAlias;
             var d = $(this).data('pq-distance');
-            var distMatch  = !distance || d === undefined || Number(d) === distance; // récap : pas de distance
+            var distMatch  = !distance || d === undefined || Number(d) === distance; // recap: no distance
             if (aliasMatch && distMatch) {
                 $(this).addClass('pq-archer-hl').removeClass('pq-archer-dim');
             } else {

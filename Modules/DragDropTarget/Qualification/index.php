@@ -69,6 +69,7 @@ $JS_SCRIPT = [
         'Lng_UnassignAllOfSession' =>  get_text('UnassignAllOfSession','DragDropTarget'),
         'Lng_UnassignAllOfTarget' =>  get_text('UnassignAllOfTarget','DragDropTarget'),
         'Lng_GlobalRecap' =>  get_text('GlobalRecap','DragDropTarget'),
+        'Lng_PopupBlocked' => get_text('PopupBlocked', 'DragDropTarget'),
         'Lng_FaceType' =>  get_text('FaceType','DragDropTarget'),
         'Lng_Quantity' =>  get_text('Quantity','DragDropTarget'),
         'Lng_Coeff' =>  get_text('Coeff','DragDropTarget'),

@@ -654,10 +654,10 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         h += '<div class="pf-training-resize">';
         h += '<span class="pf-tr-btn' + (canShrink ? '' : ' pf-tr-disabled') + '"'
            + (canShrink ? ' onclick="pfTrainingResize(' + slotIdx + ',\'' + pfEsc(block.id) + '\',-1,event)"' : '')
-           + ' title="Réduire d\'une cible">◀</span>';
+           + ' title="' + pfEscHtml(Lng_TrainingShrink) + '">◀</span>';
         h += '<span class="pf-tr-btn' + (canExpand ? '' : ' pf-tr-disabled') + '"'
            + (canExpand ? ' onclick="pfTrainingResize(' + slotIdx + ',\'' + pfEsc(block.id) + '\',1,event)"' : '')
-           + ' title="Étendre d\'une cible">▶</span>';
+           + ' title="' + pfEscHtml(Lng_TrainingExpand) + '">▶</span>';
         h += '</div>';
     }
 
@@ -1823,7 +1823,7 @@ function pfLoadUnscheduled() {
     var html = '';
 
     if (!list.length) {
-        html = '<em style="color:#999;font-size:.78em;">Aucun bloc non planifié</em>';
+        html = '<em style="color:#999;font-size:.78em;">' + pfEscHtml(Lng_NoUnscheduledBlocks) + '</em>';
     } else {
         // Group by event code preserving order of appearance
         var groups     = {};
@@ -1857,7 +1857,7 @@ function pfLoadUnscheduled() {
                 var color   = b.color;
                 var textClr = pfContrastColor(color);
                 var label   = b.type === 'training'
-                    ? ('Échauff. ' + b.event)
+                    ? (Lng_WarmUpShort + ' ' + b.event)
                     : (b.event + ' ' + (b.phaseName || ''));
 
                 // Add match identifiers for segments (≤ 3 matches)
@@ -1872,7 +1872,7 @@ function pfLoadUnscheduled() {
                 }
 
                 var rmBtn = (b.type === 'training')
-                    ? '<span class="pf-ut-rm" onclick="pfDeleteTraining(\'' + pfEsc(b.id) + '\',event)" title="Supprimer cet échauffement">✕</span>'
+                    ? '<span class="pf-ut-rm" onclick="pfDeleteTraining(\'' + pfEsc(b.id) + '\',event)" title="' + pfEscHtml(Lng_DeleteWarmUp) + '">✕</span>'
                     : '';
                 html += '<div class="pf-unsched-tile pf-tile" '
                       + 'id="unsched_' + pfEsc(b.id) + '" '
@@ -2188,7 +2188,7 @@ function pfPrint() {
 
     var win = window.open('', '_blank', 'width=900,height=1100');
     if (!win) {
-        alert('Autorisez les popups pour imprimer.');
+        alert(Lng_PopupBlocked);
         return;
     }
 
@@ -2407,7 +2407,7 @@ function pfOpenBlasonPlanWindow(eventFaces) {
 
     var win = window.open('', '_blank', 'width=900,height=1100');
     if (!win) {
-        alert('Autorisez les popups pour imprimer.');
+        alert(Lng_PopupBlocked);
         return;
     }
 

@@ -6,13 +6,13 @@
  * and returns it (a) in the "slots/blocks" format of PF_Plan::toJson() (so the editor can load it and
  * PF_Saver can save it) and (b) as cells for the preview.
  *
- * Vocabulaire :
+ * Vocabulary:
  *  - phase    : GrPhase iAnseo (16,8,4,2 = 1/16..1/2 ; 1 = bronze ; 0 = or)
- *  - level    : max(phase,1) -> bronze et or sont au même "niveau" (finales)
- *  - node     : ensemble de matchs d'une même phase, d'un même groupe de catégories
- *               (ex. S1HCL + S1FCL), posés ensemble, côte à côte, sur le même créneau
- *  - largeur  : nb de cibles occupées. 2 archers/cible = 1 cible par match ;
- *               1 archer/cible = 2 cibles (canonique + miroir) par match
+ *  - level    : max(phase,1) -> bronze and gold are at the same "level" (finals)
+ *  - node     : set of matches of the same phase and the same group of categories
+ *               (e.g. S1HCL + S1FCL), placed together, side by side, on the same slot
+ *  - largeur  : number of targets used. 2 archers/target = 1 target per match;
+ *               1 archer/target = 2 targets (canonical + mirror) per match
  */
 
 class PF_AutoPlanner
@@ -21,8 +21,8 @@ class PF_AutoPlanner
     public $opt;
     public $events   = [];   // [teamEvent|code] => info
     public $nodes    = [];   // id => node
-    public $occ      = [];   // target => [[from,to],...] (minutes depuis minuit)
-    public $baseOcc  = [];   // occupation hors noeuds (pauses, autres épreuves)
+    public $occ      = [];   // target => [[from,to],...] (minutes since midnight)
+    public $baseOcc  = [];   // occupancy outside the nodes (breaks, other events)
     public $warnings = [];
     private $nextId  = 1;
 
@@ -34,11 +34,11 @@ class PF_AutoPlanner
             'date'      => '',
             'start'     => '09:00',
             'targets'   => 16,
-            // durées par type (individuel / équipe)
+            // durations per type (individual / team)
             'ind'  => ['match' => 30, 'warm' => 5],
             'team' => ['match' => 30, 'warm' => 15],
-            // 3 blocs joués les uns après les autres : chacun a ses épreuves et sa structure.
-            // Seuils (archers par cible, vagues) : individuels uniquement (les équipes sont toujours 1 équipe/cible, 1 vague).
+            // 3 blocks played one after the other: each has its own events and structure.
+            // Thresholds (archers per target, waves): individuals only (teams are always 1 team/target, 1 wave).
             'blocks' => [
                 'team'  => ['events' => [], 'structure' => 'flow'],
                 'young' => ['events' => [], 'structure' => 'flow',  'oneArcher' => 2, 'oneWave' => 4],
@@ -47,12 +47,12 @@ class PF_AutoPlanner
             'order'         => ['team', 'young', 'adult'],
             'pauses'        => [],       // [['at' => 'HH:MM', 'dur' => minutes], ...]
             'warmThreshold' => 30,
-            'mix'           => false,    // mélanger Jeunes et Adultes (hors finales) pour combler les trous
-            'center'        => true,     // centrer les matchs de chaque tour sur le pas de tir
-            'syncYoung'     => true,    // Jeunes : une même phase de toutes les catégories se joue au même tour
-            'tighten'       => true,    // rapprocher les phases d'un tableau (1/2 -> finales...) pour réduire l'attente
-            'align'         => true,     // aligner une même phase des catégories d'un bloc sur une même ligne
-            'strategy'      => 0,        // règle de priorité entre phases prêtes (voir priorityKey)
+            'mix'           => false,    // mix Young and Adult (outside finals) to fill the gaps
+            'center'        => true,     // centre the matches of each round on the shooting line
+            'syncYoung'     => true,    // Young: the same phase of all categories is played in the same round
+            'tighten'       => true,    // bring the phases of a bracket closer together (1/2 -> finals...) to reduce the wait
+            'align'         => true,     // align the same phase of a block's categories on the same row
+            'strategy'      => 0,        // priority rule between ready phases (see priorityKey)
             'respectOthers' => true,
         ];
         $order = $opt['order'] ?? null;
@@ -71,7 +71,7 @@ class PF_AutoPlanner
             $bl['oneWave']   = intval($bl['oneWave'] ?? 9999);
             unset($bl);
         }
-        // ordre des blocs : permutation valide des 3 blocs
+        // order of the blocks: valid permutation of the 3 blocks
         $ord = [];
         foreach ((array)$order as $b) if (in_array($b, self::BLOCKS, true) && !in_array($b, $ord, true)) $ord[] = $b;
         foreach (self::BLOCKS as $b) if (!in_array($b, $ord, true)) $ord[] = $b;
@@ -90,7 +90,7 @@ class PF_AutoPlanner
         $opt['targets']       = max(2, intval($opt['targets']));
         $opt['warmThreshold'] = max(0, intval($opt['warmThreshold']));
         $this->opt = $opt;
-        // épreuves sélectionnées : "team|code" => bloc
+        // selected events: "team|code" => block
         $this->selected = [];
         foreach (self::BLOCKS as $b) foreach ($opt['blocks'][$b]['events'] as $code) {
             $this->selected[($b === 'team' ? 1 : 0) . '|' . $code] = $b;
@@ -100,7 +100,7 @@ class PF_AutoPlanner
     public const BLOCKS = ['team', 'young', 'adult'];
     public $selected = [];
 
-    /** Codes d'épreuves sélectionnés, par type : ['ind' => [...], 'team' => [...]] */
+    /** Selected event codes, per type: ['ind' => [...], 'team' => [...]] */
     public function selectedCodes(): array
     {
         $out = ['ind' => [], 'team' => []];
@@ -112,7 +112,7 @@ class PF_AutoPlanner
     }
 
     // -------------------------------------------------------------------------
-    // Chargement des épreuves + des matchs canoniques par phase
+    // Loading the events + the canonical matches per phase
     // -------------------------------------------------------------------------
     public static function groupOf(string $code): array
     {
@@ -154,18 +154,18 @@ class PF_AutoPlanner
                 $k = $team . '|' . $r->ev;
                 if (!isset($this->events[$k])) continue;
                 $mn = intval($r->mn);
-                if ($mn % 2 !== 0) continue;           // canonique = numéro pair
+                if ($mn % 2 !== 0) continue;           // canonical = even number
                 $this->events[$k]['phases'][intval($r->ph)][] = $mn;
             }
         }
-        // épreuves sans tableau exploitable
+        // events without a usable bracket
         foreach ($this->events as $k => $e) {
             if (!$e['phases']) unset($this->events[$k]);
             else krsort($this->events[$k]['phases']);
         }
     }
 
-    /** Liste simplifiée pour l'IHM, par bloc : team / young / adult. */
+    /** Simplified list for the UI, per block: team / young / adult. */
     public function eventList(): array
     {
         $out = ['team' => [], 'young' => [], 'adult' => []];
@@ -180,10 +180,10 @@ class PF_AutoPlanner
     }
 
     // -------------------------------------------------------------------------
-    // Outils
+    // Tools
     // -------------------------------------------------------------------------
     private static function level(int $p): int { return max($p, 1); }
-    /** Clé d'épreuve réelle : en mode "médailles fusionnées" les clés sont "team|code#phase". */
+    /** Real event key: in "merged medals" mode the keys are "team|code#phase". */
     private static function ekOf(string $k): string { return explode('#', $k)[0]; }
     private static function nodeHasEv(array $n, string $ek): bool
     {
@@ -199,14 +199,14 @@ class PF_AutoPlanner
     private function cfg(int $team): array { return $this->opt[$team ? 'team' : 'ind']; }
     private function twoPerTarget(string $block, int $phase): bool
     {
-        if ($block === 'team') return false;             // équipes : toujours 1 équipe par cible (1/4 = 4 matchs = 8 cibles)
-        $thr = $this->opt['blocks'][$block]['oneArcher']; // 0 = jamais
+        if ($block === 'team') return false;             // teams: always 1 team per target (1/4 = 4 matches = 8 targets)
+        $thr = $this->opt['blocks'][$block]['oneArcher']; // 0 = never
         return !($thr > 0 && self::level($phase) <= $thr);
     }
     private function wantWaves(string $block, int $phase): int
     {
         if ($block === 'team') return 1;
-        $thr = $this->opt['blocks'][$block]['oneWave'];   // 9999 = toujours 1 vague
+        $thr = $this->opt['blocks'][$block]['oneWave'];   // 9999 = always 1 wave
         return self::level($phase) > $thr ? 2 : 1;
     }
 
@@ -219,12 +219,12 @@ class PF_AutoPlanner
     }
 
     // -------------------------------------------------------------------------
-    // Construction des noeuds
+    // Building the nodes
     // -------------------------------------------------------------------------
-    /** Crée les noeuds (team, groupe, phase) ; $phasesOnly = null (toutes) ou liste de niveaux filtrés. */
+    /** Creates the nodes (team, group, phase); $phasesOnly = null (all) or a list of filtered levels. */
     private function buildNodes(string $block, bool $withMedals): void
     {
-        // regroupement
+        // grouping
         $buckets = [];   // "team|group|phase" => [evKey => matchNos]
         $order   = [];
         foreach ($this->events as $k => $e) {
@@ -232,7 +232,7 @@ class PF_AutoPlanner
             foreach ($e['phases'] as $p => $mns) {
                 if (!$withMedals && $p <= 1) continue;
                 if ($withMedals && $p <= 1) {
-                    // Au fil de l'eau : bronze et or d'une même épreuve voisins (S1FCL Br, S1FCL Or, S1HCL Br, ...)
+                    // Rolling mode: bronze and gold of the same event side by side (S1FCL Br, S1FCL Or, S1HCL Br, ...)
                     $bk = $e['team'] . '|' . $e['group'] . '|M';
                     if ($p == 1) {
                         if (!empty($e['phases'][1])) $buckets[$bk][$k . '#1'] = $e['phases'][1];
@@ -272,11 +272,11 @@ class PF_AutoPlanner
             $this->nodes[$id] = $nd;
             foreach (array_keys($nd['events']) as $ek) $byEvPhase[self::ekOf($ek) . '|' . $nd['phase']][] = $id;
         }
-        // dépendances : phase précédente de chaque épreuve
+        // dependencies: previous phase of each event
         foreach ($this->nodes as $id => &$n) {
             foreach (array_keys($n['events']) as $ekRaw) {
                 $ek = self::ekOf($ekRaw);
-                // 1 et 0 dépendent de la 1/2 : on cherche la plus petite phase >= 2
+                // 1 and 0 depend on the 1/2: we look for the smallest phase >= 2
                 if ($n['phase'] <= 1) {
                     $prev = null;
                     foreach (array_keys($this->events[$ek]['phases']) as $p) if ($p >= 2) $prev = $p;
@@ -287,20 +287,20 @@ class PF_AutoPlanner
                 if ($prev !== null) foreach ($byEvPhase[$ek . '|' . $prev] ?? [] as $d) $n['deps'][$d] = $d;
             }
             $n['deps'] = array_values($n['deps']);
-            // Au fil de l'eau : or et bronze ne dépendent que des demi-finales (ils peuvent se jouer en même temps)
+            // Rolling mode: gold and bronze only depend on the semi-finals (they can be played at the same time)
             $n['after'] = [];
         }
         unset($n);
     }
 
-    /** Découpe les épreuves d'un noeud en sous-noeuds si la largeur dépasse le nombre de cibles. */
+    /** Splits the events of a node into sub-nodes if the width exceeds the number of targets. */
     private function chunk(array $evs, int $per, int $waves): array
     {
         $N = $this->opt['targets'];
         $chunks = []; $cur = []; $w = 0;
         foreach ($evs as $ek => $mns) {
             $evW = intdiv(count($mns) + $waves - 1, $waves) * $per;
-            if ($evW > $N) {                       // une seule épreuve trop large : on la découpe
+            if ($evW > $N) {                       // a single event that is too wide: we split it
                 if ($cur) { $chunks[] = $cur; $cur = []; $w = 0; }
                 $perChunk = max(1, intdiv($N, $per)) * $waves;
                 foreach (array_chunk($mns, $perChunk) as $part) $chunks[] = [$ek => $part];
@@ -320,7 +320,7 @@ class PF_AutoPlanner
     private function nodeLen(array $n): int { return $this->cfg($n['team'])['match']; }
     private function nodeWarm(array $n): int { return $this->cfg($n['team'])['warm']; }
 
-    /** Cherche une plage contiguë de cibles libres pour un noeud sur [$from,$to] ; privilégie les cibles de la phase précédente. */
+    /** Looks for a contiguous range of free targets for a node over [$from,$to]; favours the previous phase's targets. */
     private function findRun(array $n, int $from, int $to): ?int
     {
         $N = $this->opt['targets'];
@@ -359,7 +359,7 @@ class PF_AutoPlanner
             $ts = [];
             $mm = [];
             foreach ($mns as $i => $mn) {
-                $slot = $i % $k;            // position dans la vague
+                $slot = $i % $k;            // position in the wave
                 $wave = intdiv($i, $k);
                 $tg   = $t + $slot * $n['per'];
                 $mm[] = ['matchNo' => $mn, 'target' => $tg, 'wave' => $wave];
@@ -373,12 +373,12 @@ class PF_AutoPlanner
         $allT = [];
         foreach ($n['evTargets'] as $ts) $allT = array_merge($allT, $ts);
         foreach (array_unique($allT) as $tg) $this->occ[$tg][] = [$from, $n['end']];
-        // la zone d'échauffement n'occupe que les cibles des épreuves concernées : déjà couvert (mêmes cibles)
+        // the warm-up area only occupies the targets of the events concerned: already covered (same targets)
     }
 
     private function loadExternalOccupancy(): void
     {
-        // pauses : aucune phase ni échauffement ne peut les chevaucher (toutes cibles bloquées)
+        // breaks: no phase or warm-up may overlap them (all targets blocked)
         foreach ($this->opt['pauses'] as $pz) {
             $a = self::toMin($pz['at']);
             for ($t = 1; $t <= $this->opt['targets']; $t++) $this->occ[$t][] = [$a, $a + $pz['dur']];
@@ -398,14 +398,14 @@ class PF_AutoPlanner
     }
 
     // -------------------------------------------------------------------------
-    // Génération
+    // Generation
     // -------------------------------------------------------------------------
     public function run(): void
     {
         $dayStart = self::toMin($this->opt['start']);
         $this->loadExternalOccupancy();
-        // Les segments sont joués les uns après les autres (jamais entrelacés). Un segment = un bloc,
-        // ou, avec l'option "mélanger", Jeunes + Adultes ensemble (leurs phases se comblent mutuellement).
+        // Segments are played one after the other (never interleaved). A segment = a block,
+        // or, with the "mix" option, Young + Adult together (their phases fill each other's gaps).
         $mixed = $this->opt['mix']
             && $this->opt['blocks']['young']['events'] && $this->opt['blocks']['adult']['events'];
         $segments = []; $done = [];
@@ -425,7 +425,7 @@ class PF_AutoPlanner
                 $this->buildNodes($b, $this->opt['blocks'][$b]['structure'] !== 'grand');
                 foreach ($this->nodes as $id => $n) if ($n['block'] === $b && !$n['placed']) $ids[] = $id;
             }
-            $this->scheduleRounds($start, $ids);                           // phases (hors lignes de grande finale)
+            $this->scheduleRounds($start, $ids);                           // phases (excluding the grand-final rows)
             foreach ($blocks as $b) {
                 if ($this->opt['blocks'][$b]['structure'] === 'grand') $this->scheduleGrandFinal($start, $b);
             }
@@ -439,13 +439,13 @@ class PF_AutoPlanner
     }
 
     /**
-     * Centre sur le pas de tir les matchs de chaque tour (tous les noeuds qui démarrent à la même heure sont décalés
-     * ensemble), autant que les cibles occupées par d'autres noeuds (vagues en cours, pauses...) le permettent.
+     * Centres the matches of each round on the shooting line (all nodes starting at the same time are shifted
+     * together), as far as the targets occupied by other nodes (waves in progress, breaks...) allow.
      */
     private function centerRounds(): void
     {
         $N = $this->opt['targets'];
-        // un "tour" = noeuds qui démarrent à la même heure
+        // a "round" = nodes that start at the same time
         $groups = [];
         foreach ($this->nodes as $id => $n) {
             if (!empty($n['placed']) && empty($n['skipped'])) $groups[$n['start']][] = $id;
@@ -453,7 +453,7 @@ class PF_AutoPlanner
         ksort($groups);
         foreach ($groups as $ids) {
             $this->rebuildOcc($ids);
-            // 1) tassement : les noeuds du tour sont collés les uns aux autres (dans leur ordre actuel) puis centrés
+            // 1) packing: the round's nodes are put right next to each other (in their current order) then centred
             $spans = [];
             foreach ($ids as $id) {
                 $all = [];
@@ -470,7 +470,7 @@ class PF_AutoPlanner
                 $this->rebuildOcc();
                 continue;
             }
-            // 2) à défaut : décalage d'ensemble vers le centre
+            // 2) failing that: shift everything towards the centre
             $lo = PHP_INT_MAX; $hi = 0;
             foreach ($ids as $id) foreach ($this->nodes[$id]['evTargets'] as $ts) foreach ($ts as $t) { $lo = min($lo, $t); $hi = max($hi, $t); }
             if ($hi === 0) continue;
@@ -503,7 +503,7 @@ class PF_AutoPlanner
         }
     }
 
-    /** Vrai si chaque noeud peut être décalé de son propre décalage sans heurter l'occupation courante. */
+    /** True if each node can be shifted by its own offset without hitting the current occupancy. */
     private function canShiftEach(array $shifts): bool
     {
         foreach ($shifts as $id => $d) {
@@ -529,7 +529,7 @@ class PF_AutoPlanner
         }
     }
 
-    /** Recalcule l'occupation des cibles à partir des noeuds placés (sauf $exclude). */
+    /** Recomputes the target occupancy from the placed nodes (except $exclude). */
     private function rebuildOcc($exclude = null): void
     {
         $ex = is_array($exclude) ? array_flip($exclude) : ($exclude === null ? [] : [$exclude => 0]);
@@ -546,9 +546,9 @@ class PF_AutoPlanner
     }
 
     /**
-     * Cohérence des phases : dans un bloc, une même phase jouée à des heures différentes selon les catégories
-     * est ramenée sur la ligne la plus tardive, tant que cela ne change pas l'horaire (phases suivantes inchangées,
-     * cibles libres). Les phases les plus tardives sont traitées en premier pour libérer de la place.
+     * Phase consistency: in a block, a phase played at different times depending on the category
+     * is moved to the latest row, as long as this does not change the schedule (following phases unchanged,
+     * targets free). The latest phases are handled first to free up room.
      */
     private function alignPhases(array $ids): void
     {
@@ -558,7 +558,7 @@ class PF_AutoPlanner
             if (!empty($n['skipped']) || empty($n['placed']) || $n['kind'] !== 'std') continue;
             $groups[$n['phase']][$n['block']][] = $id;
         }
-        ksort($groups);                                        // niveau 1 (finales) d'abord, puis 2, 4, 8...
+        ksort($groups);                                        // level 1 (finals) first, then 2, 4, 8...
         foreach ($groups as $byBlock) {
             foreach ($byBlock as $list) {
                 if (count($list) < 2) continue;
@@ -569,13 +569,13 @@ class PF_AutoPlanner
                     if ($n['start'] >= $T) continue;
                     $len = $this->nodeLen($n);
                     $newEnd = $T + $len * $n['waves'];
-                    // les phases suivantes ne doivent pas être gênées
+                    // the following phases must not be obstructed
                     $ok = true;
                     foreach ($this->nodes as $m) {
                         if (!empty($m['placed']) && in_array($id, $m['deps'], true) && $m['start'] < $newEnd) { $ok = false; break; }
                     }
                     if (!$ok) continue;
-                    // cibles libres sur le nouveau créneau
+                    // targets free on the new slot
                     $depEnd = null;
                     foreach ($n['deps'] as $d) $depEnd = max($depEnd ?? 0, $this->nodes[$d]['end']);
                     $warmL = $this->nodeWarm($n);
@@ -587,8 +587,8 @@ class PF_AutoPlanner
                     foreach (array_unique($allT) as $tg) if (!$this->isFree($tg, $T, $newEnd)) { $free = false; break; }
                     if ($free) {
                         $this->nodes[$id]['start'] = $T; $this->nodes[$id]['end'] = $newEnd;
-                        // l'attente devient longue : un échauffement juste avant n'est possible que si plus aucun match
-                        // ne se joue sur le plan à ce moment-là (jamais d'échauffement pendant des matchs)
+                        // the wait becomes long: a warm-up just before is only possible if no match is
+                        // being played on the plan at that moment (never a warm-up during matches)
                         if ($n['warm'] == 0 && $warmL > 0 && $depEnd !== null && ($T - $depEnd) >= $eff) {
                             $win = true;
                             for ($t = 1; $t <= $this->opt['targets']; $t++) if (!$this->isFree($t, $T - $warmL, $T)) { $win = false; break; }
@@ -602,11 +602,11 @@ class PF_AutoPlanner
     }
 
     /**
-     * Réduit les attentes entre phases successives sans changer la fin du segment : en partant des dernières phases,
-     * chaque tour (noeuds démarrant à la même heure) est repoussé le plus tard possible, juste avant la phase suivante,
-     * tant que les cibles sont libres et que l'échauffement reste cohérent.
+     * Reduces the waits between successive phases without changing the end of the segment: starting from the last phases,
+     * each round (nodes starting at the same time) is pushed as late as possible, right before the next phase,
+     * as long as the targets are free and the warm-up stays consistent.
      */
-    /** Repousse le plus tard possible un ensemble de noeuds démarrant ensemble ; renvoie vrai s'ils ont bougé. */
+    /** Pushes a set of nodes starting together as late as possible; returns true if they moved. */
     private function tightenGroup(array $ids): bool
     {
         $N = $this->opt['targets'];
@@ -639,10 +639,10 @@ class PF_AutoPlanner
                 $w = $needsWarm ? $warmL : 0;
                 if ($depEnd !== null && $a - $w < $depEnd) { $ok = false; break; }
                 foreach ($allT as $tg) if (!$this->isFree($tg, $a - $w, $b)) { $ok = false; break 2; }
-                if ($w > 0) {          // échauffement : plus aucun match sur le plan à ce moment
+                if ($w > 0) {          // warm-up: no match left on the plan at that moment
                     for ($t = 1; $t <= $N; $t++) if (!$this->isFree($t, $a - $w, $a)) { $ok = false; break 2; }
                 }
-                // règle globale : jamais d'échauffement pendant un match (quelles que soient les cibles)
+                // global rule: never a warm-up during a match (whatever the targets)
                 foreach ($this->nodes as $oid => $o) {
                     if (in_array($oid, $ids, true) || empty($o['placed']) || !empty($o['skipped'])) continue;
                     if ($o['warm'] > 0 && $a < $o['warmStart'] + $o['warm'] && $o['warmStart'] < $b) { $ok = false; break 2; }
@@ -675,7 +675,7 @@ class PF_AutoPlanner
             }
             krsort($groups);
             foreach ($groups as $ids) {
-                // le tour entier d'abord ; à défaut chaque noeud seul (les autres noeuds du tour restent en place)
+                // the whole round first; failing that each node on its own (the round's other nodes stay in place)
                 $tries = [$ids];
                 if (count($ids) > 1) foreach ($ids as $id) $tries[] = [$id];
                 foreach ($tries as $sub) {
@@ -686,7 +686,7 @@ class PF_AutoPlanner
         }
     }
 
-    /** Épreuves d'un bloc qui ont des finales or/bronze. */
+    /** Events of a block that have gold/bronze finals. */
     private function medalEvents(string $block): array
     {
         $evs = [];
@@ -707,23 +707,23 @@ class PF_AutoPlanner
 
     public const STRATEGIES = 6;
 
-    /** Ordre de remplissage d'un tour : plusieurs règles sont essayées, la meilleure est conservée (voir best()). */
+    /** Fill order of a round: several rules are tried, the best one is kept (see best()). */
     private function priorityKey(array $n, int $gf): array
     {
         $lvl = self::level($n['phase']);
         $br  = $n['phase'] == 1 ? 0 : 1;
-        $yg  = ($this->opt['syncYoung'] && $n['block'] === 'young') ? 0 : 1;   // Jeunes d'abord pour qu'ils se déroulent groupés
+        $yg  = ($this->opt['syncYoung'] && $n['block'] === 'young') ? 0 : 1;   // Young first so they are played together
         switch ($this->opt['strategy']) {
-            case 1:  return [$yg, -$n['width'], -$lvl, $gf, $n['id']];      // plus larges d'abord (remplissage des cibles)
-            case 2:  return [$yg, -$lvl, -$n['width'], $gf, $n['id']];      // tours précoces d'abord
-            case 3:  return [$yg, $lvl, $gf, $n['id']];                     // finir les groupes déjà entamés / phases tardives
+            case 1:  return [$yg, -$n['width'], -$lvl, $gf, $n['id']];      // widest first (target filling)
+            case 2:  return [$yg, -$lvl, -$n['width'], $gf, $n['id']];      // early rounds first
+            case 3:  return [$yg, $lvl, $gf, $n['id']];                     // finish groups already started / late phases
             case 4:  return [$yg, -$n['width'], $gf, $lvl, $n['id']];
             case 5:  return [$yg, $gf, -$n['width'], -$lvl, $n['id']];
-            default: return [$yg, $gf, -$lvl, $br, $n['id']];              // groupes déjà entamés d'abord
+            default: return [$yg, $gf, -$lvl, $br, $n['id']];              // groups already started first
         }
     }
 
-    /** Essaie toutes les règles de priorité et renvoie [planner, result] du meilleur plan (fin au plus tôt, puis attente minimale). */
+    /** Tries all the priority rules and returns [planner, result] of the best plan (earliest end, then minimal wait). */
     public static function best(int $tId, array $opt): array
     {
         $best = null; $bestKey = null;
@@ -734,7 +734,7 @@ class PF_AutoPlanner
             $p->loadEvents();
             $p->run();
             $r = $p->result();
-            // attente 1/2 -> finales (minutes au-delà de 30 min, cumulées) : critère de préférence à fin quasi égale (15 min)
+            // 1/2 -> finals wait (minutes beyond 30 min, cumulated): preference criterion when ends are almost equal (15 min)
             $semi = []; $med = []; $excess = 0;
             foreach ($r['cells'] as $c) {
                 if ($c['kind'] === 'warm') continue;
@@ -754,12 +754,12 @@ class PF_AutoPlanner
     private function scheduleRounds(int $dayStart, array $ids): void
     {
         $pending = array_flip($ids);
-        $prevEnd = $dayStart;       // début de la prochaine période de tour (échauffement compris)
+        $prevEnd = $dayStart;       // start of the next round period (warm-up included)
         $groupFirst = [];
-        $wave2 = false;             // la 2e vague d'un noeud démarre pile au tour suivant : pas d'échauffement possible
+        $wave2 = false;             // a node's 2nd wave starts exactly at the next round: no warm-up possible
         $guard = 0;
         while ($pending && $guard++ < 5000) {
-            // noeuds prêts : dépendances toutes placées
+            // ready nodes: all dependencies placed
             $ready = [];
             foreach ($pending as $id => $_) {
                 $n = $this->nodes[$id];
@@ -768,10 +768,10 @@ class PF_AutoPlanner
                     if (!$this->nodes[$d]['placed']) { $ok = false; break; }
                     $depEnd = max($depEnd ?? 0, $this->nodes[$d]['end']);
                 }
-                if ($ok) $ready[$id] = $depEnd;           // null = 1er tour (échauffement obligatoire)
+                if ($ok) $ready[$id] = $depEnd;           // null = 1st round (warm-up required)
             }
             if (!$ready) { $this->warnings[] = get_text('AutoPlanWarnDeps', 'DragDropTarget'); break; }
-            // Jeunes : une phase n'est lancée que lorsque toutes les catégories jeunes de même phase sont prêtes (même tour)
+            // Young: a phase is only started when all the young categories of the same phase are ready (same round)
             if ($this->opt['syncYoung']) {
                 $blocked = [];
                 foreach ($ready as $id => $_) {
@@ -808,7 +808,7 @@ class PF_AutoPlanner
                 foreach ($cands as [, $id, $dEnd]) {
                     $n = $this->nodes[$id];
                     $needs = ($dEnd === null || ($M - $dEnd) >= $eff);
-                    if ($needs && !$warmPeriod) continue;          // a besoin d'un échauffement : pas dans un tour sans période d'échauffement
+                    if ($needs && !$warmPeriod) continue;          // needs a warm-up: not in a round without a warm-up period
                     $warm = $needs ? $warmL : 0;
                     $base = $this->findRun($n, $M - $warm, $M + $len * $n['waves']);
                     if ($base === null) continue;
@@ -821,13 +821,13 @@ class PF_AutoPlanner
 
             $snapOcc = $this->occ; $snapNodes = $this->nodes;
             $res = null;
-            // A) tour avec période d'échauffement commune, si au moins une phase qui en a besoin peut être posée
+            // A) round with a shared warm-up period, if at least one phase that needs it can be placed
             if (!$wave2 && $warmL > 0) {
                 [$M, $placed, $wp] = $attempt(true);
                 if ($wp > 0) $res = [$M, $placed];
                 else { $this->occ = $snapOcc; $this->nodes = $snapNodes; }
             }
-            // B) tour sans échauffement : seulement les phases qui s'enchaînent directement
+            // B) round without a warm-up: only the phases that follow on directly
             if ($res === null) {
                 [$M, $placed, ] = $attempt(false);
                 if ($placed) $res = [$M, $placed];
@@ -846,7 +846,7 @@ class PF_AutoPlanner
                 }
                 $prevEnd = $M + $len;
             } else {
-                // rien n'a pu être posé : on avance jusqu'à la prochaine libération de cibles / phase terminée
+                // nothing could be placed: advance to the next time targets are freed / a phase ends
                 $next = PHP_INT_MAX;
                 foreach ($this->occ as $list) foreach ($list as [$f, $e]) if ($e > $M0) $next = min($next, $e);
                 foreach ($ready as $dEnd) if ($dEnd !== null && $dEnd > $M0) $next = min($next, $dEnd);
@@ -866,7 +866,7 @@ class PF_AutoPlanner
         }
     }
 
-    /** Grande finale d'un bloc : lignes Bronze puis lignes Or (plusieurs lignes si les cibles ne suffisent pas). */
+    /** Grand final of a block: Bronze rows then Gold rows (several rows if the targets are not enough). */
     private function scheduleGrandFinal(int $dayStart, string $block): void
     {
         $N = $this->opt['targets'];
@@ -882,7 +882,7 @@ class PF_AutoPlanner
         foreach ($keys as $k) foreach ($semiNodes[$k] ?? [] as $id) $deps[$id] = $id;
         $prevRow = null; $rowIds = []; $nbRows = 0;
         foreach ([1, 0] as $p) {
-            // remplissage des lignes (une ligne <= N cibles)
+            // filling the rows (a row <= N targets)
             $per = $this->twoPerTarget($block, $p) ? 1 : 2;
             $rows = []; $cur = []; $w = 0;
             foreach ($keys as $k) {
@@ -919,7 +919,7 @@ class PF_AutoPlanner
     }
 
     // -------------------------------------------------------------------------
-    // Sorties
+    // Outputs
     // -------------------------------------------------------------------------
     private function color(string $code): string
     {
@@ -933,7 +933,7 @@ class PF_AutoPlanner
         return $p === 0 ? get_text('AutoPlanGold', 'DragDropTarget') : ($p === 1 ? get_text('AutoPlanBronze', 'DragDropTarget') : '1/' . $p);
     }
 
-    /** Plan au format PF_Plan::toJson() + cellules d'aperçu + statistiques. */
+    /** Plan in PF_Plan::toJson() format + preview cells + statistics. */
     public function result(): array
     {
         $date = $this->opt['date'];
@@ -957,7 +957,7 @@ class PF_AutoPlanner
             $len = $this->nodeLen($n);
             $endAll = max($endAll, $n['end']);
             $two = ($n['per'] == 1);
-            $warmDone = [];   // médailles fusionnées : un seul échauffement par épreuve
+            $warmDone = [];   // merged medals: a single warm-up per event
             foreach ($n['events'] as $ekRaw => $mns) {
                 $ek = self::ekOf($ekRaw);
                 $ph = (strpos($ekRaw, '#') !== false) ? intval(substr($ekRaw, strpos($ekRaw, '#') + 1)) : $n['phase'];
@@ -966,7 +966,7 @@ class PF_AutoPlanner
                 $base = 'phase_' . $e['code'] . '_' . $ph . $suffix;
                 $col = $this->color($e['code']);
                 $ts = $n['evTargets'][$ekRaw];
-                // échauffement
+                // warm-up
                 if ($n['warm'] > 0 && empty($warmDone[$ek])) {
                     $warmDone[$ek] = true;
                     $tsW = [];
@@ -1032,7 +1032,7 @@ class PF_AutoPlanner
         foreach ($slots as &$s) unset($s['_s']);
         unset($s);
 
-        // attentes entre phases
+        // waits between phases
         $stats = [];
         $totalWait = 0; $maxWait = 0;
         foreach ($evStats as $ek => $list) {
@@ -1041,7 +1041,7 @@ class PF_AutoPlanner
             foreach ($list as $it) {
                 $firstStart = min($firstStart, $it['warm'] > 0 ? $it['ws'] : $it['start']);
                 $prevEnd = max($prevEnd, $it['end']);
-                // phase précédente : plus petite phase strictement antérieure (1 et 0 suivent la 1/2)
+                // previous phase: smallest strictly earlier phase (1 and 0 follow the 1/2)
                 $pe = null;
                 foreach ($list as $o) {
                     $before = ($it['phase'] <= 1) ? ($o['phase'] >= 2) : ($o['phase'] > $it['phase']);

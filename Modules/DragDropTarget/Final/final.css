@@ -592,12 +592,12 @@ col.pf-col-add    { width: var(--pf-col-add);     }
 .pf-tile:active { cursor: grabbing; }
 
 /* Highlight on hover: same category */
-/* Fondu progressif : la transition est sur l'état de base (retour en douceur à la sortie)
-   et la classe -dim ajoute un petit délai à l'entrée (un survol furtif ne fait rien clignoter). */
+/* Progressive fade: the transition sits on the base state (smooth return on exit)
+   and the -dim class adds a short delay on entry (a brief hover makes nothing flicker). */
 :root {
-    --dd-fade-in: .45s;      /* durée de l'estompage */
-    --dd-fade-delay: .3s;    /* délai avant que l'estompage démarre */
-    --dd-fade-out: .35s;     /* durée du retour à la normale */
+    --dd-fade-in: .45s;      /* fade duration */
+    --dd-fade-delay: .3s;    /* delay before the fade starts */
+    --dd-fade-out: .35s;     /* duration of the return to normal */
 }
 .pf-tile {
     transition: opacity var(--dd-fade-out) ease, filter var(--dd-fade-out) ease, box-shadow var(--dd-fade-out) ease;

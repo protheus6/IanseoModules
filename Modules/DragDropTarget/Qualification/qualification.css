@@ -445,12 +445,12 @@
     border-radius: 3px;
 }
 
-/* Fondu progressif : la transition est sur l'état de base (retour en douceur à la sortie)
-   et les classes -dim ajoutent un petit délai à l'entrée (un survol furtif ne fait rien clignoter). */
+/* Progressive fade: the transition sits on the base state (smooth return on exit)
+   and the -dim classes add a short delay on entry (a brief hover makes nothing flicker). */
 :root {
-    --dd-fade-in: .45s;      /* durée de l'estompage */
-    --dd-fade-delay: .3s;    /* délai avant que l'estompage démarre */
-    --dd-fade-out: .35s;     /* durée du retour à la normale */
+    --dd-fade-in: .45s;      /* fade duration */
+    --dd-fade-delay: .3s;    /* delay before the fade starts */
+    --dd-fade-out: .35s;     /* duration of the return to normal */
 }
 .pq-halo-archer, .pq-halo-category {
     transition: opacity var(--dd-fade-out) ease, filter var(--dd-fade-out) ease, box-shadow var(--dd-fade-out) ease;

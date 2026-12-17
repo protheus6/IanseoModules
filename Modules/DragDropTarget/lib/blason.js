@@ -8,7 +8,7 @@
 function printRecapWindow(tourName, data, extraCss) {
     var win = window.open('', '_blank', 'width=900,height=700');
     if (!win) {
-        alert('Autorisez les popups pour imprimer.');
+        alert(Lng_PopupBlocked);
         return;
     }
     win.document.write(
