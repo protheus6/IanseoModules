@@ -1,6 +1,11 @@
 /* Tile button icons (inline SVG, drawn in currentColor) */
 var PF_ICON_SPLIT = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M8 3v10"/><path d="M5.5 6.5 3.5 8l2 1.5M10.5 6.5 12.5 8l-2 1.5"/></svg>';
 var PF_ICON_MERGE = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 8h3.5M13.5 8H10"/><path d="M4.5 6 6.5 8l-2 2M11.5 6 9.5 8l2 2"/></svg>';
+var PF_ICON_OK = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+var PF_ICON_X = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';
+var PF_ICON_CLEAR = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4.5 7.5 8 11l3.5-3.5M3 14h10"/></svg>';
+var PF_ICON_PLUS = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
+var PF_ICON_EDIT = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3L5 14H2v-3z"/></svg>';
 var PF_ICON_ONE = '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><circle cx="8" cy="5" r="2.6"/><path d="M4 14v-1.5a4 4 0 0 1 8 0V14z"/></svg>';
 var PF_ICON_TWO = '<svg viewBox="0 0 20 16" width="18" height="14" fill="currentColor"><circle cx="6" cy="5" r="2.4"/><path d="M2.4 14v-1.5a3.6 3.6 0 0 1 7.2 0V14z"/><circle cx="14" cy="5" r="2.4"/><path d="M10.4 14v-1.5a3.6 3.6 0 0 1 7.2 0V14z"/></svg>';
 
@@ -506,9 +511,9 @@ function pfBuildWaveRow(slot, slotIdx, waveRow, waveIdx, totalWaves, blocks) {
     if (waveIdx === 0) {
         var rowspanAttr = totalWaves > 1 ? ' rowspan="' + totalWaves + '"' : '';
         h += '<td class="pf-slot-header" data-slot-idx="' + slotIdx + '"' + rowspanAttr + '>'
-           + '<span class="pf-slot-rm-btn" onclick="pfRemoveSlot(' + slotIdx + ')" title="'+ Lng_RemoveSlot +'">✕</span>'
-           + '<span class="pf-slot-clear-btn" onclick="pfClearSlotBlocks(' + slotIdx + ')" title="'+ Lng_ClearSlot +'">⬇</span>'
-		   + '<span class="pf-slot-insert-btn" onclick="pfInsertSlot(' + slotIdx + ')" title="'+ Lng_AddSlot +'">✚</span>'
+           + '<span class="pf-slot-rm-btn" onclick="pfRemoveSlot(' + slotIdx + ')" title="'+ Lng_RemoveSlot +'">' + PF_ICON_X + '</span>'
+           + '<span class="pf-slot-clear-btn" onclick="pfClearSlotBlocks(' + slotIdx + ')" title="'+ Lng_ClearSlot +'">' + PF_ICON_CLEAR + '</span>'
+		   + '<span class="pf-slot-insert-btn" onclick="pfInsertSlot(' + slotIdx + ')" title="'+ Lng_AddSlot +'">' + PF_ICON_PLUS + '</span>'
            + '<div class="pf-slot-content">'
            +   '<div class="pf-slot-display">'
            +     '<span class="pf-slot-date">' + slot.date + '</span>'
@@ -517,17 +522,17 @@ function pfBuildWaveRow(slot, slotIdx, waveRow, waveIdx, totalWaves, blocks) {
            +       '<span>–</span>'
            +       '<span>' + endTime + '</span>'
            +     '</span>'
-           +     '<span class="pf-slot-edit-btn" onclick="pfToggleSlotEdit(this, ' + slotIdx + ')">'+ Lng_CmdModify +'</span>'
+           +     '<span class="pf-slot-edit-btn" onclick="pfToggleSlotEdit(this, ' + slotIdx + ')">' + PF_ICON_EDIT + ' ' + Lng_CmdModify +'</span>'
            +   '</div>'
            +   '<div class="pf-slot-inputs">'
-           +     '<div><label style="font-size:.8em;">'+ Lng_Date +' :</label>'
+           +     '<div class="pf-in-row"><label>' + Lng_Date + '</label>'
            +     '<input type="date" class="pf-in-date" value="' + slot.date + '"></div>'
-           +     '<div><label style="font-size:.8em;">'+ Lng_Hour +' :</label>'
+           +     '<div class="pf-in-row"><label>' + Lng_Hour + '</label>'
            +     '<input type="time" class="pf-in-time" value="' + slot.time + '"></div>'
-           +     '<div><label style="font-size:.8em;">'+ Lng_Length +' :</label>'
-           +     '<input type="number" class="pf-in-dur" value="' + slot.duration + '" min="1" max="300" style="width:40px;"> min</div>'
-           +     '<div><button onclick="pfApplySlotEdit(this, ' + slotIdx + ')">'+ Lng_CmdOk +'</button>'
-           +     ' <button onclick="pfCancelSlotEdit(this)">✕</button></div>'
+           +     '<div class="pf-in-row"><label>' + Lng_Length + '</label>'
+           +     '<span class="pf-in-dur-wrap"><input type="number" class="pf-in-dur" value="' + slot.duration + '" min="1" max="300"><em>min</em></span></div>'
+           +     '<div class="pf-in-btns"><button type="button" class="pf-in-ok" onclick="pfApplySlotEdit(this, ' + slotIdx + ')">' + PF_ICON_OK + ' ' + Lng_CmdOk + '</button>'
+           +     '<button type="button" class="pf-in-cancel" onclick="pfCancelSlotEdit(this)" title="' + Lng_Close + '">' + PF_ICON_X + '</button></div>'
            +   '</div>'
            + '</div>';
         // Vertical wave strip (positioned absolutely on the right edge of the cell)

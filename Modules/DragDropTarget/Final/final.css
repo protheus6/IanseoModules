@@ -362,7 +362,7 @@ col.pf-col-add    { width: var(--pf-col-add);     }
     position: sticky;
     left: 0;
     z-index: 5;
-    background: #e8eef6;   /* solid background needed to hide content behind it */
+    background: linear-gradient(180deg, #f1f5fb 0%, #e1e9f4 100%);   /* opaque, to hide content scrolling behind it */
 }
 
 /* Fixed identical height for all data rows */
@@ -417,6 +417,7 @@ col.pf-col-add    { width: var(--pf-col-add);     }
 
 /* Time-slot column header */
 .pf-th-slot {
+    min-width: 132px;
     background: #1e3a5a;
     color: #fff;
     font-weight: bold;
@@ -434,38 +435,49 @@ col.pf-col-add    { width: var(--pf-col-add);     }
 
 /* --- Time-slot cell (1st column of each row) --- */
 .pf-slot-header {
-    background: #e8eef6;
-    padding: 4px 26px 4px 8px;   /* right reserved for the wave strip */
+    background: linear-gradient(180deg, #f1f5fb 0%, #e1e9f4 100%);
+    padding: 4px 20px 4px 27px;   /* left: action buttons, right: wave strip */
+    min-width: 132px;
     vertical-align: middle;
     position: relative;
     height: var(--pf-row-h);
     box-sizing: border-box;
-	align-content: center;
+    align-content: center;
+    border-right: 1px solid #b9c8dc;
 }
+/* Date: small pill */
 .pf-slot-date {
-    display: block;
-    font-size: 1em;
-    color: #555;
+    display: inline-block;
+    font-size: .74em;
+    font-weight: 600;
+    color: #4a5b73;
+    background: rgba(255,255,255,.75);
+    border: 1px solid #c5d2e3;
+    border-radius: 9px;
+    padding: 0 5px;
     white-space: nowrap;
     text-align: center;
 }
+/* Start / end times: two bold values joined by a thin line */
 .pf-slot-timerange {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     font-weight: bold;
-    font-size: 1em;
+    font-size: 1.1em;
     color: #1e3a5a;
-    line-height: 1.3;
+    line-height: 1.2;
     text-align: center;
-    margin: 2px 0;
+    margin: 3px 0;
 }
 .pf-slot-timerange span:nth-child(2) {
-    font-size: .8em;
-    font-weight: normal;
-    color: #888;
-    line-height: 1;
+    display: block;
+    width: 1px; height: 8px;
+    margin: 1px 0;
+    background: #7f95b3;
+    font-size: 0;
+    overflow: hidden;
 }
 .pf-slot-inputs {
     display: none;
@@ -481,8 +493,8 @@ col.pf-col-add    { width: var(--pf-col-add);     }
 .pf-slot-header.editing .pf-slot-clear-btn,
 .pf-slot-header.editing .pf-slot-insert-btn { display: none; }
 .pf-slot-display {
-    padding: 15px;
-    margin-right: 15px;
+    padding: 2px 0;
+    margin-right: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -490,65 +502,101 @@ col.pf-col-add    { width: var(--pf-col-add);     }
     height: 100%;
     text-align: center;
 }
+/* "Modify" as a small button */
 .pf-slot-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     font-size: .72em;
+    font-weight: 600;
     cursor: pointer;
-    color: #4a6fa8;
-    text-decoration: underline;
-    display: block;
-    text-align: center;
-    margin-top: 2px;
+    color: #1e3a5a;
+    background: #fff;
+    border: 1px solid #8aa2c2;
+    border-radius: 10px;
+    padding: 1px 8px;
+    margin-top: 3px;
+    box-shadow: 0 1px 1px rgba(0,0,0,.12);
 }
+.pf-slot-edit-btn:hover { background: #2a507a; border-color: #2a507a; color: #fff; }
 
-.pf-slot-rm-btn {
-    position: absolute;
-    top: 2px; left: 3px;
-    font-size: 1em;
-    cursor: pointer;
-    color: #c00;
-    opacity: .4;
-}
-.pf-slot-rm-btn:hover { opacity: 1; }
-
-.pf-slot-clear-btn {
-    position: absolute;
-    top: 16px; left: 3px;
-    font-size: 1.5em;
-    cursor: pointer;
-    color: #666;
-    opacity: .35;
-}
-.pf-slot-clear-btn:hover { opacity: 1; color: #a60; }
-
+/* Action buttons: column of icon chips on the left edge */
+.pf-slot-rm-btn,
+.pf-slot-clear-btn,
 .pf-slot-insert-btn {
     position: absolute;
-    bottom: 2px; left: 3px;
-    font-size: 1.5em;
+    left: 3px;
+    width: 20px; height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid;
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.2);
     cursor: pointer;
-    color: #729572;
-    opacity: .35;
+    opacity: 1;
 }
-.pf-slot-insert-btn:hover { opacity: 1; color: #14bb13; }
+.pf-slot-rm-btn     { top: 4px;  color: #b3261e; border-color: #d9958f; }
+.pf-slot-clear-btn  { top: 50%; transform: translateY(-50%); color: #9a5b00; border-color: #d4b078; }
+.pf-slot-insert-btn { bottom: 4px; color: #2e7d32; border-color: #8fc293; }
+.pf-slot-rm-btn:hover     { background: #b3261e; color: #fff; }
+.pf-slot-clear-btn:hover  { background: #9a5b00; color: #fff; }
+.pf-slot-insert-btn:hover { background: #2e7d32; color: #fff; }
 
-
-
-/* Inline time-slot editing inputs */
+/* Inline time-slot editing form */
+#pfGrid table.pf-table tbody td.pf-slot-header.editing { padding: 6px 22px 6px 6px; }
+.pf-slot-inputs {
+    gap: 4px;
+    background: rgba(255,255,255,.85);
+    border: 1px solid #b9c8dc;
+    border-radius: 6px;
+    padding: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.12);
+}
+.pf-in-row { display: flex; flex-direction: column; gap: 1px; }
+.pf-in-row > label {
+    font-size: .68em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #4a5b73;
+}
 .pf-slot-inputs input[type=date],
-.pf-slot-inputs input[type=time] {
-    width: 92px;
-    font-size: .9em;
-    padding: 1px 2px;
-}
+.pf-slot-inputs input[type=time],
 .pf-slot-inputs input[type=number] {
-    width: 38px;
+    width: 100%;
+    box-sizing: border-box;
     font-size: .9em;
-    padding: 1px 2px;
+    padding: 2px 4px;
+    border: 1px solid #aebfd6;
+    border-radius: 4px;
+    background: #fff;
+    color: #1e3a5a;
 }
+.pf-slot-inputs input:focus { outline: 2px solid #4a8fd8; outline-offset: -1px; border-color: #4a8fd8; }
+.pf-in-dur-wrap { display: flex; align-items: center; gap: 4px; }
+.pf-in-dur-wrap input { flex: 1; min-width: 0; }
+.pf-in-dur-wrap em { font-style: normal; font-size: .8em; color: #4a5b73; }
+.pf-in-btns { display: flex; gap: 4px; margin-top: 2px; }
 .pf-slot-inputs button {
-    font-size: .78em;
-    padding: 1px 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 22px;
+    font-size: .8em;
+    font-weight: 700;
     cursor: pointer;
+    border-radius: 4px;
+    border: 1px solid;
+    padding: 0 6px;
 }
+.pf-slot-inputs .pf-in-ok { flex: 1; background: #2e7d32; border-color: #2e7d32; color: #fff; }
+.pf-slot-inputs .pf-in-ok:hover { background: #256528; }
+.pf-slot-inputs .pf-in-cancel { background: #fff; border-color: #aebfd6; color: #555; }
+.pf-slot-inputs .pf-in-cancel:hover { background: #b3261e; border-color: #b3261e; color: #fff; }
 
 /* --- Data cell --- */
 .pf-cell {

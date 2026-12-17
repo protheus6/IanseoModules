@@ -58,6 +58,7 @@ $JS_SCRIPT = [
     ]),
 	phpVars2js([
 		'Lng_CmdOk' => get_text('CmdOk'),
+		'Lng_Close' => get_text('Close'),
 		'Lng_Error' => get_text('Error'),
 		'Lng_Target' => get_text('Target'),
 		'Lng_Date' => get_text('Date', 'Tournament'),
