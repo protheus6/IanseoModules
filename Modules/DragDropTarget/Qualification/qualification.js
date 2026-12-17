@@ -428,9 +428,46 @@ function pqInitHoverStructure() {
 
 function pqInitHoverCategory() {
     $(document).on('mouseenter', '.pq-halo-category', function () {
-        var catData = $(this).data('pq-category');
+        var cat = $(this).data('pq-category');
+        // Libellés des blasons des archers de la catégorie survolée (pour le récapitulatif)
+        var aliases = {};
         $('.pq-halo-archer').each(function () {
-            if ($(this).data('pq-category') === catData) {
+            if ($(this).data('pq-category') !== cat) return;
+            var k = pqBlasonKey(this);
+            aliases[k] = true;
+        });
+        $('.pq-halo-archer').each(function () {
+            if ($(this).data('pq-category') === cat) {
+                $(this).addClass('pq-archer-hl').removeClass('pq-archer-dim');
+            } else {
+                $(this).addClass('pq-archer-dim').removeClass('pq-archer-hl');
+            }
+        });
+        // Blasons des cibles : uniquement ceux devant lesquels tire VRAIMENT un archer de la catégorie
+        // (même type de blason pour plusieurs catégories => seuls ceux de la catégorie survolée s'allument).
+        var hlFaces = [];
+        $('.qp-cible-names').each(function () {
+            var orders = {}, any = false;
+            $(this).find('.pq-halo-archer').each(function () {
+                if ($(this).data('pq-category') !== cat) return;
+                var o = String($(this).closest('.qp-vague-slot').find('.cibleLetter').val());
+                if (o) { orders[o] = true; any = true; }
+            });
+            if (!any) return;
+            $(this).siblings('.qp-cible-card').find('.pq-halo-blason').each(function () {
+                var vo = String($(this).data('vagueOrders') || '').split(',');
+                for (var i = 0; i < vo.length; i++) { if (orders[vo[i]]) { hlFaces.push(this); break; } }
+            });
+        });
+        $('.pq-halo-blason').not('.qp-accordion-item').each(function () {
+            var match;
+            if ($(this).closest('.qp-cible-card').length) {
+                match = hlFaces.indexOf(this) !== -1;
+            } else {
+                // récapitulatif : pas de cible, on se base sur le libellé des blasons de la catégorie
+                match = !!aliases[pqBlasonKey(this)];
+            }
+            if (match) {
                 $(this).addClass('pq-archer-hl').removeClass('pq-archer-dim');
             } else {
                 $(this).addClass('pq-archer-dim').removeClass('pq-archer-hl');
@@ -438,28 +475,27 @@ function pqInitHoverCategory() {
         });
     });
     $(document).on('mouseleave', '.pq-halo-category', function () {
-        $('.pq-halo-archer').removeClass('pq-archer-hl pq-archer-dim');
+        $('.pq-halo-archer, .pq-halo-blason').removeClass('pq-archer-hl pq-archer-dim');
     });
 }
 
+// Clé de comparaison d'un blason : son libellé (alias). Les archers et les blasons de la cible portent
+// l'id numérique dans data-pq-blason et le libellé dans data-pq-blason-alias ; les lignes de la liste
+// « par blason » portent directement le libellé dans data-pq-blason ; le récapitulatif a data-face.
+function pqBlasonKey(el) {
+    var k = el.getAttribute('data-pq-blason-alias');
+    if (k === null || k === '') k = el.getAttribute('data-face');
+    if (k === null || k === '') k = el.getAttribute('data-pq-blason');
+    return k;
+}
 function pqInitHoverBlason() {
     $(document).on('mouseenter', '.pq-halo-blason', function () {
-        var blasonAlias = $(this).data('pq-blason');
-        var distance    = $(this).data('pq-distance') || 0; // 0 = no distance filter
-        $('.pq-halo-archer').each(function () {
-            var aliasMatch = $(this).data('pq-blason') === blasonAlias;
-            var distMatch  = !distance || Number($(this).data('pq-distance')) === distance;
-            if (aliasMatch && distMatch) {
-                $(this).addClass('pq-archer-hl').removeClass('pq-archer-dim');
-            } else {
-                $(this).addClass('pq-archer-dim').removeClass('pq-archer-hl');
-            }
-        });
-        $('.pq-halo-blason').each(function () {
-            // data-pq-blason-alias present on target images (numeric ID in data-pq-blason)
-            // data-pq-blason alone (alias string) on accordion items
-            var aliasMatch = $(this).data('pq-blason') === blasonAlias;
-            var distMatch  = !distance || Number($(this).data('pq-distance')) === distance;
+        var blasonAlias = pqBlasonKey(this);
+        var distance    = Number($(this).data('pq-distance')) || 0; // 0 = pas de filtre de distance
+        $('.pq-halo-archer, .pq-halo-blason').each(function () {
+            var aliasMatch = pqBlasonKey(this) === blasonAlias;
+            var d = $(this).data('pq-distance');
+            var distMatch  = !distance || d === undefined || Number(d) === distance; // récap : pas de distance
             if (aliasMatch && distMatch) {
                 $(this).addClass('pq-archer-hl').removeClass('pq-archer-dim');
             } else {
@@ -468,8 +504,7 @@ function pqInitHoverBlason() {
         });
     });
     $(document).on('mouseleave', '.pq-halo-blason', function () {
-        $('.pq-halo-archer').removeClass('pq-archer-hl pq-archer-dim');
-        $('.pq-halo-blason').removeClass('pq-archer-hl pq-archer-dim');
+        $('.pq-halo-archer, .pq-halo-blason').removeClass('pq-archer-hl pq-archer-dim');
     });
 }
 

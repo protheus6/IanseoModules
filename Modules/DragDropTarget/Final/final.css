@@ -592,15 +592,24 @@ col.pf-col-add    { width: var(--pf-col-add);     }
 .pf-tile:active { cursor: grabbing; }
 
 /* Highlight on hover: same category */
+/* Fondu progressif : la transition est sur l'état de base (retour en douceur à la sortie)
+   et la classe -dim ajoute un petit délai à l'entrée (un survol furtif ne fait rien clignoter). */
+:root {
+    --dd-fade-in: .45s;      /* durée de l'estompage */
+    --dd-fade-delay: .3s;    /* délai avant que l'estompage démarre */
+    --dd-fade-out: .35s;     /* durée du retour à la normale */
+}
+.pf-tile {
+    transition: opacity var(--dd-fade-out) ease, filter var(--dd-fade-out) ease, box-shadow var(--dd-fade-out) ease;
+}
 .pf-tile-hl {
     box-shadow: 0 0 0 2px rgba(0,0,0,.55), 0 2px 7px rgba(0,0,0,.22);
     position: relative;
-    transition: box-shadow .12s, opacity .12s, filter .12s;
 }
 .pf-tile-dim {
     opacity: .60;
     filter: grayscale(20%);
-    transition: opacity .12s, filter .12s;
+    transition: opacity var(--dd-fade-in) ease var(--dd-fade-delay), filter var(--dd-fade-in) ease var(--dd-fade-delay), box-shadow var(--dd-fade-out) ease;
 }
 
 /* Tile header */
