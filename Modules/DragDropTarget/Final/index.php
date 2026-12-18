@@ -176,7 +176,7 @@ include('Common/Templates/head.php');
   <!-- ---- Configuration panel (left) ---- -->
   <div class="pf-config-col">
     <div class="pf-config-panel">
-      <div class="pf-config-title"><?= get_text('Configuration', 'Tournament') ?></div>
+      <div class="pf-config-title"><?= get_text('Configuration', 'DragDropTarget') ?></div>
 
       <div class="pf-config-section">
         <strong><?= get_text('Team') ?></strong>
@@ -225,7 +225,7 @@ include('Common/Templates/head.php');
             <select id="pfTrainEvSelect" class="pf-train-ev-select"></select>
           </label>
           <div class="pf-train-modal-btns">
-            <button class="Button" onclick="pfAddTrainingConfirm()"><?= get_text('CmdAdd') ?></button>
+            <button class="Button" onclick="pfAddTrainingConfirm()"><?= get_text('CmdAdd', 'DragDropTarget') ?></button>
             <button class="Button" onclick="pfCloseTrainModal()"><?= get_text('CmdCancel') ?></button>
           </div>
         </div>
