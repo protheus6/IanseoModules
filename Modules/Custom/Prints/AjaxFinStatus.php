@@ -126,6 +126,19 @@ foreach ($team as $sk => $cells) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// POULES (ROUND ROBIN) : mêmes calculs que la page (PrnPoolGrid.inc.php)
+// ═══════════════════════════════════════════════════════════════════════════════
+require_once(__DIR__ . '/PrnPoolGrid.inc.php');
+$pools = array();
+foreach (array(0 => 'rri', 1 => 'rrt') as $rrTeam => $rrSec) {
+	$rrGrid = pg_buildScoreGrid(pg_fetchMatchRows($_SESSION['TourId'], $rrTeam), array(
+		'today'      => !empty($_GET[$rrSec . '_today']) ? date('Y-m-d') : '',
+		'unfinished' => !empty($_GET[$rrSec . '_unfinished']),
+	));
+	list($pools[$rrSec], $pools[$rrSec . 'Ses']) = pg_statusMap($rrGrid);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // Sortie JSON
 // ═══════════════════════════════════════════════════════════════════════════════
 echo json_encode(array(
@@ -133,4 +146,8 @@ echo json_encode(array(
 	'indSes'  => $indSes,
 	'team'    => $team,
 	'teamSes' => $teamSes,
+	'rri'     => $pools['rri'],
+	'rriSes'  => $pools['rriSes'],
+	'rrt'     => $pools['rrt'],
+	'rrtSes'  => $pools['rrtSes'],
 ));

@@ -43,6 +43,25 @@ menus d'iAnseo. Accessible depuis le menu **Outils → Impression**.
       sous-épreuve, les perdants apparaissent avec leur classement. Les
       BYE sont déduits automatiquement. A4 paysage jusqu'à 32 places,
       A3 au-delà (`&Format=A4` ou `&Format=A3` pour forcer).
+  - **Feuilles de marque des Poules** *(si une épreuve a des poules Round
+    Robin)* : une ligne par poule, une colonne par tour, avec le même code
+    couleur mis à jour automatiquement. Chaque case imprime les feuilles de
+    marque standard d'ianseo de ce tour de cette poule ; le nom de la poule
+    imprime tous ses tours, la dernière ligne un tour de toutes les poules.
+    Filtres : programme du jour, masquer les tours terminés, avec scores,
+    avec QR code (QR code ISK sur chaque feuille ; coché par défaut quand
+    ISK est en mode « lite », comme l'écran d'impression d'ianseo).
+  - **Tableaux de Poules** : « Toutes les poules » et une ligne par épreuve.
+    Le PDF (`PrnPoolGrid.php`) montre pour chaque poule un **tableau
+    croisé** (score de chaque rencontre lu depuis la ligne : vert victoire,
+    rose défaite, jaune nul, bleu en cours, « B » gagné au barrage ;
+    victoires, sets ou total, points, rang provisoire tant que la poule
+    n'est pas finie) et le **programme tour par tour** (cible, match,
+    score, exempts), puis le **classement à l'issue des matchs de
+    poules** calculé par ianseo (victoires, points, départages, barrage,
+    qualifiés). Deux poules côte à côte quand elles tiennent en largeur,
+    sinon une par ligne ; un classement général toutes poules quand ianseo
+    l'a calculé.
 - **Fin du concours** : livret complet des résultats (qualifs + finales),
   et liste des médailles, filtrables par nombre de places et région/dépt.
 
