@@ -37,8 +37,14 @@ menus d'iAnseo. Accessible depuis le menu **Outils → Impression**.
     Un clic ouvre un seul PDF (`PrnBracketFull.php`) qui contient :
     - les poules et matchs Round Robin de l'épreuve, s'il y en a ;
     - son **tableau complet** : une colonne par tour, tous les matchs du
-      tour rangés par place (sous-épreuves incluses), cible, tête de
-      série, drapeau, club, score et barrage ; trait vert vers le match
+      tour rangés par place (sous-épreuves incluses : « Duels » en
+      individuel, « Matchs » par équipes et en double mixte), cible, tête
+      de série, drapeau, club, score et barrage. Sous chaque tour,
+      l'horaire prévu au programme des finales (« Phases sans horaire »
+      s'il n'y en a pas) ; si tout se joue le même jour, le jour est sous
+      le titre de l'épreuve et les colonnes n'ont que l'heure ; la finale
+      Bronze et les matchs de classement joués à une autre heure que leur
+      colonne l'indiquent dans leur bandeau. Trait vert vers le match
       suivant du vainqueur, trait rouge vers celui du perdant. Sans
       sous-épreuve, les perdants apparaissent avec leur classement. Les
       BYE sont déduits automatiquement. A4 paysage jusqu'à 32 places,

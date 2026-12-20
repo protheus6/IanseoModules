@@ -37,10 +37,62 @@ function bf_ord($n) {
 	return $n == 1 ? '1ère' : $n . 'ème';
 }
 
-/** « Match pour la 5ème place » ou « Match de la 9ème place à la 16ème place ». */
-function bf_placeLabel($from, $to) {
-	if ($to <= $from + 1) return 'Match pour la ' . bf_ord($from) . ' place';
-	return 'Match de la ' . bf_ord($from) . ' place à la ' . bf_ord($to) . ' place';
+/**
+ * « Duel pour la 5ème place » ou « Duels de la 9ème place à la 16ème place » en individuel ;
+ * « Match… » / « Matchs… » pour les équipes et les doubles mixtes.
+ */
+function bf_placeLabel($from, $to, $team = 0) {
+	$word = $team ? 'Match' : 'Duel';
+	if ($to <= $from + 1) return $word . ' pour la ' . bf_ord($from) . ' place';
+	return $word . 's de la ' . bf_ord($from) . ' place à la ' . bf_ord($to) . ' place';
+}
+
+/** Horaires prévus « AAAA-MM-JJ HH:MM:SS » (FinSchedule) regroupés par jour : date => heures triées. */
+function bf_schedParse($keys) {
+	$byDate = array();
+	foreach ($keys as $k) {
+		if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/', trim((string)$k), $r) || intval($r[1]) == 0) continue;
+		$d = $r[1] . '-' . $r[2] . '-' . $r[3];
+		if (!isset($byDate[$d])) $byDate[$d] = array();
+		if (isset($r[4]) && $r[4] !== '') $byDate[$d][$r[4] . ':' . $r[5]] = true;
+	}
+	ksort($byDate);
+	foreach ($byDate as $d => $times) {
+		ksort($times);
+		$byDate[$d] = array_keys($times);
+	}
+	return $byDate;
+}
+
+/** Jour AAAA-MM-JJ : « Dim. 15/06/2025 », ou « Dimanche 15/06/2025 » en forme longue. */
+function bf_dayText($d, $long = false) {
+	$days = $long
+		? array('Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi')
+		: array('Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.');
+	$ts = mktime(12, 0, 0, intval(substr($d, 5, 2)), intval(substr($d, 8, 2)), intval(substr($d, 0, 4)));
+	return $days[intval(date('w', $ts))] . ' ' . date('d/m/Y', $ts);
+}
+
+/**
+ * Texte d'un horaire prévu : « Dim. 15/06/2025 à 15:15 », « Dim. 15/06/2025 de 15:15 à 16:45 »…
+ * Si $sameDay (AAAA-MM-JJ) est le seul jour concerné, l'heure seule : « 17:45 », « 16:45 à 17:15 ».
+ * '' s'il n'y a aucun horaire.
+ */
+function bf_schedText($keys, $sameDay = '') {
+	$byDate = bf_schedParse($keys);
+	if (!$byDate) return '';
+	if ($sameDay !== '' && array_keys($byDate) === array($sameDay) && $byDate[$sameDay]) {
+		$t = $byDate[$sameDay];
+		return count($t) == 1 ? $t[0] : $t[0] . ' à ' . end($t);
+	}
+	$parts = array();
+	foreach ($byDate as $d => $times) {
+		$txt = bf_dayText($d);
+		if (count($times) == 1) $txt .= ' à ' . $times[0];
+		elseif ($times) $txt .= ' de ' . $times[0] . ' à ' . end($times);
+		$parts[] = $txt;
+	}
+	return implode(' / ', $parts);
 }
 
 /** Nom de colonne d'après la phase affichée par ianseo (namePhase). */
@@ -153,7 +205,6 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 	$top = $root;
 	for ($i = 0; $i < 20 && ($p = $parentOf($top)) !== ''; $i++) $top = $p;
 	$seed = array();
-	$entrants = array(); // participants réels du premier tour (sans les BYE)
 	if (!empty($M[$top])) {
 		$topBit = $bitF($top);
 		foreach ($M[$top] as $m => $it) {
@@ -161,7 +212,6 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 			for ($s = 0; $s < 2; $s++) {
 				$id = bf_slotId($it, $s, $team);
 				$pos = bf_val($it, $s, 'position');
-				if ($id !== '') $entrants[$id] = true;
 				if ($id !== '' && $pos) $seed[$id] = $pos;
 			}
 		}
@@ -254,7 +304,8 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 			}
 
 			$matches[$c . '#' . $m] = array('kind' => 'match', 'ev' => $c, 'm' => $m, 'col' => $col, 'k' => $k,
-				'group' => ($m < 2 ? 'G' : ($m < 4 ? 'B' : bf_phase($m))), 'win' => $win, 'st' => $st, 'slots' => $slots, 'label' => '');
+				'group' => ($m < 2 ? 'G' : ($m < 4 ? 'B' : bf_phase($m))), 'win' => $win, 'st' => $st, 'slots' => $slots, 'label' => '',
+				'when' => (string)bf_val($it, 0, 'scheduledKey'));
 		}
 	}
 
@@ -333,7 +384,36 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 		$maxK = max($maxK, $box['k']);
 	}
 
-	// Libellés : un par groupe de matchs consécutifs d'une même épreuve et d'une même phase
+	// Horaire prévu de chaque colonne, affiché sous son titre : celui des matchs de l'épreuve
+	// dessinée (le titre est sa phase), finale Bronze à part : la dernière colonne a celui de la
+	// finale Or. Colonne sans match de l'épreuve dessinée : celui de tous ses matchs.
+	$rootWhen = array();
+	$allWhen = array();
+	foreach ($matches as $mt) {
+		if ($mt['kind'] !== 'match') continue;
+		$allWhen[$mt['col']][] = $mt['when'];
+		if ($mt['ev'] === $root && $mt['group'] !== 'B') $rootWhen[$mt['col']][] = $mt['when'];
+	}
+	$colKeys = array();
+	$colSched = array();
+	$colDay = array();
+	for ($col = 1; $col <= $nCols; $col++) {
+		$colKeys[$col] = !empty($rootWhen[$col]) ? $rootWhen[$col] : (isset($allWhen[$col]) ? $allWhen[$col] : array());
+		$colSched[$col] = bf_schedText($colKeys[$col]);
+		$days = array_keys(bf_schedParse($colKeys[$col]));
+		$colDay[$col] = count($days) == 1 ? $days[0] : '';
+	}
+	// Toutes les phases de la page le même jour : le jour va sous le titre de l'épreuve,
+	// les colonnes et les bandeaux n'ont que l'heure
+	$pageDays = array();
+	foreach ($allWhen as $list) {
+		foreach (bf_schedParse($list) as $d => $t) $pageDays[$d] = true;
+	}
+	$pageDay = count($pageDays) == 1 ? key($pageDays) : '';
+
+	// Libellés : un par groupe de matchs consécutifs d'une même épreuve et d'une même phase.
+	// Horaire du groupe à côté du libellé (finale Bronze comprise) seulement s'il diffère de celui
+	// de la colonne ; heure seule si c'est le même jour.
 	$byCol = array();
 	foreach ($matches as $key => $mt) $byCol[$mt['col']][$mt['k']] = $key;
 	foreach ($byCol as $col => $list) {
@@ -345,8 +425,9 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 			$gk = $mt['ev'] . '|' . $mt['group'];
 			if ($prev !== null && $prev['gk'] === $gk && $prev['k'] == $k - 1) {
 				$groups[count($groups) - 1]['n']++;
+				$groups[count($groups) - 1]['keys'][] = $key;
 			} else {
-				$groups[] = array('first' => $key, 'n' => 1);
+				$groups[] = array('first' => $key, 'n' => 1, 'keys' => array($key));
 			}
 			$prev = array('gk' => $gk, 'k' => $k);
 		}
@@ -357,12 +438,26 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 				$label = 'Éliminés en ' . lcfirst(bf_phaseName(namePhase(intval($evs[$c]->EvFinalFirstPhase), $mt['P'])));
 			} elseif ($c === $root) {
 				if ($mt['group'] !== 'B') continue; // titre de colonne
-				$label = $rootR == 1 ? 'Finale Bronze' : bf_placeLabel($rootR + 2, $rootR + 3);
+				$label = $rootR == 1 ? 'Finale Bronze' : bf_placeLabel($rootR + 2, $rootR + 3, $team);
 			} else {
 				$from = $placeOf($c) + ($mt['m'] - bf_base($mt['m']));
-				$label = bf_placeLabel($from, $from + 2 * $g['n'] - 1);
+				$label = bf_placeLabel($from, $from + 2 * $g['n'] - 1, $team);
+			}
+			$when = '';
+			if ($mt['kind'] === 'match') {
+				$gKeys = array();
+				foreach ($g['keys'] as $gk2) {
+					if ($matches[$gk2]['kind'] === 'match') $gKeys[] = $matches[$gk2]['when'];
+				}
+				$full = bf_schedText($gKeys);
+				if ($full === '') {
+					if ($colSched[$col] !== '') $when = 'sans horaire';
+				} elseif ($full !== $colSched[$col]) {
+					$when = bf_schedText($gKeys, $pageDay !== '' ? $pageDay : $colDay[$col]);
+				}
 			}
 			$matches[$g['first']]['label'] = $label;
+			$matches[$g['first']]['labelWhen'] = $when;
 		}
 	}
 
@@ -407,36 +502,30 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 	$ev = $evs[$root];
 	$title = $ev->EvCode . ' - ' . get_text($ev->EvEventName, '', '', true);
 
-	// Dernière place : nombre réel de participants (ex. 28 dans un tableau de 32),
-	// sinon nombre de qualifiés de l'épreuve, sinon taille du tableau
-	$nReal = count($entrants);
-	if (!$nReal && isset($evs[$top]->EvNumQualified)) $nReal = intval($evs[$top]->EvNumQualified);
-	$placeTo = $rootR + 2 * $rootBit - 1;
-	if ($nReal > 0) {
-		$lastReal = max(1, intval($evs[$top]->EvWinnerFinalRank)) + $nReal - 1;
-		if ($lastReal >= $rootR) $placeTo = min($placeTo, $lastReal);
-	}
-
 	$colTitles = array();
 	for ($col = 1; $col <= $nCols; $col++) {
 		if ($col == $nCols) {
-			$colTitles[$col] = $rootR == 1 ? 'Finale Or' : bf_placeLabel($rootR, $rootR + 1);
+			$colTitles[$col] = $rootR == 1 ? 'Finale Or' : bf_placeLabel($rootR, $rootR + 1, $team);
 		} else {
 			$P = $rootBit >> ($col - 1);
 			$colTitles[$col] = bf_phaseName(namePhase(intval($ev->EvFinalFirstPhase), $P));
 		}
 	}
 
+	$colScheds = array();
+	for ($col = 1; $col <= $nCols; $col++) {
+		$colScheds[$col] = $colSched[$col] === '' ? 'Phases sans horaire' : bf_schedText($colKeys[$col], $pageDay);
+	}
+
 	return array(
 		'root' => $root,
 		'title' => $title,
-		'subtitle' => (count($rowOff) > 1 ? 'Tableau complet' : 'Tableau')
-			. ($nCols > 1 ? ' (1er tour : ' . $colTitles[1] . ')' : '')
-			. ' - places ' . $rootR . ' à ' . $placeTo,
 		'team' => $team,
 		'nCols' => $nCols,
 		'nMatches' => $maxK + 1,
 		'colTitles' => $colTitles,
+		'colScheds' => $colScheds,
+		'day' => $pageDay !== '' ? bf_dayText($pageDay, true) : '',
 		'matches' => $matches,
 		'links' => $links,
 	);
@@ -548,9 +637,13 @@ function bf_drawPage($pdf, $model, $format = 'A4') {
 	$pdf->SetFont($font, 'B', 11);
 	$pdf->SetXY($x0, $y);
 	$pdf->Cell(($x1 - $x0) * 0.62, 6, $model['title'], 0, 0, 'L');
-	$pdf->SetFont($font, '', 8);
-	$pdf->SetXY($x0, $y + 5.5);
-	$pdf->Cell(($x1 - $x0) * 0.62, 4, $model['subtitle'], 0, 0, 'L');
+	// Toutes les phases le même jour : le jour sous le titre, l'heure seule dans les colonnes
+	$withDay = !empty($model['day']);
+	if ($withDay) {
+		$pdf->SetFont($font, 'B', 9);
+		$pdf->SetXY($x0, $y + 5.2);
+		$pdf->Cell(($x1 - $x0) * 0.62, 4, $model['day'], 0, 0, 'L');
+	}
 
 	$lx = $x1 - 62;
 	$ly = $y + 3;
@@ -565,8 +658,9 @@ function bf_drawPage($pdf, $model, $format = 'A4') {
 	$pdf->Cell(22, 4, 'perdant', 0, 0, 'L');
 
 	// Dimensions
-	$yHead = $y + 11;
-	$yGrid = $yHead + 5;
+	$yHead = $y + ($withDay ? 10 : 6.8);
+	$ySched = $yHead + 3.9;   // horaire prévu sous le titre de colonne
+	$yGrid = $ySched + 3.4;
 	$yEnd = $H - $bm - 1;
 	$nM = max(1, $model['nMatches']);
 	$pitch = min(18, ($yEnd - $yGrid) / $nM);
@@ -612,6 +706,19 @@ function bf_drawPage($pdf, $model, $format = 'A4') {
 		$pdf->SetXY($colX($col), $yHead);
 		$pdf->Cell($colW, 4.5, $model['colTitles'][$col], 0, 0, 'C');
 	}
+	foreach ($model['colScheds'] as $col => $txt) {
+		$none = ($txt === 'Phases sans horaire');
+		$pdf->SetFont($font, $none ? 'I' : '', 7);
+		$pdf->SetTextColor($none ? 130 : 60);
+		$fs = 7;
+		while ($fs > 4.5 && $pdf->GetStringWidth($txt) > $colW - 1) {
+			$fs -= 0.25;
+			$pdf->SetFont($font, $none ? 'I' : '', $fs);
+		}
+		$pdf->SetXY($colX($col), $ySched);
+		$pdf->Cell($colW, 3.5, $txt, 0, 0, 'C');
+	}
+	$pdf->SetTextColor(0);
 
 	// Bandeaux des sous-épreuves
 	$pdf->SetFillColor(225);
@@ -620,9 +727,29 @@ function bf_drawPage($pdf, $model, $format = 'A4') {
 		$bx = $colX($mt['col']);
 		$top = $yGrid + $mt['k'] * $pitch;
 		$pdf->Rect($bx, $top + $g * 0.08, $colW, $g * 0.84, 'F');
-		$pdf->SetFont($font, 'B', $fsLabel);
-		$pdf->SetXY($bx, $top + $g * 0.08);
-		$pdf->Cell($colW, $g * 0.84, $mt['label'], 0, 0, 'C');
+		// Libellé en gras, puis son horaire s'il y en a un (« Finale Bronze - 17:45 ») ;
+		// police réduite si la ligne ne tient pas dans la colonne
+		$when = !empty($mt['labelWhen']) ? ' - ' . $mt['labelWhen'] : '';
+		$fs = $fsLabel;
+		while (true) {
+			$pdf->SetFont($font, 'B', $fs);
+			$w1 = $pdf->GetStringWidth($mt['label']);
+			$pdf->SetFont($font, '', $fs);
+			$w2 = $when !== '' ? $pdf->GetStringWidth($when) : 0;
+			if ($w1 + $w2 <= $colW - 1 || $fs <= 3.5) break;
+			$fs -= 0.25;
+		}
+		$pdf->setCellPaddings(0, 0, 0, 0);
+		$pdf->SetXY($bx + max(0, ($colW - $w1 - $w2) / 2), $top + $g * 0.08);
+		$pdf->SetFont($font, 'B', $fs);
+		$pdf->Cell($w1, $g * 0.84, $mt['label'], 0, 0, 'L');
+		if ($when !== '') {
+			$pdf->SetFont($font, '', $fs);
+			$pdf->SetTextColor(60);
+			$pdf->Cell($w2, $g * 0.84, $when, 0, 0, 'L');
+			$pdf->SetTextColor(0);
+		}
+		$pdf->setCellPaddings(0.5, 0, 0.5, 0);
 	}
 
 	// Traits (sous les cases)
