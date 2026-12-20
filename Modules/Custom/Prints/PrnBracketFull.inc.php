@@ -311,20 +311,12 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 
 	// Perdants sans match suivant (pas de sous-épreuve, pas de petite finale) : affichés avec
 	// leur classement dans la colonne suivante, à la ligne de leur place, là où serait la
-	// sous-épreuve. Classement : celui calculé par ianseo, sinon la place du tour perdu.
-	$finRank = array();
-	foreach (array_unique(array_merge(array($top), array_keys($M))) as $c) {
-		if (empty($M[$c])) continue;
-		foreach ($M[$c] as $it) {
-			for ($s = 0; $s < 2; $s++) {
-				$id = bf_slotId($it, $s, $team);
-				$fr = intval(bf_val($it, $s, 'finRank'));
-				if ($id !== '' && $fr > 0 && !isset($finRank[$id])) $finRank[$id] = $fr;
-			}
-		}
-	}
+	// sous-épreuve. Classement : les perdants d'un même tour sont classés dans l'ordre de leur
+	// position (tête de série), à partir de la première place du tour ; tant que le tour n'est
+	// pas terminé, chacun a la première place du tour.
 	$rankBoxes = array();
 	$rankLinks = array();
+	$rankGroups = array();   // épreuve|phase => perdants (case, ligne, position) et tour terminé
 	foreach ($matches as $key => $mt) {
 		$m = $mt['m'];
 		$c = $mt['ev'];
@@ -365,17 +357,35 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 			$lst = 'B';
 		}
 		$rankBoxes[$bk]['st'][$s] = $lst;
+		$rg = $c . '|' . $P;
+		if (!isset($rankGroups[$rg])) {
+			$rankGroups[$rg] = array('from' => $placeOf($c) + ($P == 2 ? 2 : $P), 'done' => true, 'losers' => array());
+		}
 		if ($lst == 'B') continue; // pas de perdant (BYE) : ni nom ni trait
+		if ($mt['win'] === null) $rankGroups[$rg]['done'] = false; // match pas encore joué
 		if ($lst == 'P') {
 			$sl = $mt['slots'][$ls];
 			$sl['target'] = '';
 			$sl['score'] = '';
 			$sl['tb'] = '';
 			$sl['win'] = false;
-			$sl['rank'] = bf_ord(isset($finRank[$sl['id']]) ? $finRank[$sl['id']] : $placeOf($c) + ($P == 2 ? 2 : $P));
 			$rankBoxes[$bk]['slots'][$s] = $sl;
+			$rankGroups[$rg]['losers'][] = array('bk' => $bk, 's' => $s, 'pos' => intval($sl['pos']));
 		}
 		$rankLinks[] = array('type' => 'L', 'from' => $key, 'fromSlot' => $ls, 'to' => $bk, 'toSlot' => $s);
+	}
+	foreach ($rankGroups as $rg) {
+		$losers = $rg['losers'];
+		if ($rg['done']) {
+			usort($losers, function ($a, $b) {
+				$pa = $a['pos'] > 0 ? $a['pos'] : PHP_INT_MAX;
+				$pb = $b['pos'] > 0 ? $b['pos'] : PHP_INT_MAX;
+				return $pa <=> $pb;
+			});
+		}
+		foreach ($losers as $i => $l) {
+			$rankBoxes[$l['bk']]['slots'][$l['s']]['rank'] = bf_ord($rg['from'] + ($rg['done'] ? $i : 0));
+		}
 	}
 	foreach ($rankBoxes as $bk => $box) {
 		if ($box['st'][0] == 'B' && $box['st'][1] == 'B') continue; // que des BYE
@@ -458,6 +468,10 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 			}
 			$matches[$g['first']]['label'] = $label;
 			$matches[$g['first']]['labelWhen'] = $when;
+			// Finale Bronze à une autre heure que l'Or : son propre en-tête (si la place le permet)
+			if ($c === $root && $mt['kind'] === 'match' && $mt['group'] === 'B' && $when !== '' && $when !== 'sans horaire') {
+				$matches[$g['first']]['ownHead'] = true;
+			}
 		}
 	}
 
@@ -664,7 +678,36 @@ function bf_drawPage($pdf, $model, $format = 'A4') {
 	$yEnd = $H - $bm - 1;
 	$nM = max(1, $model['nMatches']);
 	$pitch = min(18, ($yEnd - $yGrid) / $nM);
-	$withHead = ($pitch >= 8.5);
+
+	// Finale Bronze à une autre heure que l'Or : elle descend sous son propre en-tête (titre +
+	// horaire, comme en haut de colonne). Place libre sous elle dans sa colonne : dernière case
+	// collée dessous, et hauteur libre après celle-ci (jusqu'à la case suivante ou le bas).
+	$headGap = 0.8;   // entre la case de l'Or et le titre de la Bronze
+	$headH = 7.3;     // titre + horaire
+	$freeBelow = function ($mt, $pitch) use ($model, $nM, $yEnd, $yGrid) {
+		$occ = array();
+		foreach ($model['matches'] as $m2) {
+			if ($m2['col'] == $mt['col']) $occ[$m2['k']] = true;
+		}
+		$last = $mt['k'];
+		while (isset($occ[$last + 1])) $last++;
+		$free = 0;
+		for ($j = $last + 1; $j < $nM && !isset($occ[$j]); $j++) $free += $pitch;
+		if ($j >= $nM) $free += $yEnd - $yGrid - $nM * $pitch;
+		return array($last, $free);
+	};
+	// Colonne pleine : toutes les cases rapetissent un peu pour libérer cette place en bas
+	// (en-têtes des cases gardés dès 8 mm par ligne au lieu de 8,5, polices inchangées)
+	$reserved = false;
+	foreach ($model['matches'] as $mt) {
+		if (empty($mt['ownHead'])) continue;
+		list(, $free) = $freeBelow($mt, $pitch);
+		if ($free < $headGap + $headH - $pitch * 0.2) {
+			$pitch = min(18, ($yEnd - $yGrid - $headGap - $headH - 0.1) / ($nM - 0.2));
+			$reserved = true;
+		}
+	}
+	$withHead = ($pitch >= ($reserved ? 8.0 : 8.5));
 	if ($withHead) {
 		$g = $pitch * 0.20;
 		$h = $pitch * 0.18;
@@ -693,11 +736,23 @@ function bf_drawPage($pdf, $model, $format = 'A4') {
 	$colX = function ($col) use ($xs, $colW, $gap) {
 		return $xs + ($col - 1) * ($colW + $gap);
 	};
-	$boxY = function ($k) use ($yGrid, $pitch, $g) {
-		return $yGrid + $k * $pitch + $g;
+	// Descente de la finale Bronze sous son en-tête : les cases collées dessous dans la colonne
+	// descendent d'autant ; sans assez de place malgré tout, on garde le bandeau.
+	$dy = array();
+	$ownHead = array();
+	$shift = $headGap + $headH - $g;
+	foreach ($model['matches'] as $key => $mt) {
+		if (empty($mt['ownHead'])) continue;
+		list($last, $free) = $freeBelow($mt, $pitch);
+		if ($free < $shift) continue;
+		for ($i = $mt['k']; $i <= $last; $i++) $dy[$mt['col']][$i] = $shift;
+		$ownHead[$key] = true;
+	}
+	$boxY = function ($k, $col = 0) use ($yGrid, $pitch, $g, $dy) {
+		return $yGrid + $k * $pitch + $g + (isset($dy[$col][$k]) ? $dy[$col][$k] : 0);
 	};
-	$slotY = function ($k, $s) use ($boxY, $h, $r) {
-		return $boxY($k) + $h + $r * ($s + 0.5);
+	$slotY = function ($k, $s, $col = 0) use ($boxY, $h, $r) {
+		return $boxY($k, $col) + $h + $r * ($s + 0.5);
 	};
 
 	// Titres de colonnes
@@ -722,10 +777,24 @@ function bf_drawPage($pdf, $model, $format = 'A4') {
 
 	// Bandeaux des sous-épreuves
 	$pdf->SetFillColor(225);
-	foreach ($model['matches'] as $mt) {
-		if ($mt['label'] === '') continue;
+	foreach ($ownHead as $key => $x) {
+		// En-tête de la finale Bronze, comme celui de l'Or en haut de colonne
+		$mt = $model['matches'][$key];
 		$bx = $colX($mt['col']);
-		$top = $yGrid + $mt['k'] * $pitch;
+		$ty = $boxY($mt['k'], $mt['col']) - $headH;
+		$pdf->SetFont($font, 'B', 8.5);
+		$pdf->SetXY($bx, $ty);
+		$pdf->Cell($colW, 4.5, $mt['label'], 0, 0, 'C');
+		$pdf->SetFont($font, '', 7);
+		$pdf->SetTextColor(60);
+		$pdf->SetXY($bx, $ty + 3.9);
+		$pdf->Cell($colW, 3.5, $mt['labelWhen'], 0, 0, 'C');
+		$pdf->SetTextColor(0);
+	}
+	foreach ($model['matches'] as $key => $mt) {
+		if ($mt['label'] === '' || isset($ownHead[$key])) continue;
+		$bx = $colX($mt['col']);
+		$top = $yGrid + $mt['k'] * $pitch + (isset($dy[$mt['col']][$mt['k']]) ? $dy[$mt['col']][$mt['k']] : 0);
 		$pdf->Rect($bx, $top + $g * 0.08, $colW, $g * 0.84, 'F');
 		// Libellé en gras, puis son horaire s'il y en a un (« Finale Bronze - 17:45 ») ;
 		// police réduite si la ligne ne tient pas dans la colonne
@@ -757,9 +826,9 @@ function bf_drawPage($pdf, $model, $format = 'A4') {
 		$a = $model['matches'][$ln['from']];
 		$b = $model['matches'][$ln['to']];
 		$xa = $colX($a['col']) + $colW;
-		$ya = $ln['fromSlot'] === null ? $boxY($a['k']) + $h + $r : $slotY($a['k'], $ln['fromSlot']);
+		$ya = $ln['fromSlot'] === null ? $boxY($a['k'], $a['col']) + $h + $r : $slotY($a['k'], $ln['fromSlot'], $a['col']);
 		$xb = $colX($b['col']);
-		$yb = $slotY($b['k'], $ln['toSlot']);
+		$yb = $slotY($b['k'], $ln['toSlot'], $b['col']);
 		$color = $ln['type'] == 'W' ? array(0, 150, 60) : array(210, 40, 40);
 		$pdf->SetLineStyle(array('width' => 0.3, 'color' => $color, 'dash' => 0));
 		$pdf->Line($xa, $ya, $xb, $yb);
@@ -770,7 +839,7 @@ function bf_drawPage($pdf, $model, $format = 'A4') {
 	$nameHead = $model['team'] ? 'Équipe' : 'Archer';
 	foreach ($model['matches'] as $mt) {
 		$bx = $colX($mt['col']);
-		$by = $boxY($mt['k']);
+		$by = $boxY($mt['k'], $mt['col']);
 		$isRank = ($mt['kind'] === 'rank');
 		if ($withHead) {
 			$pdf->SetFont($font, 'B', $fsHead);
