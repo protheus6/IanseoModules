@@ -48,8 +48,10 @@ menus d'iAnseo. Accessible depuis le menu **Outils → Impression**.
       classement joués à une autre heure que leur colonne l'indiquent dans
       leur bandeau. Trait vert vers le match
       suivant du vainqueur, trait rouge vers celui du perdant. Sans
-      sous-épreuve, les perdants apparaissent avec leur classement (les
-      perdants d'un même tour classés dans l'ordre de leur position). Les
+      sous-épreuve, les perdants apparaissent avec leur classement : les
+      perdants d'un même tour sont classés par les points de set (ou le
+      score en score cumulé) du match perdu ; en sets, à égalité, par le
+      nombre de sets gagnés sur tous leurs matchs ; sinon ex aequo. Les
       BYE sont déduits automatiquement. A4 paysage jusqu'à 32 places,
       A3 au-delà (`&Format=A4` ou `&Format=A3` pour forcer).
 - **Fin du concours** : livret complet des résultats (qualifs + finales),

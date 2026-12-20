@@ -311,12 +311,28 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 
 	// Perdants sans match suivant (pas de sous-épreuve, pas de petite finale) : affichés avec
 	// leur classement dans la colonne suivante, à la ligne de leur place, là où serait la
-	// sous-épreuve. Classement : les perdants d'un même tour sont classés dans l'ordre de leur
-	// position (tête de série), à partir de la première place du tour ; tant que le tour n'est
-	// pas terminé, chacun a la première place du tour.
+	// sous-épreuve. Classement des perdants d'un même tour, à partir de la première place du
+	// tour : par les points de set (système à sets) ou le score (score cumulé) du match perdu ;
+	// en sets, à égalité, celui qui a gagné le plus de sets sur tous ses matchs passe devant ;
+	// égalité restante : ex aequo. IRM (abandon, disqualification…) : après les autres. Tant
+	// que le tour n'est pas terminé, chacun a la première place du tour.
+	$setsWon = array();      // participant => sets gagnés (2 points de set) sur tous ses matchs
+	foreach ($M as $list) {
+		foreach ($list as $it) {
+			for ($s = 0; $s < 2; $s++) {
+				$id = bf_slotId($it, $s, $team);
+				if ($id === '') continue;
+				$n = 0;
+				foreach (explode('|', (string)bf_val($it, $s, 'setPointsByEnd')) as $p) {
+					if (trim($p) === '2') $n++;
+				}
+				$setsWon[$id] = (isset($setsWon[$id]) ? $setsWon[$id] : 0) + $n;
+			}
+		}
+	}
 	$rankBoxes = array();
 	$rankLinks = array();
-	$rankGroups = array();   // épreuve|phase => perdants (case, ligne, position) et tour terminé
+	$rankGroups = array();   // épreuve|phase => perdants (case, ligne, résultat) et tour terminé
 	foreach ($matches as $key => $mt) {
 		$m = $mt['m'];
 		$c = $mt['ev'];
@@ -370,21 +386,24 @@ function bf_buildModel($evs, $sections, $root, $team, $flagFor = null) {
 			$sl['tb'] = '';
 			$sl['win'] = false;
 			$rankBoxes[$bk]['slots'][$s] = $sl;
-			$rankGroups[$rg]['losers'][] = array('bk' => $bk, 's' => $s, 'pos' => intval($sl['pos']));
+			$it = $M[$c][$m];
+			$setMode = !empty($sections[$c]['meta']['matchMode']);
+			$irm = trim((string)bf_val($it, $ls, 'irmText')) !== '';
+			$rankGroups[$rg]['losers'][] = array('bk' => $bk, 's' => $s,
+				'val' => $irm ? -1 : intval(bf_val($it, $ls, $setMode ? 'setScore' : 'score')),
+				'sets' => ($setMode && !$irm && isset($setsWon[$sl['id']])) ? $setsWon[$sl['id']] : 0);
 		}
 		$rankLinks[] = array('type' => 'L', 'from' => $key, 'fromSlot' => $ls, 'to' => $bk, 'toSlot' => $s);
 	}
 	foreach ($rankGroups as $rg) {
-		$losers = $rg['losers'];
-		if ($rg['done']) {
-			usort($losers, function ($a, $b) {
-				$pa = $a['pos'] > 0 ? $a['pos'] : PHP_INT_MAX;
-				$pb = $b['pos'] > 0 ? $b['pos'] : PHP_INT_MAX;
-				return $pa <=> $pb;
-			});
-		}
-		foreach ($losers as $i => $l) {
-			$rankBoxes[$l['bk']]['slots'][$l['s']]['rank'] = bf_ord($rg['from'] + ($rg['done'] ? $i : 0));
+		foreach ($rg['losers'] as $l) {
+			$better = 0;   // perdants du tour classés devant
+			if ($rg['done']) {
+				foreach ($rg['losers'] as $o) {
+					if ($o['val'] > $l['val'] || ($o['val'] == $l['val'] && $o['sets'] > $l['sets'])) $better++;
+				}
+			}
+			$rankBoxes[$l['bk']]['slots'][$l['s']]['rank'] = bf_ord($rg['from'] + $better);
 		}
 	}
 	foreach ($rankBoxes as $bk => $box) {
