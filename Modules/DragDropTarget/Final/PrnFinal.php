@@ -234,11 +234,25 @@ switch ($type) {
 
     // ---- Faces to set up: per slot / wave, one card per target ----
     case 'blason':
-        $perRow = 7;
+        $perRow = 8;                  // 16 targets on two lines: two slots per page
         $gap    = 1.5;
         $cardW  = ($width - ($perRow - 1) * $gap) / $perRow;
-        $cardH  = 33;
+        $faceH  = 24;                  // height kept for the face on each card
+        $cardH  = $faceH + 19;
         if (empty($data['sections'])) $empty($data['empty'] ?? '');
+        // One scale for the whole document, so that the faces compare as in reality
+        // (a 60cm trispot is 1.5 times a 40cm one): the largest that lets every face fit.
+        // 'size' is the real width of the face in cm.
+        $mmPerCm = null;
+        foreach ($data['sections'] ?? [] as $s) {
+            foreach ($s['cards'] ?? [] as $c) {
+                if (!empty($c['free'])) continue;
+                $cm  = max(1, (int)($c['size'] ?? 40));
+                $qty = max(1, min(2, (int)($c['qty'] ?? 1)));
+                $fit = min(($cardW / $qty - 2) / $cm, $faceH / ($cm * qp_pdf_ratio(pf_svg($c['svg'] ?? ''))));
+                $mmPerCm = $mmPerCm === null ? $fit : min($mmPerCm, $fit);
+            }
+        }
         foreach ($data['sections'] ?? [] as $s) {
             $cards = $s['cards'] ?? [];
             $lines = (int)ceil(count($cards) / $perRow);
@@ -297,15 +311,15 @@ switch ($type) {
                 $qty   = max(1, min(2, (int)($c['qty'] ?? 1)));
                 $svg   = pf_svg($c['svg'] ?? '');
                 $ratio = qp_pdf_ratio($svg);
-                $size  = min($cardW / $qty - 2, 14 / $ratio);
+                $size  = max(1, (int)($c['size'] ?? 40)) * $mmPerCm;
                 for ($q = 0; $q < $qty; $q++) {
-                    qp_pdf_face($pdf, $svg, $x + $cardW * ($q + 0.5) / $qty, $y + 5.5 + (14 - $size * $ratio) / 2, $size);
+                    qp_pdf_face($pdf, $svg, $x + $cardW * ($q + 0.5) / $qty, $y + 5.5 + ($faceH - $size * $ratio) / 2, $size);
                 }
                 if (!empty($c['co'])) $pdf->SetTextColor(204, 0, 0);
-                pf_line($pdf, $x, $y + 20, $cardW, 3.5, $c['face'] ?? '', 6.5, 'B');
+                pf_line($pdf, $x, $y + $faceH + 6, $cardW, 3.5, $c['face'] ?? '', 6.5, 'B');
                 $pdf->SetDefaultColor();
-                pf_line($pdf, $x, $y + 24, $cardW, 4, $c['event'] ?? '', 8, 'B');
-                pf_line($pdf, $x, $y + 28, $cardW, 3.5, $c['phase'] ?? '', 6.5);
+                pf_line($pdf, $x, $y + $faceH + 10, $cardW, 4, $c['event'] ?? '', 8, 'B');
+                pf_line($pdf, $x, $y + $faceH + 14, $cardW, 3.5, $c['phase'] ?? '', 6.5);
             }
             $pdf->SetY($y + $cardH + 4);
         }

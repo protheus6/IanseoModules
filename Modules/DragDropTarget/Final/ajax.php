@@ -178,6 +178,7 @@ switch ($action) {
             $key = $r->TarDescr . '-' . intval($r->EvTargetSize);
             $evFaces[$r->EvCode] = [
                 'svg'   => $svgMap[$key] ?? '0.svg',
+                'size'  => QP_Blason::tailleForKey($key), // real width in cm, to draw to scale
                 'label' => $labelMap[$key] ?? ($r->TarDescr ? '⌀' . intval($r->EvTargetSize) : ''),
                 // Compound ("CO") target face: flagged so the UI can highlight it,
                 // since it's easy to mix up with the look-alike CL face.

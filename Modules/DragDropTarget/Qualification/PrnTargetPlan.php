@@ -30,8 +30,40 @@ function qp_pdf_face_label(IanseoPdf $pdf, QP_Blason $blason, float $cx, float $
     if ($faded) $pdf->SetAlpha(1);
 }
 
-// One target card in the box ($x, $y, $w, $h)
-function qp_pdf_cible(IanseoPdf $pdf, QP_Cible $cible, float $x, float $y, float $w, float $h): void
+// Largest scale (mm per cm of real face) at which every face of this card fits in it.
+// $iw / $zh: width and height of the face zone, same geometry as qp_pdf_cible().
+function qp_pdf_cible_scale(QP_Cible $cible, float $iw, float $zh, float $labelH): float
+{
+    $screen = $iw / 148; // screen px → mm (the card is 148px wide on screen)
+    $max    = $screen;
+    $fit    = function (QP_Blason $b, float $maxW, float $maxH) use (&$max) {
+        $max = min($max, min($maxW, $maxH / qp_pdf_ratio($b->svgFile)) / max(1, $b->imgTaille));
+    };
+    $layout = $cible->faceLayout();
+    switch ($layout['type']) {
+        case 'three':
+            foreach ($layout['slots'] as $slot) $fit($slot['blason'], $iw / 2, $zh / 2 - $labelH - 1);
+            break;
+        case 'full':
+            $fit($layout['blason'], $iw, min(106 * $screen, $zh - $labelH - 1));
+            break;
+        case 'columns':
+            $colW = $iw / count($layout['columns']);
+            foreach ($layout['columns'] as $column) {
+                $n = count($column['entries']);
+                if (!$n) continue;
+                $row = ($column['direction'] === 'row');
+                foreach ($column['entries'] as $e) {
+                    $fit($e['blason'], $row ? $colW / $n - 0.5 : $colW - 0.5,
+                                       $row ? $zh - $labelH - 1 : $zh / $n - $labelH - 0.5);
+                }
+            }
+    }
+    return $max;
+}
+
+// One target card in the box ($x, $y, $w, $h), faces drawn at $k mm per cm
+function qp_pdf_cible(IanseoPdf $pdf, QP_Cible $cible, float $x, float $y, float $w, float $h, float $k): void
 {
     // Same status texts and colours as the on-screen card
     static $levels = [
@@ -89,7 +121,6 @@ function qp_pdf_cible(IanseoPdf $pdf, QP_Cible $cible, float $x, float $y, float
     $pdf->Rect($zx, $zy, $iw, $zh, 'F');
     $pdf->SetDefaultColor();
 
-    $k      = $iw / 148; // screen px → mm (the card is 148px wide on screen)
     $labelH = 3;
     $layout = $cible->faceLayout();
 
@@ -98,7 +129,7 @@ function qp_pdf_cible(IanseoPdf $pdf, QP_Cible $cible, float $x, float $y, float
             foreach ($layout['slots'] as $slot) {
                 $b    = $slot['blason'];
                 $ratio = qp_pdf_ratio($b->svgFile);
-                $size = min($b->imgTaille * $k, ($zh / 2 - $labelH - 1) / $ratio);
+                $size = $b->imgTaille * $k;
                 $cx   = $zx + $iw * ['2/4' => 0.5, '1/3' => 0.25, '3/5' => 0.75][$slot['col']];
                 $sy   = $zy + ($slot['row'] == '2' ? $zh / 2 : 0) + ($zh / 2 - $size * $ratio - $labelH) / 2;
                 qp_pdf_face($pdf, $b->svgFile, $cx, $sy, $size, $slot['overlay']);
@@ -109,7 +140,7 @@ function qp_pdf_cible(IanseoPdf $pdf, QP_Cible $cible, float $x, float $y, float
         case 'full':
             $b    = $layout['blason'];
             $ratio = qp_pdf_ratio($b->svgFile);
-            $size = min($b->imgTaille * $k, 106 * $k / $ratio, ($zh - $labelH - 1) / $ratio);
+            $size = $b->imgTaille * $k;
             $high = $size * $ratio;
             $cx   = $zx + $iw / 2;
             // U11: aligned to the bottom, label above the face
@@ -124,11 +155,8 @@ function qp_pdf_cible(IanseoPdf $pdf, QP_Cible $cible, float $x, float $y, float
                 $n = count($column['entries']);
                 if (!$n) continue;
                 $row = ($column['direction'] === 'row');
-                // Largest size that fits the column, whatever the stacking direction
-                $maxW = $row ? $colW / $n - 0.5 : $colW - 0.5;
-                $maxH = $row ? $zh - $labelH - 1 : $zh / $n - $labelH - 0.5;
                 $ratios = array_map(fn($e) => qp_pdf_ratio($e['blason']->svgFile), $column['entries']);
-                $sizes  = array_map(fn($e, $r) => min($e['blason']->imgTaille * $k, $maxW, $maxH / $r), $column['entries'], $ratios);
+                $sizes  = array_map(fn($e) => $e['blason']->imgTaille * $k, $column['entries']);
                 $highs  = array_map(fn($s, $r) => $s * $r, $sizes, $ratios);
                 $total  = $row ? max($highs) + $labelH : array_sum($highs) + $n * $labelH;
                 $sy = $layout['isU11'] ? $zy + $zh - $total - 0.5 : $zy + ($zh - $total) / 2;
@@ -175,9 +203,15 @@ foreach ($heads as $i => $head) {
 }
 $pdf->Ln();
 
+// Same scale for every picture: the largest that keeps each one within 28 x 30 mm
+$scale = 0.25;
+foreach ($session->blasonCountGrouped() as $blason) {
+    $scale = min($scale, min(28, 30 / qp_pdf_ratio($blason->svgFile)) / max(1, $blason->imgTaille));
+}
+
 foreach ($session->blasonCountGrouped() as $blason) {
     $ratio = qp_pdf_ratio($blason->svgFile);
-    $size  = min($blason->imgTaille * 0.25, 30 / $ratio);
+    $size  = $blason->imgTaille * $scale;
     $rowH  = max($size * $ratio + 3, 9);
     if ($pdf->GetY() + $rowH > $pdf->getPageHeight() - 20) {
         $pdf->AddPage();
@@ -205,6 +239,17 @@ $cardW = ($pdf->getPageWidth() - 2 * IanseoPdf::sideMargin - ($cols - 1) * $gap)
 $cardH = 58;
 $top   = 0;
 
+// All the targets first: the scale is the same for the whole plan, so that the faces
+// compare as in reality (a 60cm trispot is 1.5 times a 40cm one)
+$cibles = [];
+$k      = null;
+for ($i = 0; $i < $session->targets; $i++) {
+    $cibles[$i] = new QP_Cible($_SESSION['TourId'], $sessId, $session->firstTarget + $i, $session);
+    // Face zone of a card: 1 mm padding, 14 mm of headings; 3 mm per face label
+    $max = qp_pdf_cible_scale($cibles[$i], $cardW - 2, $cardH - 15, 3);
+    $k   = $k === null ? $max : min($k, $max);
+}
+
 for ($i = 0; $i < $session->targets; $i++) {
     if ($i % ($cols * $rows) === 0) {
         $pdf->AddPage();
@@ -213,10 +258,10 @@ for ($i = 0; $i < $session->targets; $i++) {
     }
     $pos = $i % ($cols * $rows);
     qp_pdf_cible($pdf,
-        new QP_Cible($_SESSION['TourId'], $sessId, $session->firstTarget + $i, $session),
+        $cibles[$i],
         IanseoPdf::sideMargin + ($pos % $cols) * ($cardW + $gap),
         $top + intdiv($pos, $cols) * ($cardH + $gap),
-        $cardW, $cardH);
+        $cardW, $cardH, $k);
 }
 
 $pdf->Output('TargetPlan-' . $sessId . '.pdf', 'I');

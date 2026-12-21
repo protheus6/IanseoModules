@@ -2574,7 +2574,7 @@ function pfBlasonSlotData(slot, targets, eventFaces) {
                 faceCounts[faceLbl].count += qty;
             }
             return { target: Lng_Target + ' ' + t, color: blk.color || '#eee', svg: face ? face.svg : '0.svg',
-                     qty: qty, face: faceLbl, co: faceIsCO, event: evCode, phase: blk.phaseName || '' };
+                     size: face ? face.size : 40, qty: qty, face: faceLbl, co: faceIsCO, event: evCode, phase: blk.phaseName || '' };
         });
 
         sections.push({
