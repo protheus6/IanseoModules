@@ -123,8 +123,8 @@ $JS_SCRIPT = [
 		'Lng_GrandTotal' => get_text('GrandTotal', 'DragDropTarget'),
 		'Lng_CopyCart' => get_text('CopyCart', 'DragDropTarget'),
     ]),
-    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/blason.js"></script>',
-    '<script src="' . $pfRoot . 'final.js"></script>',
+    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/blason.js?v=' . @filemtime(dirname(__DIR__) . '/lib/blason.js') . '"></script>',
+    '<script src="' . $pfRoot . 'final.js?v=' . @filemtime(__DIR__ . '/final.js') . '"></script>',
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/autoplan.js?v=' . @filemtime(dirname(__DIR__) . '/lib/autoplan.js') . '"></script>',
 ];
 
@@ -303,7 +303,6 @@ include('Common/Templates/head.php');
 </div>
 
 <!-- Tournament name (used by the global summary) -->
-<span id="tourNameOnly" style="display:none"><?= $tourName ?></span>
 
 <?php include(dirname(__DIR__) . '/lib/order_modal.php'); ?>
 <?php include(dirname(__DIR__) . '/lib/autoplan_modal.php'); ?>

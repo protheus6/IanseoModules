@@ -533,19 +533,10 @@ function pqInitHoverArcherOnCible() {
 
 
 /* ----------------------------------------------------------
-   Global summary (print in new window)
+   Global summary (ianseo PDF, in a new tab)
 ---------------------------------------------------------- */
 function openGlobalRecap() {
-    $.get(QP_ROOT + 'ajax.php', {
-        action: 'blasonRecapGlobal',
-        sessId: $('#departId').val()
-    }, function (data) {
-        var tourName = document.getElementById('tourNameOnly')
-                     ? document.getElementById('tourNameOnly').textContent.trim()
-                     : (document.getElementById('printHeader')
-                        ? document.getElementById('printHeader').innerText.trim() : '');
-        printRecapWindow(tourName, data);
-    });
+    window.open(QP_ROOT + 'PrnFaceSummary.php', '_blank');
 }
 
 /* ----------------------------------------------------------
@@ -554,7 +545,8 @@ function openGlobalRecap() {
 var PRINT_PER_PAGE = 16; // targets per page
 
 function printTargets() {
-    window.print();
+    // ianseo PDF (common tournament header / footer), in a new tab
+    window.open(QP_ROOT + 'PrnTargetPlan.php?sessId=' + encodeURIComponent($('#departId').val()), '_blank');
 }
 
 (function () {

@@ -78,7 +78,7 @@ $JS_SCRIPT = [
         'Lng_CopyCart' =>  get_text('CopyCart','DragDropTarget'),
 		'Lng_RemoveArcher' =>  get_text('RemoveArcher','DragDropTarget')
 ,    ]),
-    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/blason.js"></script>',
+    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/blason.js?v=' . @filemtime(dirname(__DIR__) . '/lib/blason.js') . '"></script>',
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/Qualification/qualification.js"></script>',
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/autoplacement.js"></script>',
 ];
@@ -169,9 +169,6 @@ include('Common/Templates/head.php');
 <div id="printHeader">
   <strong><?= htmlspecialchars($session->tour->name) ?> — <?= htmlspecialchars($headerName) ?><?= $startTime ? ' — ' . $startTime : '' ?></strong>
 </div>
-<!-- Tournament name only (used by the global summary) -->
-<span id="tourNameOnly" style="display:none"><?= htmlspecialchars($session->tour->name) ?></span>
-
 <!-- Print cover page: target face summary with SVG images -->
 <div id="printBlasonRecap">
   <div class="pbr-title"><?= get_text('PrintTargetFacesSummaryHeader', 'Tournament') ?></div>

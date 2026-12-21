@@ -876,6 +876,129 @@ class QP_Cible
         return true;
     }
 
+    /**
+     * Arrangement of the target faces on this target, shared by the HTML card
+     * (qp_render_cible) and the PDF target plan (PrnTargetPlan.php).
+     * Returns ['type' => 'three'|'full'|'columns'|'empty', 'isU11' => bool] plus:
+     *  - three  : 'slots'   => [['blason', 'overlay', 'order', 'col', 'row', 'distance']]
+     *  - full   : 'blason', 'overlay', 'distance', 'orders'
+     *  - columns: 'columns' => [['direction' => 'row'|'column', 'entries' => [['blason', 'overlay', 'orders', 'distance']]]]
+     * 'overlay' = face shown faded, no archer shoots at it.
+     */
+    public function faceLayout(): array
+    {
+        // Align to lower for U11
+        $isU11 = false;
+        foreach ($this->participants as $p) {
+            if (stripos($p->classe, 'U11') !== false) { $isU11 = true; break; }
+        }
+        $layout = ['type' => 'empty', 'isU11' => $isU11];
+
+        $withBlason = array_filter($this->vagues, fn($v) => isset($v->blason));
+        if (!$withBlason) return $layout;
+
+        // Special 3-archer layout ABC: B top-center, A bottom-left, C bottom-right
+        if ($this->is3ArcherH1V2Layout()) {
+            $anyBl = reset($withBlason)->blason;
+            $layout['type']  = 'three';
+            $layout['slots'] = [];
+            foreach ([[2, '2/4', '1'], [1, '1/3', '2'], [3, '3/5', '2']] as [$order, $col, $row]) {
+                $v = $this->vagues[$order] ?? null;
+                $has = $v && isset($v->blason);
+                $layout['slots'][] = [
+                    'blason'   => $has ? $v->blason : $anyBl,
+                    'overlay'  => $has ? $v->overlay : true,
+                    'order'    => $order,
+                    'col'      => $col,
+                    'row'      => $row,
+                    'distance' => ($v && isset($v->participant)) ? $v->participant->distance : 0,
+                ];
+            }
+            return $layout;
+        }
+
+        /*
+         * H/V Rules (columns are getVaguesOrdered(), groups A/C and B/D):
+         *   H2 V1 → 1 archer/face, 2 faces (1 per column)
+         *   H1 V2 → 1 archer/face, 2 faces (1 per row)
+         *   H2 V2 → 2 archers/face, 1 face per column
+         *   H2 V4 → 4+ archers/face, 1 face all over the target
+         */
+        $colBlasons = []; // [colIdx] => [ ['blason'=>..., 'overlay'=>..., 'orders'=>...], ... ]
+        foreach ($this->getVaguesOrdered() as $colIdx => $vaguesOrder) {
+            $colBlasons[$colIdx] = [];
+            $colImgH = 2; $colImgV = 2;
+            foreach ($vaguesOrder as $vague) {
+                if (isset($vague->blason)) {
+                    $colImgH = $vague->blason->imgH;
+                    $colImgV = $vague->blason->imgV;
+                    break;
+                }
+            }
+
+            $multiplePerCol = ($colImgH === 1) || ($colImgH >= 2 && $colImgV === 1);
+
+            if ($multiplePerCol) {
+                foreach ($vaguesOrder as $vague) {
+                    if (isset($vague->blason)) {
+                        $colBlasons[$colIdx][] = ['blason' => $vague->blason, 'overlay' => $vague->overlay, 'orders' => (string)$vague->order];
+                    }
+                }
+            } else {
+                foreach ($vaguesOrder as $vague) {
+                    if (isset($vague->blason)) {
+                        // overlay if no archer
+                        $hasReal = false;
+                        foreach ($vaguesOrder as $v2) {
+                            if (isset($v2->blason) && !$v2->overlay) { $hasReal = true; break; }
+                        }
+                        $colOrders = implode(',', array_map(fn($v) => $v->order, $vaguesOrder));
+                        $colBlasons[$colIdx][] = ['blason' => $vague->blason, 'overlay' => !$hasReal, 'orders' => $colOrders];
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Full-width face (imgV>=4) shared by both columns
+        $col0first = $colBlasons[0][0]['blason'] ?? null;
+        $col1first = $colBlasons[1][0]['blason'] ?? null;
+        $refBlason = $col0first ?? $col1first;
+        if ($refBlason !== null
+            && $refBlason->imgV >= 4
+            && ($col0first === null || $col0first->id === $refBlason->id)
+            && ($col1first === null || $col1first->id === $refBlason->id)) {
+            $dist = 0;
+            foreach ($this->participants as $p) { if ($p->distance > 0) { $dist = $p->distance; break; } }
+            $layout['type']     = 'full';
+            $layout['blason']   = $refBlason;
+            $layout['overlay']  = !array_filter($withBlason, fn($v) => !$v->overlay);
+            $layout['distance'] = $dist;
+            $layout['orders']   = implode(',', array_keys($this->vagues));
+            return $layout;
+        }
+
+        $layout['type']    = 'columns';
+        $layout['columns'] = [];
+        foreach ($colBlasons as $entries) {
+            $first = $entries[0]['blason'] ?? null;
+            foreach ($entries as &$entry) {
+                $entry['distance'] = 0;
+                foreach (explode(',', $entry['orders']) as $ord) {
+                    $v = $this->vagues[intval($ord)] ?? null;
+                    if ($v && isset($v->participant)) { $entry['distance'] = $v->participant->distance; break; }
+                }
+            }
+            unset($entry);
+            // H2 V1 → side by side (row), H1 V2 → stacked, H2 V2+ → 1 single face
+            $layout['columns'][] = [
+                'direction' => ($first && $first->imgH >= 2 && $first->imgV === 1) ? 'row' : 'column',
+                'entries'   => $entries,
+            ];
+        }
+        return $layout;
+    }
+
     public function clear()
     {
         foreach ($this->participants as $p) {
@@ -1241,7 +1364,7 @@ function qp_render_unassigned_list(int $tourId): int
     }
 
     $sql = "SELECT E.EnId, E.EnCode, E.EnDivision, E.EnClass,
-                   E.EnCountry, E.EnName, E.EnFirstName, E.EnTargetFace,
+                   E.EnCountry, E.EnName, E.EnFirstName, E.EnTargetFace, E.EnWChair,
                    C.CoName
             FROM Entries E
             INNER JOIN Countries C
@@ -1257,8 +1380,9 @@ function qp_render_unassigned_list(int $tourId): int
         $blason     = $blasonMapU[intval($r->EnTargetFace)] ?? null;
         $blasonType = $blason ? 'acc-' . $blason->imgH . '-' . $blason->imgV : '';
         $structId   = intval($r->EnCountry);
-        $cat        = $r->EnClass . $r->EnDivision;
+        $cat        = $r->EnDivision . $r->EnClass; // same order as QP_Participant::getCategory()
         $nomCourt   = mb_substr($r->EnFirstName, 0, 1) . '.' . $r->EnName;
+        $wheelchair = !empty($r->EnWChair);
         ?>
         <div class="pq-halo-archer qp-picker-item bgstru<?= $structId ?>"
             data-pq-struct="<?= $structId ?>"
@@ -1268,18 +1392,19 @@ function qp_render_unassigned_list(int $tourId): int
             data-pq-name="<?= htmlspecialchars($nomCourt, ENT_QUOTES) ?>":
             data-pq-license="<?= htmlspecialchars($r->EnCode, ENT_QUOTES) ?>"
             data-pq-struct-name="<?= htmlspecialchars($r->CoName, ENT_QUOTES) ?>"
+            data-pq-wchair="<?= $wheelchair ? 1 : 0 ?>"
             >
           <input type="hidden" class="archerId"   value="<?= intval($r->EnId) ?>">
           <input type="hidden" class="cibleNum"   value="0">
           <input type="hidden" class="blasonType" value="<?= $blasonType ?>">
           <!-- Row for target zone (ddtrg) -->
           <div class="bgstru<?= $structId ?> disptrg" data-struct="<?= $structId ?>">
-            <span class="archers"><?= htmlspecialchars($cat . ' — ' . $nomCourt) ?></span>
+            <span class="archers"><?= qp_wchair_icon($wheelchair) ?><?= htmlspecialchars($cat . ' — ' . $nomCourt) ?></span>
           </div>
           <!-- Row for picking list (dispsrc) -->
           <div class="dispsrc bgstru<?= $structId ?> qp-src-card" data-struct="<?= $structId ?>">
             <span class="qp-del-archer" title="<?= htmlspecialchars(get_text('CmdDelete', 'Tournament')) ?>">✕</span>
-            <span class="archers"><?= htmlspecialchars($cat . ' — ' . $nomCourt) ?></span><br>
+            <span class="archers"><?= qp_wchair_icon($wheelchair) ?><?= htmlspecialchars($cat . ' — ' . $nomCourt) ?></span><br>
             <span class="archers" style="color:#555;"><?= htmlspecialchars($r->CoName) ?></span>
           </div>
         </div>
@@ -1327,6 +1452,7 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
     $warnLabels = [0 => get_text('TargetFree', 'DragDropTarget'), 1 => get_text('TargetFull', 'DragDropTarget'), 2 => get_text('TargetMajority', 'DragDropTarget'), 3 => get_text('TargetUnique', 'DragDropTarget'), 4 => get_text('TargetMixDistance', 'DragDropTarget'), 5 => get_text('TargetWrongTargetFace', 'DragDropTarget'), 6 => get_text('TargetSameLetter', 'DragDropTarget'), 7 => get_text('TargetWChairBackRow', 'DragDropTarget')];
     $wc = $warnColors[$cible->warnLevel] ?? 'primary';
     $wl = $warnLabels[$cible->warnLevel] ?? '';
+    $is3H1V2 = $cible->is3ArcherH1V2Layout();
     ?>
     <input type="hidden" class="cibleNum" value="<?= $cible->num ?>">
 
@@ -1342,7 +1468,7 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
 
       <!-- wave labels -->
       <div class="qp-vagues-labels">
-        <?php if (isset($is3H1V2) && $is3H1V2): ?>
+        <?php if ($is3H1V2): ?>
           <span class="qp-vague-label">B</span>
           <span class="qp-vague-label">A/C</span>
         <?php elseif (count($cible->vagues) == 4): ?>
@@ -1354,107 +1480,21 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
       </div>
 
       <?php
-      /*
-       * Face Zone :
-       * - Flexbox row, each row = flex:1
-       * - Image : width:[taille]px, height auto
-       * - all Column are getVaguesOrdered() (groups A/C and B/D)
-       * - Target with imgH=2 in full-width 
-       */
-      $hasBlason     = count(array_filter($cible->vagues, fn($v) => isset($v->blason))) > 0;
-      $vaguesOrdered = $cible->getVaguesOrdered();
-      $is3H1V2       = $cible->is3ArcherH1V2Layout();
-
-      /*
-       * H/V Rules:
-       *   H2 V1 → 1 archer/face, 2 Faces (1 per column)
-       *   H1 V2 → 1 archer/face, 2 Faces  (1 per row)
-       *   H2 V2 → 2 archers/face , 1 face per 2 column
-       *   H2 V4 → 4+ archers/face, 1 blason all over the target
-       *
-       */
-      $colBlasons = []; // [colIdx] => [ ['blason'=>..., 'overlay'=>...], ... ]
-      foreach ($vaguesOrdered as $colIdx => $vaguesOrder) {
-          $colBlasons[$colIdx] = [];
-          $colImgH = 2; $colImgV = 2;
-          foreach ($vaguesOrder as $vague) {
-              if (isset($vague->blason)) {
-                  $colImgH = $vague->blason->imgH;
-                  $colImgV = $vague->blason->imgV;
-                  break;
-              }
-          }
-
-          $multiplePerCol = ($colImgH === 1) || ($colImgH >= 2 && $colImgV === 1);
-
-          if ($multiplePerCol) {
-              foreach ($vaguesOrder as $vague) {
-                  if (isset($vague->blason)) {
-                      $colBlasons[$colIdx][] = ['blason' => $vague->blason, 'overlay' => $vague->overlay, 'orders' => (string)$vague->order];
-                  }
-              }
-          } else {
-              foreach ($vaguesOrder as $vague) {
-                  if (isset($vague->blason)) {
-                      // overlay if no archer
-                      $hasReal = false;
-                      foreach ($vaguesOrder as $v2) {
-                          if (isset($v2->blason) && !$v2->overlay) { $hasReal = true; break; }
-                      }
-                      $colOrders = implode(',', array_map(fn($v) => $v->order, $vaguesOrder));
-                      $colBlasons[$colIdx][] = ['blason' => $vague->blason, 'overlay' => !$hasReal, 'orders' => $colOrders];
-                      break;
-                  }
-              }
-          }
-      }
-
-      $blasonUnique = null;
-      $col0first = $colBlasons[0][0]['blason'] ?? null;
-      $col1first = $colBlasons[1][0]['blason'] ?? null;
-      $refBlason = $col0first ?? $col1first;
-      if ($refBlason !== null
-          && $refBlason->imgV >= 4
-          && ($col0first === null || $col0first->id === $refBlason->id)
-          && ($col1first === null || $col1first->id === $refBlason->id)) {
-          $blasonUnique = $refBlason;
-      }
-
-      // Align to lower for U11
-      $isU11 = false;
-      foreach ($cible->participants as $p) {
-          if (stripos($p->classe, 'U11') !== false) { $isU11 = true; break; }
-      }
+      $layout = $cible->faceLayout();
+      $isU11  = $layout['isU11'];
       ?>
       <!-- Target face display: fixed CSS height (see .qp-blasons-row) -->
       <div class="qp-blasons-row" style="<?= $isU11 ? 'align-items:flex-end;' : '' ?>">
-        <?php if ($is3H1V2 && $hasBlason): ?>
+        <?php if ($layout['type'] === 'three'): ?>
           <!-- Special 3-archer face layout ABC: B top-center, A bottom-left, C bottom-right -->
-          <?php
-          $vagueA   = $cible->vagues[1] ?? null;
-          $vagueB   = $cible->vagues[2] ?? null;
-          $vagueC   = $cible->vagues[3] ?? null;
-          $anyBl    = null;
-          foreach ($cible->vagues as $_v) { if (isset($_v->blason)) { $anyBl = $_v->blason; break; } }
-          $slots3bl = [
-              ['vague' => $vagueB, 'col' => '2/4', 'row' => '1', 'order' => 2],
-              ['vague' => $vagueA, 'col' => '1/3', 'row' => '2', 'order' => 1],
-              ['vague' => $vagueC, 'col' => '3/5', 'row' => '2', 'order' => 3],
-          ];
-          ?>
           <div style="display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(2,1fr); width:100%; height:100%;">
-            <?php foreach ($slots3bl as $s3):
-              $sv  = $s3['vague'];
-              $sbl = ($sv && isset($sv->blason)) ? $sv->blason : $anyBl;
-              if ($sbl === null) continue;
-              $sOvl = ($sv && isset($sv->blason)) ? $sv->overlay : true;
-            ?>
+            <?php foreach ($layout['slots'] as $slot): $sbl = $slot['blason']; ?>
             <div class="pq-halo-blason"
                  data-pq-blason="<?= $sbl->id ?>"
                  data-pq-blason-alias="<?= htmlspecialchars($sbl->displayName(), ENT_QUOTES) ?>"
-                 data-pq-distance="<?= ($sv && isset($sv->participant)) ? $sv->participant->distance : 0 ?>"
-                 data-vague-orders="<?= $s3['order'] ?>"
-                 style="grid-column:<?= $s3['col'] ?>; grid-row:<?= $s3['row'] ?>; display:flex; flex-direction:column; justify-content:center; align-items:center; <?= $sOvl ? 'opacity:.35;' : '' ?>">
+                 data-pq-distance="<?= $slot['distance'] ?>"
+                 data-vague-orders="<?= $slot['order'] ?>"
+                 style="grid-column:<?= $slot['col'] ?>; grid-row:<?= $slot['row'] ?>; display:flex; flex-direction:column; justify-content:center; align-items:center; <?= $slot['overlay'] ? 'opacity:.35;' : '' ?>">
               <?php if ($svgBase): ?>
                 <img src="<?= htmlspecialchars($svgBase . $sbl->svgFile) ?>"
                      alt="<?= htmlspecialchars($sbl->label) ?>"
@@ -1465,64 +1505,38 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
             </div>
             <?php endforeach; ?>
           </div>
-        <?php elseif ($hasBlason): ?>
-          <?php if ($blasonUnique): ?>
+        <?php elseif ($layout['type'] === 'full'): $full = $layout['blason']; ?>
             <!-- Full-width target face (imgV>=4) -->
-            <?php
-            $hasRealArcher = count(array_filter($cible->vagues, fn($v) => isset($v->blason) && !$v->overlay)) > 0;
-            $blasonUniqueDist = 0;
-            foreach ($cible->participants as $_p) { if ($_p->distance > 0) { $blasonUniqueDist = $_p->distance; break; } }
-            ?>
-            <div class="pq-halo-blason" style="flex:1; display:flex; flex-direction:column; align-items:center; <?= !$hasRealArcher ? 'opacity:.35;' : '' ?>"
-			data-pq-blason="<?= $blasonUnique->id ?>"
-			data-pq-blason-alias="<?= htmlspecialchars($blasonUnique->displayName(), ENT_QUOTES) ?>"
-			data-pq-distance="<?= $blasonUniqueDist ?>"
-			data-vague-orders="<?= implode(',', array_keys($cible->vagues)) ?>"
+            <div class="pq-halo-blason" style="flex:1; display:flex; flex-direction:column; align-items:center; <?= $layout['overlay'] ? 'opacity:.35;' : '' ?>"
+			data-pq-blason="<?= $full->id ?>"
+			data-pq-blason-alias="<?= htmlspecialchars($full->displayName(), ENT_QUOTES) ?>"
+			data-pq-distance="<?= $layout['distance'] ?>"
+			data-vague-orders="<?= $layout['orders'] ?>"
 			>
               <?php if ($isU11): ?>
-              <div class="qp-cible-subtitle<?= $blasonUnique->isCO() ? ' qp-cible-subtitle-co' : '' ?>"><?= htmlspecialchars($blasonUnique->label) ?></div>
+              <div class="qp-cible-subtitle<?= $full->isCO() ? ' qp-cible-subtitle-co' : '' ?>"><?= htmlspecialchars($full->label) ?></div>
               <?php endif; ?>
               <?php if ($svgBase): ?>
-                <img src="<?= htmlspecialchars($svgBase . $blasonUnique->svgFile) ?>"
-                     alt="<?= htmlspecialchars($blasonUnique->label) ?>"
-                     title="<?= htmlspecialchars($blasonUnique->name) ?>"
-                     style="max-width:<?= $blasonUnique->imgTaille ?>px; max-height:106px; width:auto; height:auto; display:block; margin:auto;">
+                <img src="<?= htmlspecialchars($svgBase . $full->svgFile) ?>"
+                     alt="<?= htmlspecialchars($full->label) ?>"
+                     title="<?= htmlspecialchars($full->name) ?>"
+                     style="max-width:<?= $full->imgTaille ?>px; max-height:106px; width:auto; height:auto; display:block; margin:auto;">
               <?php endif; ?>
               <?php if (!$isU11): ?>
-              <div class="qp-cible-subtitle<?= $blasonUnique->isCO() ? ' qp-cible-subtitle-co' : '' ?>"><?= htmlspecialchars($blasonUnique->label) ?></div>
+              <div class="qp-cible-subtitle<?= $full->isCO() ? ' qp-cible-subtitle-co' : '' ?>"><?= htmlspecialchars($full->label) ?></div>
               <?php endif; ?>
             </div>
-          <?php else: ?>
+        <?php elseif ($layout['type'] === 'columns'): ?>
             <!-- Target faces per column -->
-            <?php foreach ($colBlasons as $colIdx => $entries): ?>
-              <?php
-              $firstBlason = $entries[0]['blason'] ?? null;
-              // H2 V1 → side by side (row)
-              // H1 V2 → stacked (column)
-              // H2 V2+ → 1 single face, column by default
-              $colDirection = ($firstBlason && $firstBlason->imgH >= 2 && $firstBlason->imgV === 1)
-                              ? 'row' : 'column';
-              ?>
-              <div style="flex:1; display:flex; flex-direction:<?= $colDirection ?>; align-items:center; justify-content:center; gap:2px;">
-                <?php foreach ($entries as $entry):
-                  $blason    = $entry['blason'];
-                  $isOverlay = $entry['overlay'];
-                  ?>
-                  <?php if ($svgBase):
-                    $entryDist = 0;
-                    foreach (explode(',', $entry['orders'] ?? '') as $_ord) {
-                        $_ord = intval($_ord);
-                        if (isset($cible->vagues[$_ord]) && isset($cible->vagues[$_ord]->participant)) {
-                            $entryDist = $cible->vagues[$_ord]->participant->distance;
-                            break;
-                        }
-                    }
-                  ?>
-                    <div class="pq-halo-blason" style="<?= $isOverlay ? 'opacity:.35;' : '' ?>display:flex; flex-direction:column; align-items:center;"
+            <?php foreach ($layout['columns'] as $column): ?>
+              <div style="flex:1; display:flex; flex-direction:<?= $column['direction'] ?>; align-items:center; justify-content:center; gap:2px;">
+                <?php foreach ($column['entries'] as $entry): $blason = $entry['blason']; ?>
+                  <?php if ($svgBase): ?>
+                    <div class="pq-halo-blason" style="<?= $entry['overlay'] ? 'opacity:.35;' : '' ?>display:flex; flex-direction:column; align-items:center;"
 					data-pq-blason="<?= $blason->id ?>"
 					data-pq-blason-alias="<?= htmlspecialchars($blason->displayName(), ENT_QUOTES) ?>"
-					data-pq-distance="<?= $entryDist ?>"
-					data-vague-orders="<?= $entry['orders'] ?? '' ?>"
+					data-pq-distance="<?= $entry['distance'] ?>"
+					data-vague-orders="<?= $entry['orders'] ?>"
 					>
                       <img src="<?= htmlspecialchars($svgBase . $blason->svgFile) ?>"
                            alt="<?= htmlspecialchars($blason->label) ?>"
@@ -1534,7 +1548,6 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
                 <?php endforeach; ?>
               </div>
             <?php endforeach; ?>
-          <?php endif; ?>
         <?php else: ?>
           <!-- Empty target -->
           <?php if ($svgBase): ?>

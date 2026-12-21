@@ -4,37 +4,22 @@
    done([{face, count, coeff}, ...]).
    ============================================================ */
 
-/* Opens the global summary in a new window and prints it */
-function printRecapWindow(tourName, data, extraCss) {
-    var win = window.open('', '_blank', 'width=900,height=700');
-    if (!win) {
-        alert(Lng_PopupBlocked);
-        return;
-    }
-    win.document.write(
-        '<!DOCTYPE html><html><head><meta charset="utf-8">'
-      + '<title>'+ Lng_GlobalRecap +'</title>'
-      + '<style>'
-      + 'body { font-family: Arial, sans-serif; font-size: 11pt; margin: 1cm; }'
-      + 'h2 { font-size: 1.1em; margin-bottom: .4cm; border-bottom: 2px solid #000; padding-bottom: .2cm; text-align: left; }'
-      + 'h2 .subtitle { display: block; text-align: center; font-size: .95em; font-weight: normal; margin-top: .1cm; }'
-      + 'table { border-collapse: collapse; width: 100%; font-size: .95em; }'
-      + 'th, td { border: 1px solid #999; padding: 4px 10px; text-align: left; vertical-align: middle; }'
-      + 'th { background: #eee; font-weight: bold; text-align: center; }'
-      + 'td.num { text-align: center; }'
-      + 'tr:last-child td { font-weight: bold; background: #f0f0f0; }'
-      + 'img { display: block; margin: auto; }'
-      + '@media print { @page { margin: 1cm; } }'
-      + (extraCss || '')
-      + '</style>'
-      + '</head><body>'
-      + '<h2>' + tourName + '<span class="subtitle">'+ Lng_GlobalRecap +'</span></h2>'
-      + data
-      + '</body></html>'
-    );
-    win.document.close();
-    win.focus();
-    win.onload = function () { win.print(); };
+/* Posts fields to a PDF script, which answers in a new tab */
+function postToPdf(url, fields) {
+    var form = document.createElement('form');
+    form.method = 'post';
+    form.action = url;
+    form.target = '_blank';
+    Object.keys(fields).forEach(function (name) {
+        var input = document.createElement('input');
+        input.type  = 'hidden';
+        input.name  = name;
+        input.value = fields[name];
+        form.appendChild(input);
+    });
+    document.body.appendChild(form);
+    form.submit();
+    form.remove();
 }
 
 /* ============================================================
@@ -120,6 +105,18 @@ function applyGlobalCoeff(val) {
         updateRowTotal(tr, false);
     });
     updateGrandTotal();
+}
+
+/* PDF of the table as typed: posted to PrnOrder.php, which answers in a new tab */
+function printOrder(url) {
+    var rows = Array.from(document.querySelectorAll('#orderTable tbody tr')).map(function (tr) {
+        return {
+            face:  tr.children[0].querySelector('input').value,
+            qty:   tr.children[1].querySelector('input').value,
+            coeff: tr.children[2].querySelector('input').value
+        };
+    });
+    postToPdf(url, { rows: JSON.stringify(rows) });
 }
 
 async function copyOrder() {
