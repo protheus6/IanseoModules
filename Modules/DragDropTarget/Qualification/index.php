@@ -131,7 +131,7 @@ include('Common/Templates/head.php');
               <select name="sort" id="sort" onchange="this.form.submit()">
                 <option value="0" <?= ($sortBy == 0) ? 'selected' : '' ?>><?= get_text('TargetFace') ?></option>
                 <option value="1" <?= ($sortBy == 1) ? 'selected' : '' ?>><?= get_text('Classes', 'Tournament') ?></option>
-                <option value="2" <?= ($sortBy == 2) ? 'selected' : '' ?>><?= get_text('Structures', 'DragDropTarget') ?></option>
+                <option value="2" <?= ($sortBy == 2) ? 'selected' : '' ?>><?= get_text('Country') ?></option>
               </select>
             </td>
           </tr>
@@ -227,7 +227,7 @@ include('Common/Templates/head.php');
        box-shadow:0 8px 32px rgba(0,0,0,.4); display:flex; flex-direction:column;
        overflow:hidden; position:relative;">
     <button onclick="closePopEditModal()"
-            title="Fermer sans rafraîchir"
+            title="<?= htmlspecialchars(get_text('Close')) ?>"
             style="position:absolute;top:.35rem;right:.5rem;border:none;background:transparent;
                    font-size:1.3rem;cursor:pointer;z-index:1;line-height:1;">✕</button>
     <iframe id="qpPeIframe" src="about:blank"

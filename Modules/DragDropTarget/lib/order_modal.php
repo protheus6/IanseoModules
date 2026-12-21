@@ -44,7 +44,7 @@
 
     <div style="text-align:right; margin-top:.5rem;">
       <input type="button" class="Button" value="<?= htmlspecialchars(get_text('Print', 'Tournament')) ?>"
-             data-url="<?= $CFG->ROOT_DIR ?>Modules/DragDropTarget/lib/PrnOrder.php?scope=<?= basename(dirname($_SERVER['SCRIPT_NAME'])) === 'Final' ? 'final' : 'qualif' ?>" onclick="printOrder(this.getAttribute('data-url'))">
+             data-url="<?= $CFG->ROOT_DIR ?>Modules/DragDropTarget/lib/PrnOrder.php?scope=<?= basename(dirname($_SERVER['SCRIPT_NAME'])) === 'Final' ? 'final' : 'qualif' ?>" data-default-face="<?= htmlspecialchars(get_text('TargetFace')) ?>" onclick="printOrder(this.getAttribute('data-url'))">
       <input type="button" class="Button" value="<?= htmlspecialchars(get_text('Copy', 'DragDropTarget')) ?>" onclick="copyOrder()">
       <input type="button" class="Button" value="<?= htmlspecialchars(get_text('Close')) ?>" onclick="closeOrder()">
     </div>

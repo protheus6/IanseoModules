@@ -1431,7 +1431,7 @@ function qp_blason_matrix(int $tourId): array
     $sessLabels = [];
     foreach ($tour->sessions as $sOrder => $sInfo) {
         $sess  = new QP_Session($tourId, $sOrder);
-        $label = !empty($sInfo->name) ? $sInfo->name : 'Départ ' . $sOrder;
+        $label = !empty($sInfo->name) ? $sInfo->name : get_text('Session') . ' ' . $sOrder;
         $sessLabels[$sOrder] = $label;
         foreach ($sess->blasonCountGrouped() as $alias => $blason) {
             if (!isset($matrix[$alias])) {

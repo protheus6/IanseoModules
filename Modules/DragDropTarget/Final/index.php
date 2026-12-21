@@ -150,7 +150,7 @@ include('Common/Templates/head.php');
      Toolbar
      ===================================================================== -->
 <div class="pf-toolbar">
-  <input type="button" class="Button" id="btnSave" value="Enregistrer" onclick="pfSave()">
+  <input type="button" class="Button" id="btnSave" value="<?= htmlspecialchars(get_text('CmdSave')) ?>" onclick="pfSave()">
   <label class="pf-toolbar-lbl">
     <input type="checkbox" id="chkAutoShift" checked>
     <?= get_text('UpdateNextTimelines', 'DragDropTarget') ?>

@@ -91,12 +91,15 @@ $portrait = in_array($type, ['plan', 'blason', 'wait'], true);
 
 $pdf = new IanseoPdf($title, $portrait);
 $pdf->setDocUpdate(date('Y-m-d H:i:s'));
+// The footer is taller when the tournament has a bottom image: take its height
+// from ianseo (read before the auto page break is turned off, which resets it)
+$footerH = $pdf->getBreakMargin();
 $pdf->SetAutoPageBreak(false);
 // The ianseo footer numbers pages within a page group
 $pdf->startPageGroup();
 
 $width  = $pdf->getPageWidth() - 2 * IanseoPdf::sideMargin;
-$bottom = $pdf->getPageHeight() - 16;
+$bottom = $pdf->getPageHeight() - $footerH - 1;
 $left   = IanseoPdf::sideMargin;
 
 $newPage = function () use ($pdf, $title) {
@@ -190,7 +193,7 @@ switch ($type) {
         $head();
 
         foreach ($rows as $r) {
-            if ($pdf->GetY() + $rowH > $bottom) { $newPage(); $head(); }
+            if ($pdf->GetY() + $rowH > $bottom + 0.01) { $newPage(); $head(); }   // tolerance: rows sized to fit add up with rounding errors
             if (isset($r['date'])) {
                 $pdf->SetFillColor(221, 229, 238);
                 $pdf->SetFont($pdf->FontStd, 'B', $font);

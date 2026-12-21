@@ -41,7 +41,7 @@ function buildOrderTable(force) {
     blasonOrderItems(function (items) {
         tbody.innerHTML = '';
         if (!items.length) {
-            addOrderRow('Blason', 0, 1);
+            addOrderRow($('#orderModal [data-default-face]').attr('data-default-face'), 0, 1);
         } else {
             items.forEach(function (it) { addOrderRow(it.face, it.count, it.coeff); });
         }
