@@ -89,6 +89,7 @@ function pickingGroupKey(item) {
     var $i = $(item);
     if ($i.is('#tgl-unassigned'))    return 'unassigned';
     if ($i.is('[data-pq-category]')) return 'cat:' + $i.attr('data-pq-category');
+    if ($i.is('[data-pq-struct-group]')) return 'struct:' + $i.attr('data-pq-struct-group');
     return 'face:' + $i.attr('data-pq-blason') + '||' + $i.attr('data-pq-distance');
 }
 
@@ -127,6 +128,7 @@ function loadOnePickingItem(elt) {
         blasonAlias:     $(elt).data('blasonAlias')     || '',
         blasonDistance:  $(elt).data('blasonDistance')  || 0,
         cat:             $(elt).data('category')        || '',
+        structId:        $(elt).data('structId')        || 0,
         sort:            QP_SORT
     }, function (data) {
         $(elt).find('.blasonContent').html(data);
@@ -427,29 +429,31 @@ function pqInitHoverStructure() {
 }
 
 function pqInitHoverCategory() {
-    $(document).on('mouseenter', '.pq-halo-category', function () {
-        var cat = $(this).data('pq-category');
-        // Labels of the faces used by the hovered category's archers (for the recap)
+    $(document).on('mouseenter', '.pq-halo-category, .pq-halo-struct-group', function () {
+        var byStruct = $(this).hasClass('pq-halo-struct-group');
+        var key = $(this).data(byStruct ? 'pq-struct-group' : 'pq-category');
+        var inGroup = function (el) { return $(el).data(byStruct ? 'pq-struct' : 'pq-category') === key; };
+        // Labels of the faces used by the hovered group's archers (for the recap)
         var aliases = {};
         $('.pq-halo-archer').each(function () {
-            if ($(this).data('pq-category') !== cat) return;
+            if (!inGroup(this)) return;
             var k = pqBlasonKey(this);
             aliases[k] = true;
         });
         $('.pq-halo-archer').each(function () {
-            if ($(this).data('pq-category') === cat) {
+            if (inGroup(this)) {
                 $(this).addClass('pq-archer-hl').removeClass('pq-archer-dim');
             } else {
                 $(this).addClass('pq-archer-dim').removeClass('pq-archer-hl');
             }
         });
-        // Target faces: only those an archer of the category REALLY shoots at
-        // (same face type for several categories => only those of the hovered category light up).
+        // Target faces: only those an archer of the group REALLY shoots at
+        // (same face type for several groups => only those of the hovered group light up).
         var hlFaces = [];
         $('.qp-cible-names').each(function () {
             var orders = {}, any = false;
             $(this).find('.pq-halo-archer').each(function () {
-                if ($(this).data('pq-category') !== cat) return;
+                if (!inGroup(this)) return;
                 var o = String($(this).closest('.qp-vague-slot').find('.cibleLetter').val());
                 if (o) { orders[o] = true; any = true; }
             });
@@ -464,7 +468,7 @@ function pqInitHoverCategory() {
             if ($(this).closest('.qp-cible-card').length) {
                 match = hlFaces.indexOf(this) !== -1;
             } else {
-                // recap: no target, so we rely on the label of the category's faces
+                // recap: no target, so we rely on the label of the group's faces
                 match = !!aliases[pqBlasonKey(this)];
             }
             if (match) {
@@ -474,7 +478,7 @@ function pqInitHoverCategory() {
             }
         });
     });
-    $(document).on('mouseleave', '.pq-halo-category', function () {
+    $(document).on('mouseleave', '.pq-halo-category, .pq-halo-struct-group', function () {
         $('.pq-halo-archer, .pq-halo-blason').removeClass('pq-archer-hl pq-archer-dim');
     });
 }

@@ -303,13 +303,17 @@ class QP_Session
      * @param int    $cibleNum  Filter by target number (0 = all)
      * @param string $cat       Filter by category ('' = all)
      */
-    public function __construct(int $tId, int $sessOrder = 1, int $tfId = 0, int $cibleNum = 0, string $cat = '', string $blasonAlias = '', int $distFilter = 0)
+    public function __construct(int $tId, int $sessOrder = 1, int $tfId = 0, int $cibleNum = 0, string $cat = '', string $blasonAlias = '', int $distFilter = 0, int $structFilter = 0)
     {
         $this->tour  = new QP_TourInfo($tId);
         $this->order = $sessOrder;
         $this->loadSession();
         $this->loadBlasons();
         $this->loadParticipants($tfId, $cibleNum, $cat, $blasonAlias, $distFilter);
+        // Structure group of the picking list ('pickingList' action)
+        if ($structFilter > 0) {
+            $this->participants = array_filter($this->participants, fn($p) => $p->structId === $structFilter);
+        }
         usort($this->participants, fn($a, $b) => strcmp($a->structName, $b->structName));
         usort($this->categories,  fn($a, $b) => strcmp($a->name, $b->name));
     }
@@ -1667,7 +1671,35 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
 // ---------------------------------------------------------------
 function qp_render_picking_list(QP_Session $session, int $sortBy, int $tourId): void
 {
-    if ($sortBy == 1): ?>
+    if ($sortBy == 2): ?>
+        <!-- Grouped by structure (participants are already sorted by structure name) -->
+        <?php
+          $structs = [];
+          foreach ($session->participants as $p) $structs[$p->structId][] = $p;
+        ?>
+        <?php foreach ($structs as $structId => $stItems):
+          $stTotal    = count($stItems);
+          $stAffected = count(array_filter($stItems, fn($p) => $p->target > 0));
+        ?>
+          <div class="pq-halo-struct-group qp-accordion-item" id="tst-<?= $structId ?>" data-pq-struct-group="<?= $structId ?>">
+            <div class="qp-accordion-header" onclick="qpToggle(this)">
+              <span><?= htmlspecialchars($stItems[0]->structName) ?></span>
+              <span class="qp-counts">
+                (<span class="memberAffectedCount<?= $stAffected != $stTotal ? ' memberAffectedCount-hl' : '' ?>"><?= $stAffected ?></span>/<span class="memberCount"><?= $stTotal ?></span>)
+              </span>
+              <span class="qp-chevron">▼</span>
+            </div>
+            <div class="qp-accordion-body qp-hidden">
+              <div class="ddsrc" id="blsItem-st<?= $structId ?>"
+                   data-struct-id="<?= $structId ?>"
+                   data-blason=""
+                   data-category="">
+                <div class="blasonContent dragula-container"><?php foreach ($stItems as $item) qp_render_picking_item($item, '', $sortBy); ?></div>
+              </div>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      <?php elseif ($sortBy == 1): ?>
         <!-- Grouped by category -->
         <?php foreach ($session->listByCategory() as $cat):
           $catDists = $cat->distances; ksort($catDists);

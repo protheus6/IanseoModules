@@ -56,7 +56,7 @@ $svgBase = $CFG->ROOT_DIR . 'Common/Images/Targets/';
 
 $JS_SCRIPT = [
     '<link rel="stylesheet" href="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/dragula.min.css">',
-    '<link rel="stylesheet" href="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/Qualification/qualification.css">',
+    '<link rel="stylesheet" href="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/Qualification/qualification.css?v=' . @filemtime(__DIR__ . '/qualification.css') . '">',
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/dragula.min.js"></script>',
     phpVars2js([
         'QP_ROOT' => $CFG->ROOT_DIR . 'Modules/DragDropTarget/Qualification/',
@@ -79,7 +79,7 @@ $JS_SCRIPT = [
 		'Lng_RemoveArcher' =>  get_text('RemoveArcher','DragDropTarget')
 ,    ]),
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/blason.js?v=' . @filemtime(dirname(__DIR__) . '/lib/blason.js') . '"></script>',
-    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/Qualification/qualification.js"></script>',
+    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/Qualification/qualification.js?v=' . @filemtime(__DIR__ . '/qualification.js') . '"></script>',
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/autoplacement.js"></script>',
 ];
 
@@ -131,6 +131,7 @@ include('Common/Templates/head.php');
               <select name="sort" id="sort" onchange="this.form.submit()">
                 <option value="0" <?= ($sortBy == 0) ? 'selected' : '' ?>><?= get_text('TargetFace') ?></option>
                 <option value="1" <?= ($sortBy == 1) ? 'selected' : '' ?>><?= get_text('Classes', 'Tournament') ?></option>
+                <option value="2" <?= ($sortBy == 2) ? 'selected' : '' ?>><?= get_text('Structures', 'DragDropTarget') ?></option>
               </select>
             </td>
           </tr>

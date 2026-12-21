@@ -452,7 +452,7 @@
     --dd-fade-delay: .3s;    /* delay before the fade starts */
     --dd-fade-out: .35s;     /* duration of the return to normal */
 }
-.pq-halo-archer, .pq-halo-category {
+.pq-halo-archer, .pq-halo-category, .pq-halo-struct-group {
     transition: opacity var(--dd-fade-out) ease, filter var(--dd-fade-out) ease, box-shadow var(--dd-fade-out) ease;
 }
 .pq-halo-blason {

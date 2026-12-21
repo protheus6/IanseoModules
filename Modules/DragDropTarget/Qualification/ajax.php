@@ -83,7 +83,8 @@ switch ($action) {
         $blasonAlias   = isset($_GET['blasonAlias'])   ? trim($_GET['blasonAlias'])   : '';
         $blasonDistance = isset($_GET['blasonDistance']) ? intval($_GET['blasonDistance']) : 0;
         $sort          = isset($_GET['sort'])          ? intval($_GET['sort'])        : 0;
-        $session = new QP_Session($tourId, $sessId, $tfId, 0, $cat, $blasonAlias, $blasonDistance);
+        $structId      = isset($_GET['structId'])      ? intval($_GET['structId'])    : 0;
+        $session = new QP_Session($tourId, $sessId, $tfId, 0, $cat, $blasonAlias, $blasonDistance, $structId);
 
         foreach ($session->participants as $item) {
             qp_render_picking_item($item, $cat, $sort);
