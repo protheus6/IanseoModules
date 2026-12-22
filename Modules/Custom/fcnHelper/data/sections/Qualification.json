@@ -1,0 +1,2399 @@
+{
+    "section": "Qualification",
+    "generatedAt": "2026-12-15T10:54:12+00:00",
+    "totalCount": 60,
+    "enrichedCount": 60,
+    "functions": [
+        {
+            "id": "Qualification/Fun_AJAX_CheckTargetUpdate.js::CheckTarget::11",
+            "name": "CheckTarget",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_CheckTargetUpdate.js",
+            "line": 11,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function CheckTarget()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Requests the current score-entry completion status of every target for a session/hour via the shared XMLHttp object, only if it's currently idle.",
+            "themes": [
+                "qualification",
+                "scheduling"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "the shared global XMLHttp object (Common/ajax/ObjXMLHttpRequest.js)",
+                "CheckTarget_StateChange",
+                "document.getElementById"
+            ],
+            "notes": "Part of the CheckTarget() -> CheckTarget_StateChange() -> CheckTarget_Response() request/response chain, which re-schedules itself every ReloadTime (5s) for a live-refreshing status board."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_CheckTargetUpdate.js::CheckTarget_StateChange::35",
+            "name": "CheckTarget_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_CheckTargetUpdate.js",
+            "line": 35,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function CheckTarget_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "onreadystatechange handler for the shared XMLHttp request started by CheckTarget(): once complete with HTTP 200, delegates to CheckTarget_Response().",
+            "themes": [
+                "qualification",
+                "scheduling"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "CheckTarget_Response",
+                "the shared global XMLHttp object"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_AJAX_CheckTargetUpdate.js::CheckTarget_Response::57",
+            "name": "CheckTarget_Response",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_CheckTargetUpdate.js",
+            "line": 57,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function CheckTarget_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Rebuilds the target-status table from the XML response (one colored cell per target: complete/incomplete/error), replacing the previous table body entirely, then re-schedules the next CheckTarget() poll after ReloadTime milliseconds.",
+            "themes": [
+                "qualification",
+                "scheduling"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "document.createElement",
+                "setTimeout",
+                "CheckTarget",
+                "the shared global XMLHttp object"
+            ],
+            "notes": "Drives a live, self-refreshing board showing which targets have finished entering their qualification scores — used by session managers to spot targets that are lagging or have data-entry conflicts."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_CheckTargetUpdate.js::ReqServerTime::140",
+            "name": "ReqServerTime",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_CheckTargetUpdate.js",
+            "line": 140,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function ReqServerTime(When)",
+            "paramsRaw": "When",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Requests the server's current (or N-minutes-ago) time via the shared XMLHttp object, only if it's currently idle.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "When",
+                    "type": "int",
+                    "description": "Minutes in the past to request the time for; 0 requests the current server time."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "the shared global XMLHttp object",
+                "ReqServerTime_StateChange"
+            ],
+            "notes": "Part of the ReqServerTime() -> ReqServerTime_StateChange() -> ReqServerTime_Response() request/response chain, used to pre-fill an 'as of' time field with the server's clock rather than the client's."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_CheckTargetUpdate.js::ReqServerTime_StateChange::160",
+            "name": "ReqServerTime_StateChange",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_CheckTargetUpdate.js",
+            "line": 160,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function ReqServerTime_StateChange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "onreadystatechange handler for the shared XMLHttp request started by ReqServerTime(): once complete with HTTP 200, delegates to ReqServerTime_Response().",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "ReqServerTime_Response",
+                "the shared global XMLHttp object"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_AJAX_CheckTargetUpdate.js::ReqServerTime_Response::182",
+            "name": "ReqServerTime_Response",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_CheckTargetUpdate.js",
+            "line": 182,
+            "fileModifiedAt": "2022-08-08T14:10:42+00:00",
+            "signatureRaw": "function ReqServerTime_Response()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Writes the server-provided hour value from the XML response into the '#x_Hour' field.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "the shared global XMLHttp object"
+            ],
+            "notes": "Final link of the ReqServerTime() request/response chain."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::ManagePostUpdate::15",
+            "name": "ManagePostUpdate",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 15,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function ManagePostUpdate(chk)",
+            "paramsRaw": "chk",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Manages the 'post-update' batch mode used while entering scores quickly: when turning the mode on, arms it and resets the pending-update counter; when the 'no recalculate' checkbox is unchecked while updates were queued, shows a processing message, triggers a full individual and team ranking recalculation (only if any updates were actually queued), and resets the mode.",
+            "themes": [
+                "qualification",
+                "ranking",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "chk",
+                    "type": "boolean",
+                    "description": "true to arm post-update batch mode, false/falsy to check whether it should now be flushed and turned off."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "PostUpdateMessage",
+                "CalcRank",
+                "MakeTeams",
+                "ResetPostUpdate"
+            ],
+            "notes": "Lets a scorer disable per-arrow rank recalculation while rapidly entering many scores (via UpdateQuals()'s NoRecalc flag), then recalculates everything once at the end instead of after every single field."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::PostUpdateMessage::32",
+            "name": "PostUpdateMessage",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 32,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function PostUpdateMessage()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Shows the 'processing, please wait' overlay used while a post-update batch recalculation runs.",
+            "themes": [
+                "qualification",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::ResetPostUpdate::36",
+            "name": "ResetPostUpdate",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 36,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function ResetPostUpdate()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Clears the post-update batch-mode flag, hides the processing overlay, and alerts that the batch update finished.",
+            "themes": [
+                "qualification",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "alert"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::UpdateQuals::46",
+            "name": "UpdateQuals",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 46,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function UpdateQuals(Field)",
+            "paramsRaw": "Field",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Saves one qualification score field (score/gold/X-nine/arrow count) via AJAX and updates the displayed running totals for that archer; flags the field red on error. When post-update batch mode is active, tells the server to skip rank recalculation (NoRecalc) and increments the pending-update counter.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "Field",
+                    "type": "string",
+                    "description": "Id of the field that changed; its value is submitted under its own name and the response is matched back to it by id."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "UpdateQuals.php"
+            ],
+            "notes": "The core per-field save handler of the qualification score-entry grid (index.php)."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::MakeTeams::70",
+            "name": "MakeTeams",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 70,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function MakeTeams()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Triggers a full rebuild of the by-division/class qualification teams via AJAX, alerts the result message, and, on success, also rebuilds the by-event (absolute) teams via MakeTeamsAbs().",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "$.getJSON",
+                "MakeTeams.php",
+                "MakeTeamsAbs"
+            ],
+            "notes": "Client-side trigger for Qualification/Fun_Qualification.local.inc.php::MakeTeams()."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::MakeTeamsAbs::83",
+            "name": "MakeTeamsAbs",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 83,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function MakeTeamsAbs()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Triggers a full rebuild of the absolute (by-event) qualification teams via AJAX and alerts the result message.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "$.getJSON",
+                "MakeTeamsAbs.php"
+            ],
+            "notes": "Client-side trigger for Qualification/Fun_Qualification.local.inc.php::MakeTeamsAbs()."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::CalcRank::96",
+            "name": "CalcRank",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 96,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function CalcRank(Dist)",
+            "paramsRaw": "Dist",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Triggers a qualification ranking recalculation via AJAX, either for one specific distance (if $Dist is true and a distance is selected, i.e. not -1) or for the overall/final ranking (if $Dist is false), alerting the result message.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "Dist",
+                    "type": "boolean",
+                    "description": "true to recalculate the currently-selected distance's ranking (skipped entirely if no distance is selected, i.e. '#x_Dist' equals -1), false to recalculate the overall ranking without a distance filter."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "CalcRank.php"
+            ],
+            "notes": "Client-side trigger for Qualification/Fun_Qualification.local.inc.php::CalcRank(); called twice (once per distance mode) by ManagePostUpdate() when flushing a batch of queued updates."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::SelectSession::108",
+            "name": "SelectSession",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 108,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function SelectSession()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Delegates to SelectSession_JSON() with the current session select element.",
+            "themes": [
+                "qualification",
+                "scheduling"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "SelectSession_JSON"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::SelectSession_JSON::113",
+            "name": "SelectSession_JSON",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 113,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function SelectSession_JSON(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Fetches the selected session's target-number range (and 'coalesce' options markup) via AJAX and fills in the from/to target fields.",
+            "themes": [
+                "qualification",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLSelectElement",
+                    "description": "The session select element whose value identifies the session to look up."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SelectSession.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::Went2Home::130",
+            "name": "Went2Home",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 130,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function Went2Home(Id)",
+            "paramsRaw": "Id",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Toggles an archer's 'went home' (temporarily retired) status via AJAX (after a confirmation prompt), showing a loading spinner while the request is in flight; on success updates the row's styling and status label, and, if the archer is now fully retired, zeroes and disables all of their per-distance score/gold/X-nine input fields.",
+            "themes": [
+                "qualification",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "Id",
+                    "type": "int",
+                    "description": "Entry id of the archer to toggle."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "confirm",
+                "jQuery",
+                "$.getJSON",
+                "Went2Home.php"
+            ],
+            "notes": "Contains dead code: several commented-out lines still show the old raw-XML response parsing this function used before it was switched to JSON, left in place as reference."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::saveSnapshotImage::167",
+            "name": "saveSnapshotImage",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 167,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function saveSnapshotImage()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Triggers a manual live-score snapshot rebuild for the currently selected session/distance/target range via AJAX and alerts the result message.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "MakeSnapshot.php"
+            ],
+            "notes": "Client-side trigger for the ElabQualifications snapshot mechanism (see Qualification/Fun_Qualification.local.inc.php::recalSnapshot()/useArrowsSnapshot())."
+        },
+        {
+            "id": "Qualification/Fun_AJAX_index.js::Disqualify::180",
+            "name": "Disqualify",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_AJAX_index.js",
+            "line": 180,
+            "fileModifiedAt": "2026-01-22T13:21:08+00:00",
+            "signatureRaw": "function Disqualify(Id)",
+            "paramsRaw": "Id",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Toggles an archer's disqualified (DSQ) status via AJAX (after a confirmation prompt), showing a loading spinner while the request is in flight, and updates the row's styling and status label on success.",
+            "themes": [
+                "qualification",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "Id",
+                    "type": "int",
+                    "description": "Entry id of the archer to toggle."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "confirm",
+                "jQuery",
+                "$.getJSON",
+                "Disqualify.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_JS.js::ChangeGoldXNine::12",
+            "name": "ChangeGoldXNine",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_JS.js",
+            "line": 12,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function ChangeGoldXNine(Value)",
+            "paramsRaw": "Value",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Toggles the gold/X-nine edit mode checkbox and resubmits the qualification listing form with the given command value.",
+            "themes": [
+                "qualification",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Value",
+                    "type": "string",
+                    "description": "Command value to submit (renamed to 'Command' on the hidden form field)."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; submits the form."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "document.FrmParam"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_JS.js::ChangeArrows::25",
+            "name": "ChangeArrows",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_JS.js",
+            "line": 25,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function ChangeArrows(Value)",
+            "paramsRaw": "Value",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Toggles the arrow-count edit mode field and resubmits the qualification listing form with the given command value.",
+            "themes": [
+                "qualification",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Value",
+                    "type": "string",
+                    "description": "Command value to submit."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; submits the form."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "document.FrmParam"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_JS.js::CreateArrowsText::40",
+            "name": "CreateArrowsText",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_JS.js",
+            "line": 40,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function CreateArrowsText()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Shows or hides a free-text 'hits to apply to all selected targets' input depending on the selected arrow-count mode (only shown when the mode value is 2), unless auto-save is blocked.",
+            "themes": [
+                "qualification",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if '#chk_BlockAutoSave' is checked."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_JS.js::ChangeDist::63",
+            "name": "ChangeDist",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_JS.js",
+            "line": 63,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function ChangeDist(NewDist , Value)",
+            "paramsRaw": "NewDist , Value",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Switches the active distance and resubmits the qualification listing form with the given command value, but only if the requested distance actually differs from the current one.",
+            "themes": [
+                "qualification",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "NewDist",
+                    "type": "string",
+                    "description": "Distance to switch to."
+                },
+                {
+                    "name": "Value",
+                    "type": "string",
+                    "description": "Command value to submit."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; submits the form if the distance changed."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "document.FrmParam"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_JS.js::WriteHour::82",
+            "name": "WriteHour",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_JS.js",
+            "line": 82,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function WriteHour(Hour)",
+            "paramsRaw": "Hour",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Writes a given hour value into the '#x_Hour' field.",
+            "themes": [
+                "qualification",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Hour",
+                    "type": "string",
+                    "description": "Hour value to write."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_JS.js::submitTicket::87",
+            "name": "submitTicket",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/Fun_JS.js",
+            "line": 87,
+            "fileModifiedAt": "2014-04-13T16:06:06+00:00",
+            "signatureRaw": "function submitTicket()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Copies the current session/from-target/to-target/no-empty selections into the hidden ticket-print form's fields and submits it.",
+            "themes": [
+                "qualification",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; submits the form."
+            },
+            "dependencies": [
+                "document.getElementById",
+                "document.frmTick"
+            ],
+            "notes": "Used to print target/backnumber tickets for the currently selected range."
+        },
+        {
+            "id": "Qualification/SnapshotConf.js::toggleSnapshot::1",
+            "name": "toggleSnapshot",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/SnapshotConf.js",
+            "line": 1,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function toggleSnapshot(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Toggles whether live-score snapshots are enabled for the tournament via AJAX, syncing the checkbox to the server-confirmed state and showing/hiding the snapshot configuration panel accordingly.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The enable/disable checkbox."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "$.getJSON",
+                "SnapshotConf-Toggle.php",
+                "jQuery"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/SnapshotConf.js::rebuildSnapshot::15",
+            "name": "rebuildSnapshot",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/SnapshotConf.js",
+            "line": 15,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function rebuildSnapshot(ses , dist , from , to)",
+            "paramsRaw": "ses , dist , from , to",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Triggers a full (non-partial, numArrows=0) live-score snapshot rebuild for a given session/distance/target range via AJAX and alerts the result message.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "ses",
+                    "type": "int",
+                    "description": "Session number."
+                },
+                {
+                    "name": "dist",
+                    "type": "int",
+                    "description": "Distance index."
+                },
+                {
+                    "name": "from",
+                    "type": "int",
+                    "description": "Lower target-number bound."
+                },
+                {
+                    "name": "to",
+                    "type": "int",
+                    "description": "Upper target-number bound."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "$.getJSON",
+                "MakeSnapshot.php"
+            ],
+            "notes": "Similar to Qualification/Fun_AJAX_index.js::saveSnapshotImage() but parameterized directly rather than read from form fields, and forces a full (non-live-partial) rebuild via numArrows=0."
+        },
+        {
+            "id": "Qualification/WriteScoreCard.js::ManagePostUpdateArrow::1",
+            "name": "ManagePostUpdateArrow",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/WriteScoreCard.js",
+            "line": 1,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function ManagePostUpdateArrow()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Flushes a batch of arrow-by-arrow score entries entered with rank recalculation deferred: if the 'no recalculate' checkbox is off, shows the processing overlay, recalculates the distance and overall individual rankings and rebuilds teams, then resets the post-update state.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "PostUpdateMessage (Qualification/Fun_AJAX_index.js)",
+                "CalcRank (Qualification/Fun_AJAX_index.js)",
+                "CreateXMLHttpRequestObject (Common/ajax/ObjXMLHttpRequest.js)",
+                "MakeTeams (Qualification/Fun_AJAX_index.js)",
+                "ResetPostUpdate (Qualification/Fun_AJAX_index.js)"
+            ],
+            "notes": "The scorecard-entry-page (arrow-by-arrow, as opposed to total-score-per-field) equivalent of Qualification/Fun_AJAX_index.js::ManagePostUpdate(). Re-creates the shared `XMLHttp` object between CalcRank() calls, presumably to avoid one call's in-flight request being reused/interrupted by the next."
+        },
+        {
+            "id": "Qualification/WriteScoreCard.js::UpdateArrow::14",
+            "name": "UpdateArrow",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/WriteScoreCard.js",
+            "line": 14,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function UpdateArrow(Field)",
+            "paramsRaw": "Field",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Saves one arrow's score value (decoded from the field name's distance/index/archer-id segments) via AJAX POST, then updates the displayed arrow symbol and every dependent running total shown on the scorecard (current end score/gold/X-nine, overall totals, per-end sums, running end scores, running totals) from the server's response; flags the field red on error.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "Field",
+                    "type": "string",
+                    "description": "Id of the arrow input field, in the form '<prefix>_<dist>_<index>_<id>', decoded to build the save request."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.post",
+                "UpdateArrow.php"
+            ],
+            "notes": "The per-arrow save handler for the arrow-by-arrow qualification scorecard entry page — the finer-grained sibling of Qualification/Fun_AJAX_index.js::UpdateQuals(), which saves a whole distance's total at once instead."
+        },
+        {
+            "id": "Qualification/index.js::IrmSet::10",
+            "name": "IrmSet",
+            "class": null,
+            "side": "client",
+            "file": "Qualification/index.js",
+            "line": 10,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function IrmSet(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:44:54+00:00",
+            "description": "Opens a jQuery-confirm dialog offering the applicable IRM (Irregular Match Result) status transitions for an archer — from 'no status', offers DNS (Did Not Start)/DNF (Did Not Finish)/DNF-no-rank; from any set status, offers only 'unset' — and on choosing one, submits it via AJAX, updating the row's status class/button label and disabling/enabling its score inputs accordingly.",
+            "themes": [
+                "qualification",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The clicked IRM-status button; its `ref` attribute (0 = no status, otherwise a status code) selects which set of dialog buttons to offer, and its closest row's id encodes the entry id."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a modal dialog."
+            },
+            "dependencies": [
+                "$.confirm (jquery-confirm)",
+                "jQuery",
+                "$.getJSON",
+                "index-action.php"
+            ],
+            "notes": "On page load, this file also pre-disables the score inputs of any row already in one of the DNS/DNF/DNF-no-rank status classes (Irm-5/Irm-10/Irm-15/Irm-20), independent of this function."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::CalcQualRank::21",
+            "name": "CalcQualRank",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 21,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function CalcQualRank($Dist, $Event, $TourId=0)",
+            "paramsRaw": "$Dist, $Event, $TourId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Computes qualification rankings for a distance/event filter by delegating to the ranking engine (Obj_RankFactory, family 'DivClass' — ranking by division/class).",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "$Dist",
+                    "type": "int",
+                    "description": "Distance to rank on; 0 means the overall (total) ranking rather than a single distance."
+                },
+                {
+                    "name": "$Event",
+                    "type": "string",
+                    "description": "SQL LIKE filter on the event code (e.g. '%' for all events)."
+                },
+                {
+                    "name": "$TourId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 = current tournament ($_SESSION['TourId'])."
+                }
+            ],
+            "returns": {
+                "type": "bool",
+                "description": "true on error, false on success (note the inverted boolean: it negates Obj_RankFactory's calculate(), which itself returns true on success)."
+            },
+            "dependencies": [
+                "Obj_RankFactory::create"
+            ],
+            "notes": "Thin wrapper around the DivClass ranking family; the double negation in the return statement (`!...->calculate()`) is a common source of confusion when reading call sites — success from calculate() becomes false here."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::CalcRank::31",
+            "name": "CalcRank",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 31,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function CalcRank($Dist=0, $IncludeNullPoints=false)",
+            "paramsRaw": "$Dist=0, $IncludeNullPoints=false",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * calcola la rank abs di distanza o totale\n * @param int $Dist\n * @return int: 0->ok, 1->errore\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Orchestrates a full individual absolute (Abs) ranking recalculation for qualification: rebuilds the Individuals table via MakeIndividuals(), recalculates division/class rankings via CalcQualRank(), then recalculates the absolute ranking either for one distance (if $Dist!=0, rank all events) or, for the overall/final ranking (dist 0), takes a snapshot of the current shoot-off flags first (CreateTmpIndAndSnap), reranks without touching already-shot shoot-offs, detects which events' shoot-off status actually changed (FindIndEventsWithSOChanged) and resets those, then re-ranks any event that now has no shoot-off pending at all.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "$Dist",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Distance to rank; 0 = overall/final qualification ranking (triggers the more careful shoot-off-preserving path)."
+                },
+                {
+                    "name": "$IncludeNullPoints",
+                    "type": "bool",
+                    "default": "false",
+                    "description": "When ranking the overall (dist 0) ranking, also include entries with a null/zero score in the calculation."
+                }
+            ],
+            "returns": {
+                "type": "int",
+                "description": "0 on success, 1 if any step failed."
+            },
+            "dependencies": [
+                "MakeIndividuals",
+                "CalcQualRank",
+                "Obj_RankFactory::create",
+                "CreateTmpIndAndSnap",
+                "FindIndEventsWithSOChanged",
+                "ResetShootoff",
+                "DropTmpInd",
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "The main entry point for recalculating individual qualification rankings after a score change. The dist-0 path is deliberately careful not to wipe out shoot-off results that are still valid: it only resets EnId shoot-off flags for events whose ranking actually changed since the snapshot."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::MakeIndividuals::73",
+            "name": "MakeIndividuals",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 73,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function MakeIndividuals(&$affected, $tournament=0)",
+            "paramsRaw": "&$affected, $tournament=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * MakeIndividuals()\n * Add and removes records to Individuals.\n *\n * @param string[] $affected: contiene gli eventi assoluti che hanno subito una modifica (aggiunte o cancellazioni)\n * @param int $tournament: contiene il torneo su cui lavorare. se null prende dalla sessione\n * @return bool: true in caso di errore, false altrimenti\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Synchronizes the Individuals table (one row per eligible athlete × individual event) with the current Entries: inserts missing rows for newly-eligible athletes and deletes rows for athletes no longer eligible for an event, tracking which event codes were affected. If the QuotaTournament module is active, additionally removes entries exceeding a per-country quota or falling outside an allowed-IOC-code/date-of-birth restriction for specific events.",
+            "themes": [
+                "qualification",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "$affected",
+                    "type": "string[] (by reference)",
+                    "description": "Accumulates the event codes whose Individuals rows were added or removed by this call."
+                },
+                {
+                    "name": "$tournament",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 = current tournament ($_SESSION['TourId'])."
+                }
+            ],
+            "returns": {
+                "type": "bool",
+                "description": "Always returns false in the current implementation (no error path actually sets true)."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_w_sql",
+                "safe_fetch",
+                "safe_num_rows",
+                "module_exists",
+                "getModuleParameter",
+                "safe_w_affected_rows"
+            ],
+            "notes": "Called at the start of most ranking recalculation paths (CalcRank, MakeIndAbs, recalculateIndividualFinals) to make sure the Individuals table reflects the current entry list before ranking. Despite its bool return type, no code path currently returns true even on query failure — callers effectively cannot detect an error from this function alone."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::MakeIndAbs::212",
+            "name": "MakeIndAbs",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 212,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function MakeIndAbs()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * MakeIndAbs()\n * Create full results list for individuals\n * @return int: 0 no errors, otherwise 1\n */",
+            "enriched": true,
+            "catalogedAt": "2026-12-15T10:54:12+00:00",
+            "description": "Recomputes the absolute individual qualification ranking of the current tournament: first refreshes the Individuals table with MakeIndividuals() (collecting the affected events), then ranks every distance (1 to ToNumDist) and finally the overall ranking (distance 0) for those events only, and resets shoot-offs and elimination rows for events whose overall rank changed.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "int",
+                "description": "0 on success, 1 on error. Note it also returns 1 when MakeIndividuals() reports an error, and when no event was affected (nothing to recalculate), because the error flag is only cleared once a ranking has been calculated."
+            },
+            "dependencies": [
+                "MakeIndividuals",
+                "Obj_RankFactory::create",
+                "ResetShootoff",
+                "ResetElimRows",
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "The former $Dists parameter no longer exists: all distances are always recalculated. Works on $_SESSION['TourId'] only (no tournament parameter). Likely bug: when ResetShootoff() fails the code sets an undefined variable ($Errore instead of $Error), so that failure is never reported to the caller."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::MakeTeams::256",
+            "name": "MakeTeams",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 256,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function MakeTeams($Societa, $Category, $ToId=0)",
+            "paramsRaw": "$Societa, $Category, $ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Rebuilds qualification teams (Teams/TeamComponent) for standard/field-archery/3D federation rules by grouping the highest-scoring eligible athletes per country/event into teams of the required size (2 for standard/field, 3 or 4 for 3D depending on youth category), then recalculates the by-division/class team ranking. Before running the built-in logic, checks whether a rule-specific override exists under `Modules/Sets/<ToLocRule>/Functions/MakeTeams*.php` (tried with increasingly specific suffixes: type+subrule+year, type+subrule, type, subrule+year, subrule, year, none) and includes it instead if found.",
+            "themes": [
+                "qualification",
+                "tournament"
+            ],
+            "parameters": [
+                {
+                    "name": "$Societa",
+                    "type": "int|null",
+                    "description": "Country id to restrict the rebuild to; null means all countries."
+                },
+                {
+                    "name": "$Category",
+                    "type": "string|null",
+                    "description": "Division+class filter (only applied when the tournament uses the 'standard' team-creation mode, $TipoElaborazione==0)."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 = current tournament."
+                }
+            ],
+            "returns": {
+                "type": "bool",
+                "description": "0/false-ish int on success, 1 on error (an int is returned, treated as a boolean-like error flag by callers)."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_w_sql",
+                "safe_fetch",
+                "safe_num_rows",
+                "StrSafe_DB",
+                "Obj_RankFactory::create",
+                "Modules/Sets/<rule>/Functions/MakeTeams*.php (optional override)"
+            ],
+            "notes": "Reads the tournament's team-composition mode (Tournament.ToElabTeam) to select between 3 built-in strategies: 0 = standard (fixed pairs of 2, ordered by score within country+event), 1 = field archery ('gare di Campagna', teams grouped by division within OL/CO/AN divisions and gender), 2 = 3D ('gare 3D', teams of 3 or 4 depending on youth category across AI/CO/AN/LB divisions). This is the individual-events team builder; MakeTeamsAbs()/MakeTeamsRun() build the analogous team-event teams used for team-event rankings."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::CreateTmpIndAndSnap::621",
+            "name": "CreateTmpIndAndSnap",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 621,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function CreateTmpIndAndSnap()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [
+                "static"
+            ],
+            "docComment": "/**\n * Crea lo snapshoot della Individuals su tmpIndividuals.\n * @return int: 0 no error 1 errore\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Creates (if missing) and repopulates the `tmpIndividuals` temporary table with a snapshot of the current Individuals.IndSO (shoot-off) flags for the current tournament, used to detect which events' shoot-off status changes during a ranking recalculation.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "int",
+                "description": "0 on success, 1 if the table creation/truncate write failed."
+            },
+            "dependencies": [
+                "safe_w_sql"
+            ],
+            "notes": "Paired with FindIndEventsWithSOChanged() (to compare against this snapshot) and DropTmpInd() (to clean up); used by CalcRank()'s dist-0 (overall) recalculation path."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::FindIndEventsWithSOChanged::682",
+            "name": "FindIndEventsWithSOChanged",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 682,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function FindIndEventsWithSOChanged()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * cerca gli eventi che hanno subito un cambiamento tra\n * la creazione di Individuals e il calcolo della abs rank sulla dist 0\n *\n * @return mixed[]: false in caso di errore, l'array con gli eventi che hanno subito un cambio\n * \t\tai quali azzerare gli shootoff\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Compares the live Individuals.IndSO (shoot-off) flags against the tmpIndividuals snapshot taken by CreateTmpIndAndSnap(), and returns the distinct event codes where the flag differs.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "string[]|false",
+                "description": "Array of event codes with a changed shoot-off status, or false on query error."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_fetch",
+                "StrSafe_DB"
+            ],
+            "notes": "Used by CalcRank() to decide which events need their shoot-off reset after an overall ranking recalculation."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::DropTmpInd::707",
+            "name": "DropTmpInd",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 707,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DropTmpInd()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * Cancella la tabella temporanea tmpIndividuals\n * @return void\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Drops the `tmpIndividuals` temporary table created by CreateTmpIndAndSnap(), if it exists.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "safe_w_sql"
+            ],
+            "notes": "Cleanup counterpart of CreateTmpIndAndSnap(); called unconditionally at the end of CalcRank() regardless of whether the dist-0 path (which actually uses the temp table) was taken."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::CreateTmpTeamsAndSnap::718",
+            "name": "CreateTmpTeamsAndSnap",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 718,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function CreateTmpTeamsAndSnap($ToId=0)",
+            "paramsRaw": "$ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * Crea lo snapshoot della Teams su tmpTeams.\n * Verrà usata quando la MakeTeamsAbs agisce su tutte le società\n * @return int: 0 no error 1 errore\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Creates (if missing) and repopulates the `tmpTeams` temporary table with a full snapshot of the current team-event Teams rows (score, ranking, shoot-off/tie-break state) for the tournament, used to detect which team events actually changed during a MakeTeamsAbs() rebuild.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 = current tournament."
+                }
+            ],
+            "returns": {
+                "type": "int|void",
+                "description": "Intended to return 0/1 like CreateTmpIndAndSnap(), but the current implementation doesn't actually return the write results — effectively void."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "StrSafe_DB"
+            ],
+            "notes": "Team-event counterpart of CreateTmpIndAndSnap(). Unlike that function, this one doesn't check/return the success of its CREATE/TRUNCATE/INSERT statements — a caller cannot detect failure here, unlike the individual-events version."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::FindTeamEventsWithNull::811",
+            "name": "FindTeamEventsWithNull",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 811,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function FindTeamEventsWithNull($ToId=0)",
+            "paramsRaw": "$ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * Fa un'outer tra Teams e tmpTeam.\n * Quanto una delle due tabelle è NULL vuol dire che nel frattempo quell'evento è stato modificato quindi\n * occorre impostare lo shootoff a zero per essere rifatto.\n * La funzione non imposta il flag ma ritorna gli eventi a cui impostarlo\n * @return mixed: string[] elenco di eventi; false in caso di errore\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Detects which team events changed between the live Teams table and the tmpTeams snapshot (from CreateTmpTeamsAndSnap()) by running a full outer join emulated as a LEFT join followed by a RIGHT join (MySQL doesn't support FULL OUTER JOIN directly) on all the relevant score/rank/tie-break columns, returning any event present on only one side.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 = current tournament."
+                }
+            ],
+            "returns": {
+                "type": "string[]|false",
+                "description": "Distinct list of changed team-event codes, or false-ish on error (the function actually always returns an array, even if empty, since query failures aren't explicitly checked here)."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_fetch",
+                "StrSafe_DB"
+            ],
+            "notes": "Team-event counterpart of FindIndEventsWithSOChanged(), but comparing full team rows (not just a single flag) since Teams doesn't have a dedicated 'was this touched' column the way Individuals.IndSO does."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::SetupShootoff::858",
+            "name": "SetupShootoff",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 858,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function SetupShootoff($events,$ToId=0)",
+            "paramsRaw": "$events,$ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * Per gli eventi in $events imposta lo shootoff a zero\n * @param $string[] $events: eventi\n * @return int: 0 ok; 1 errore\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Resets the shoot-off status of each given event to 'not yet decided' via ResetShootoff().",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "$events",
+                    "type": "string[]",
+                    "description": "Event codes to reset."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 = current tournament."
+                }
+            ],
+            "returns": {
+                "type": "int",
+                "description": "0 on success, 1 if any event's reset failed."
+            },
+            "dependencies": [
+                "ResetShootoff"
+            ],
+            "notes": "Called with the output of FindTeamEventsWithNull() (or FindIndEventsWithSOChanged() in the individual path, via a differently-shaped caller) to reset shoot-offs only for events whose result actually changed."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::SetupTeamsRank::880",
+            "name": "SetupTeamsRank",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 880,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function SetupTeamsRank($events, $ToId)",
+            "paramsRaw": "$events, $ToId",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * Reimposta la rank prelevato con lo snapshoot per gli eventi non modificati.\n * Questa mi serve perchè la procedura MakeTeamsAbs cancella comunque le squadre anche se non sono modificate.\n * In questo modo posso riprendere la rank e non trovarmi nel caso in cui ho gli shootoff fatti ma le rank azzerate.\n * @param string[] $events: eventi da escludere; $events contiene gli eventi modificati quindi se ci sono la where\n * avrà come condizione una NOT IN\n * @return mixed: false se ci son problemi, un array con gli eventi rimessi a posto altrimenti\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Restores the rank/shoot-off/tie-break columns of unchanged team events from the tmpTeams snapshot (undoing the fact that MakeTeamsAbs() deletes and rebuilds all team rows regardless of whether an event actually changed), while excluding events listed in $events (the ones that DID change and must be freshly ranked). Also returns the list of events it restored, so the caller can skip re-ranking them.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "$events",
+                    "type": "string[]",
+                    "description": "Event codes to exclude from the restore (these changed and must be ranked fresh instead)."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "description": "Tournament ID."
+                }
+            ],
+            "returns": {
+                "type": "string[]|false",
+                "description": "Event codes whose rank/shoot-off/tie-break state was restored from the snapshot; false on the (unchecked) chance of an underlying query failure."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_fetch",
+                "safe_num_rows",
+                "StrSafe_DB"
+            ],
+            "notes": "Exists purely because MakeTeamsAbs() always deletes and recreates every team row for the events it touches, even those with no actual data change — without this restore step, previously-completed shoot-offs would appear reset to zero even though nothing about that event changed."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::DropTmpTeams::920",
+            "name": "DropTmpTeams",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 920,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DropTmpTeams()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * Cancella la tabella temporanea\n * @return void\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Drops the `tmpTeams` temporary table created by CreateTmpTeamsAndSnap().",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "safe_w_sql"
+            ],
+            "notes": "Cleanup counterpart of CreateTmpTeamsAndSnap(); called at the end of MakeTeamsAbs()/MakeTeamsRun()."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::MakeTeamsAbs::934",
+            "name": "MakeTeamsAbs",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 934,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function MakeTeamsAbs($Div=null, $Cl=null, $Ev=null, $ToId=0)",
+            "paramsRaw": "$Div=null, $Cl=null, $Ev=null, $ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-12-15T10:54:12+00:00",
+            "description": "Rebuilds the eligible team components and Teams rows with MakeTeamEligibles() (for one event, one division/class pair, or every team event), then recalculates the absolute team qualification ranking ('AbsTeam') for the affected events and resets shoot-offs and elimination rows for events whose rank changed.",
+            "themes": [
+                "qualification",
+                "ranking",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "$Div",
+                    "type": "string|null",
+                    "description": "Division filter; only used together with $Cl (and only when $Ev is null)."
+                },
+                {
+                    "name": "$Cl",
+                    "type": "string|null",
+                    "description": "Class filter; only used together with $Div."
+                },
+                {
+                    "name": "$Ev",
+                    "type": "string|null",
+                    "description": "Team event code to restrict the rebuild to; takes precedence over $Div/$Cl."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "description": "Tournament id; 0 = current tournament ($_SESSION['TourId'])."
+                }
+            ],
+            "returns": {
+                "type": "int",
+                "description": "0 on success, 1 on error (ranking calculation failed or ResetShootoff() failed)."
+            },
+            "dependencies": [
+                "MakeTeamEligibles",
+                "Obj_RankFactory::create",
+                "ResetShootoff",
+                "ResetElimRows"
+            ],
+            "notes": "Rewritten: the team-building logic that used to live here (SQL grouping, tmpTeams snapshot/restore, QRRankUpdate Jack hook, $Societa country filter) is now in MakeTeamEligibles(), so rule-set overrides apply to MakeTeamEligibles*.php rather than MakeTeamsAbs*.php. The first parameter is now $Div, no longer a country id: older code calling MakeTeamsAbs($country, ...) would be wrong. With no arguments it rebuilds every team event. The comment block above the function in the source is outdated."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::MakeTeamsRun::968",
+            "name": "MakeTeamsRun",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 968,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function MakeTeamsRun($Event, $ToId=0)",
+            "paramsRaw": "$Event, $ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "RunArchery-module variant of MakeTeamsAbs() for a single event: rebuilds that event's teams/subteams the same way (grouping eligible athletes per country, handling multi-team/partial-team rules), but always via the generic (non-scored) grouping path — team scores aren't computed here (WriteTeamAbs() is called with zeroed score arrays), and it additionally populates TeamFinComponent (the finals-side team roster) and forces the team's shoot-off flag (TeSO) on, since RunArchery events go straight to a live/continuous scoring flow rather than a separate qualification scoring step.",
+            "themes": [
+                "qualification",
+                "tournament"
+            ],
+            "parameters": [
+                {
+                    "name": "$Event",
+                    "type": "string",
+                    "description": "Event code to rebuild teams for."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 = current tournament."
+                }
+            ],
+            "returns": {
+                "type": "int",
+                "description": "0 on success, 1 on error (though most internal error paths in this function are not actually propagated into $Errore)."
+            },
+            "dependencies": [
+                "CreateTmpTeamsAndSnap",
+                "ifSqlForCountry",
+                "safe_r_sql",
+                "safe_w_sql",
+                "safe_fetch",
+                "StrSafe_DB",
+                "WriteTeamAbs",
+                "FindTeamEventsWithNull",
+                "SetupShootoff",
+                "SetupTeamsRank",
+                "DropTmpTeams",
+                "getToday"
+            ],
+            "notes": "Structurally a near-duplicate of the relevant section of MakeTeamsAbs(), specialized for a single event and the RunArchery scoring flow — no rule-override lookup (unlike MakeTeams()/MakeTeamsAbs()), and always scoped to one $Event rather than all team events."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::WriteTeamAbs::1141",
+            "name": "WriteTeamAbs",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1141,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function WriteTeamAbs($CurTeam,$CurSubTeam,$CurComponent,$EventCode,$Scores,$Golds,$XNines,$Hits=0, $ToId=0)",
+            "paramsRaw": "$CurTeam,$CurSubTeam,$CurComponent,$EventCode,$Scores,$Golds,$XNines,$Hits=0, $ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Writes (REPLACE INTO) one team row into Teams (with TeFinEvent=1, summed score/gold/X-nine/hits across its members) and, if it has members, the corresponding TeamComponent rows (one per athlete, in order).",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "$CurTeam",
+                    "type": "int",
+                    "description": "Country id owning the team."
+                },
+                {
+                    "name": "$CurSubTeam",
+                    "type": "int",
+                    "description": "Sub-team number (for multi-team events; 0/1 for single-team events)."
+                },
+                {
+                    "name": "$CurComponent",
+                    "type": "int[]",
+                    "description": "Athlete entry IDs (EnId) making up the team, in roster order."
+                },
+                {
+                    "name": "$EventCode",
+                    "type": "string",
+                    "description": "Team event code."
+                },
+                {
+                    "name": "$Scores",
+                    "type": "int[]",
+                    "description": "Per-member scores to sum into the team's total score."
+                },
+                {
+                    "name": "$Golds",
+                    "type": "int[]",
+                    "description": "Per-member gold counts to sum."
+                },
+                {
+                    "name": "$XNines",
+                    "type": "int[]",
+                    "description": "Per-member X/9 counts to sum."
+                },
+                {
+                    "name": "$Hits",
+                    "type": "int[]",
+                    "default": "0",
+                    "description": "Per-member hit counts to sum."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 = current tournament."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; returns early (before writing TeamComponent) if $CurComponent is empty."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "StrSafe_DB"
+            ],
+            "notes": "The low-level 'save one team' routine shared by both MakeTeamsAbs() and MakeTeamsRun()."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::ExportLSTInd::1184",
+            "name": "ExportLSTInd",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1184,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function ExportLSTInd()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Renders the current individual division/class qualification ranking as a fixed-width plain-text table (column widths hard-coded per field: position, target, class, subclass, session, name, country code, country name, one column per distance's rank/score, total, gold, X-nine), reading data from the DivClass ranking engine (distance 0 = overall).",
+            "themes": [
+                "qualification",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "string",
+                "description": "The fixed-width text table, one section (event) at a time separated by blank lines."
+            },
+            "dependencies": [
+                "Obj_RankFactory::create"
+            ],
+            "notes": "Produces a legacy plain-text export format (column headers abbreviated in Italian: Pos, Num, Cl, Ct, Tu, Cognome-Nome, Sigla, Societa, Totale) — likely for import into an external results system or archival printout rather than the modern PDF exports."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::ExportLSTTeam::1278",
+            "name": "ExportLSTTeam",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1278,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function ExportLSTTeam()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Renders the current team-event division/class qualification ranking as a fixed-width plain-text table (rank, country code/name, then one row per team member with bib/division/class/age-class/sub-class/name/score/gold/X-nine, followed by the team total row), reading data from the DivClassTeam ranking engine (distance 0 = overall).",
+            "themes": [
+                "qualification",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "string",
+                "description": "The fixed-width text table, one section (event) at a time."
+            },
+            "dependencies": [
+                "Obj_RankFactory::create"
+            ],
+            "notes": "Team-event counterpart of ExportLSTInd(), same legacy plain-text export format."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::recalSnapshot::1380",
+            "name": "recalSnapshot",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1380,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function recalSnapshot($Session, $Distance, $fromTarget, $toTarget)",
+            "paramsRaw": "$Session, $Distance, $fromTarget, $toTarget",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Rebuilds the ElabQualifications helper table (used for live/partial-score snapshots) for one session/target-range at a given distance, computing cumulative hit counts across all prior distances directly in SQL from the per-distance QuD<n>Hits columns.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "$Session",
+                    "type": "int",
+                    "description": "Session number to snapshot."
+                },
+                {
+                    "name": "$Distance",
+                    "type": "int",
+                    "description": "Distance index; cumulative hits are summed from distance 1 up to this one."
+                },
+                {
+                    "name": "$fromTarget",
+                    "type": "int",
+                    "description": "Lower bound (inclusive) of the target-number range to snapshot."
+                },
+                {
+                    "name": "$toTarget",
+                    "type": "int",
+                    "description": "Upper bound (inclusive) of the target-number range to snapshot."
+                }
+            ],
+            "returns": {
+                "type": "int",
+                "description": "Always returns 0 in the current implementation (no error path)."
+            },
+            "dependencies": [
+                "CheckTourSession",
+                "safe_w_sql",
+                "StrSafe_DB"
+            ],
+            "notes": "Snapshots the already-recorded per-end totals (QuD<n>Score/Hits/Gold/Xnine columns), as opposed to useArrowsSnapshot()/useArrowsSnapshotTarget() below, which recompute the score from the raw arrow-string for a partial number of arrows."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::useArrowsSnapshot::1400",
+            "name": "useArrowsSnapshot",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1400,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function useArrowsSnapshot($Session, $Distance, $fromTarget, $toTarget, $numArrows)",
+            "paramsRaw": "$Session, $Distance, $fromTarget, $toTarget, $numArrows",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Rebuilds the ElabQualifications helper table for a session/target-range at a given distance from a PARTIAL number of arrows (used for live in-progress scoring displays): re-decodes the first $numArrows characters of each archer's raw arrow-string for that distance into a score/gold/X-nine via ValutaArrowStringGX(), using the tournament's or target face's gold/X-nine character sets, but only for rows whose recorded arrow-string is already exactly $numArrows characters long (i.e. that end has just been completed).",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "$Session",
+                    "type": "int",
+                    "description": "Session number to snapshot."
+                },
+                {
+                    "name": "$Distance",
+                    "type": "int",
+                    "description": "Distance index; cumulative hits from distances 1..$Distance-1 are added to $numArrows."
+                },
+                {
+                    "name": "$fromTarget",
+                    "type": "int",
+                    "description": "Lower bound (inclusive) of the target-number range."
+                },
+                {
+                    "name": "$toTarget",
+                    "type": "int",
+                    "description": "Upper bound (inclusive) of the target-number range."
+                },
+                {
+                    "name": "$numArrows",
+                    "type": "int",
+                    "description": "Number of arrows (from the start of the end) to include in the recomputed score; also the required exact length of the stored arrow-string for a row to be updated."
+                }
+            ],
+            "returns": {
+                "type": "int",
+                "description": "Echoes back the $numArrows parameter unchanged."
+            },
+            "dependencies": [
+                "CheckTourSession",
+                "safe_r_sql",
+                "safe_w_sql",
+                "safe_fetch",
+                "safe_num_rows",
+                "ValutaArrowStringGX (Common/Lib/ArrTargets.inc.php)",
+                "StrSafe_DB"
+            ],
+            "notes": "Used to show live partial-end scores (e.g. after 3 of 6 arrows) without waiting for the full end to be recorded. Distance-scoped variant of useArrowsSnapshotTarget() below, which targets one specific archer instead of a whole session/target range."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::useArrowsSnapshotTarget::1442",
+            "name": "useArrowsSnapshotTarget",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1442,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function useArrowsSnapshotTarget($Distance, $Sessiom, $Target, $Letter, $numArrows)",
+            "paramsRaw": "$Distance, $Sessiom, $Target, $Letter, $numArrows",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Same live partial-score recomputation as useArrowsSnapshot(), but scoped to a single archer (identified by session/target/letter) instead of an entire target range.",
+            "themes": [
+                "qualification"
+            ],
+            "parameters": [
+                {
+                    "name": "$Distance",
+                    "type": "int",
+                    "description": "Distance index; cumulative hits from distances 1..$Distance-1 are added to $numArrows."
+                },
+                {
+                    "name": "$Sessiom",
+                    "type": "int",
+                    "description": "Session number (parameter name as spelled in source, likely a typo for 'Session')."
+                },
+                {
+                    "name": "$Target",
+                    "type": "int",
+                    "description": "Target number."
+                },
+                {
+                    "name": "$Letter",
+                    "type": "string",
+                    "description": "Archer's letter position on the target."
+                },
+                {
+                    "name": "$numArrows",
+                    "type": "int",
+                    "description": "Number of arrows to include in the recomputed score; also the required exact length of the stored arrow-string for the row to be updated."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value (unlike useArrowsSnapshot(), which echoes back $numArrows)."
+            },
+            "dependencies": [
+                "CheckTourSession",
+                "safe_r_sql",
+                "safe_w_sql",
+                "safe_fetch",
+                "ValutaArrowStringGX (Common/Lib/ArrTargets.inc.php)"
+            ],
+            "notes": "The `$Sessiom` parameter name is a typo for `$Session` in the original source — kept verbatim here since it's the actual signature."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::ifSqlForCountryWithJoin::1486",
+            "name": "ifSqlForCountryWithJoin",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1486,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function ifSqlForCountryWithJoin()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * Ritorna la stringa che contiene la if sql da usare per stabilire qualche EnCountry usare.\n * C'è una funzione perchè la if è lunga da portare nelle varie query soprattutto se ci saranno cambi.\n * E' necessaria la presenza del campo EvTeamCreationMode quindi occorrerà avera la join corretta con Events\n *\n * @return string: if sql da includere nelle query\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Returns a ready-to-embed SQL expression that resolves which country column (EnCountry/EnCountry2/EnCountry3) an entry counts under for team purposes, branching on the joined Events.EvTeamCreationMode column.",
+            "themes": [
+                "qualification",
+                "tournament"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "string",
+                "description": "SQL expression fragment (a nested IF()), to be embedded in a SELECT list or WHERE clause."
+            },
+            "dependencies": [],
+            "notes": "Requires the query to already join Events (for EvTeamCreationMode) — see ifSqlForCountry() below for the equivalent when the mode is already known as a PHP value rather than needing a join."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::ifSqlForCountry::1498",
+            "name": "ifSqlForCountry",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1498,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function ifSqlForCountry($mode=0)",
+            "paramsRaw": "$mode=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * Return the SQL based on TeamCreationMode\n * @param int $mode: TeamCreationMode value\n * @return string: team column selection SQL\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Returns a ready-to-embed SQL expression selecting which country column (EnCountry/EnCountry2/EnCountry3, or the EnCountry2-with-fallback default) an entry counts under for team purposes, given the team-creation mode as a plain PHP value instead of requiring a joined Events row.",
+            "themes": [
+                "qualification",
+                "tournament"
+            ],
+            "parameters": [
+                {
+                    "name": "$mode",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Team-creation mode: 0 = EnCountry2 if set else EnCountry (default), 1 = EnCountry, 2 = EnCountry2, 3 = EnCountry3."
+                }
+            ],
+            "returns": {
+                "type": "string",
+                "description": "SQL column expression fragment."
+            },
+            "dependencies": [],
+            "notes": "Used throughout MakeTeams()/MakeTeamsAbs()/MakeTeamsRun() wherever the team-creation mode is already known in PHP (avoiding the extra join required by ifSqlForCountryWithJoin())."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::GetEvents::1512",
+            "name": "GetEvents",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1512,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function GetEvents($Type='I', $tour=0)",
+            "paramsRaw": "$Type='I', $tour=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Returns the tournament's events, optionally filtered to individual-only or team-only, keyed by event code.",
+            "themes": [
+                "qualification",
+                "tournament"
+            ],
+            "parameters": [
+                {
+                    "name": "$Type",
+                    "type": "string",
+                    "default": "'I'",
+                    "description": "'I' = individual events only, 'T' = team events only, any other value = all events."
+                },
+                {
+                    "name": "$tour",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 uses the current session tournament if set."
+                }
+            ],
+            "returns": {
+                "type": "object[]",
+                "description": "Associative array of Events rows keyed by EvCode, ordered by EvProgr."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::recalculateIndividualClassDiv::1536",
+            "name": "recalculateIndividualClassDiv",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1536,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function recalculateIndividualClassDiv($enIds=array(),$reqDist=-1, $ToId=0)",
+            "paramsRaw": "$enIds=array(),$reqDist=-1, $ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/**\n * @param $enIds: List of enIds to Operate\n * @param $reqDist: -1: all distances, 0: Final rank, 1+ requested distance\n * @param $ToId: Tournament ID, 0 is currently open tournament\n * @return void\n */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Recalculates the by-division/class individual qualification ranking (DivClass) for whichever divisions/classes the given entries belong to, for either one requested distance or all distances (0..ToNumDist) plus the overall.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "$enIds",
+                    "type": "int[]",
+                    "default": "array()",
+                    "description": "Entry IDs (EnId) whose divisions/classes determine the scope of the recalculation."
+                },
+                {
+                    "name": "$reqDist",
+                    "type": "int",
+                    "default": "-1",
+                    "description": "-1 = all distances (0..ToNumDist), 0 = overall/final ranking only, N = that single distance only."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 uses the current session tournament if set."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; triggers Obj_RankFactory calculations as a side effect."
+            },
+            "dependencies": [
+                "safe_r_SQL",
+                "safe_fetch",
+                "Obj_RankFactory::create"
+            ],
+            "notes": "A narrower-scope, entry-list-driven alternative to CalcRank()/MakeIndAbs() — useful when only a specific set of athletes changed (e.g. after editing one score) rather than rebuilding the whole tournament's ranking."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::recalculateIndividualFinals::1558",
+            "name": "recalculateIndividualFinals",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1558,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function recalculateIndividualFinals($enIds=array(), $reqDist=-1, $ToId=0)",
+            "paramsRaw": "$enIds=array(), $reqDist=-1, $ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Recalculates the individual absolute (Abs) qualification ranking for the events the given entries belong to, for either one requested distance or all distances plus the overall. For the overall (dist<=0) recalculation, first rebuilds Individuals via MakeIndividuals(), snapshots which events currently have a resolved shoot-off (IndSO!=0), recalculates, then compares the post-recalculation shoot-off state against the snapshot and resets the shoot-off for any event whose resolution no longer matches (e.g. a score edit changed who's tied).",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "$enIds",
+                    "type": "int[]",
+                    "default": "array()",
+                    "description": "Entry IDs (EnId) whose individual events determine the scope of the recalculation."
+                },
+                {
+                    "name": "$reqDist",
+                    "type": "int",
+                    "default": "-1",
+                    "description": "-1 = all distances plus overall, 0 or less = overall/final ranking with shoot-off consistency checking, N = that single distance only."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 uses the current session tournament if set."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; triggers Obj_RankFactory calculations and possible ResetShootoff() calls as side effects."
+            },
+            "dependencies": [
+                "safe_r_SQL",
+                "safe_fetch",
+                "MakeIndividuals",
+                "Obj_RankFactory::create",
+                "ResetShootoff"
+            ],
+            "notes": "Individual-events counterpart to recalculateTeamFinals(); the entry-list-driven equivalent of CalcRank() for a targeted set of athletes rather than the whole tournament."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::recalculateTeamClassDiv::1596",
+            "name": "recalculateTeamClassDiv",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1596,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function recalculateTeamClassDiv($enIds=array(), $ToId=0)",
+            "paramsRaw": "$enIds=array(), $ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Recalculates the by-division/class team qualification ranking for whichever division/class the given entries belong to, by calling MakeTeams() scoped to that division+class.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "$enIds",
+                    "type": "int[]",
+                    "default": "array()",
+                    "description": "Entry IDs (EnId) whose division/class determines the scope."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 uses the current session tournament if set."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "safe_r_SQL",
+                "safe_fetch",
+                "MakeTeams"
+            ],
+            "notes": "Only uses the first matching Entries row's division/class (SELECT DISTINCT without further disambiguation) — assumes the given entries share a single division/class combination, which is the normal case when called after editing one athlete's score."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::recalculateTeamFinals::1610",
+            "name": "recalculateTeamFinals",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1610,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function recalculateTeamFinals($enIds=array(), $ToId=0)",
+            "paramsRaw": "$enIds=array(), $ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Recalculates the team-event absolute (AbsTeam) qualification ranking for whichever team event/division/class the given entries belong to, by calling MakeTeamsAbs() scoped to that division+class.",
+            "themes": [
+                "qualification",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "$enIds",
+                    "type": "int[]",
+                    "default": "array()",
+                    "description": "Entry IDs (EnId) whose team event determines the scope."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "default": "0",
+                    "description": "Tournament ID; 0 uses the current session tournament if set."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "safe_r_SQL",
+                "safe_fetch",
+                "MakeTeamsAbs"
+            ],
+            "notes": "Team-event counterpart of recalculateIndividualFinals(); unlike it, delegates entirely to MakeTeamsAbs() rather than reimplementing the shoot-off consistency check inline."
+        },
+        {
+            "id": "Qualification/Fun_Qualification.local.inc.php::MakeTeamEligibles::1626",
+            "name": "MakeTeamEligibles",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/Fun_Qualification.local.inc.php",
+            "line": 1626,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function MakeTeamEligibles($EvInfo=array(), $ToId=0)",
+            "paramsRaw": "$EvInfo=array(), $ToId=0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-12-15T10:53:35+00:00",
+            "description": "Rebuilds the list of athletes eligible for team events (TeamEligibleComponent) from the event/class team definitions, removes teams and components of events that no longer exist, and creates or deletes the Teams rows (including automatic multi-team creation) so they match the eligible athletes.",
+            "themes": [
+                "qualification",
+                "participants"
+            ],
+            "parameters": [
+                {
+                    "name": "$EvInfo",
+                    "type": "array",
+                    "description": "Restricts the work to some events: a list of event codes, or [division, class] pairs. Empty array = every team event of the tournament."
+                },
+                {
+                    "name": "$ToId",
+                    "type": "int",
+                    "description": "Tournament id (0 = current $_SESSION['TourId'])."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Codes of the team events that were recalculated (the caller typically passes them on to the team ranking functions)."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_w_sql",
+                "StrSafe_DB",
+                "safe_fetch",
+                "ifSqlForCountry"
+            ],
+            "notes": "Can be overridden per rule set: if a file Modules/Sets/<ToLocRule>/Functions/MakeTeamEligibles[-<ToType>][-<SubRule>][-<Year>].php exists it is require_once'd inside the function (so it runs in the function's scope and sees $EvInfo, $ToId and $ev2Recalculate) and the default logic is skipped; the function then returns whatever $ev2Recalculate holds, which is an empty array unless the override fills it. Honours the event flags EvPartialTeam, EvMultiTeam/EvMultiTeamNo, EvMixedTeam and EvTeamCreationMode. Writes to the DB; static caches hold the tournament type/rule for the whole request, so avoid calling it for several tournaments in the same request. Called from the team-building code in the same file and from the 2026-10-26 migration updateTeamEligible_20261026()."
+        },
+        {
+            "id": "Qualification/PrnMedalInd.php::writeDataRow::50",
+            "name": "writeDataRow",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/PrnMedalInd.php",
+            "line": 50,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function writeDataRow($pdf, $item)",
+            "paramsRaw": "$pdf, $item",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Writes one athlete's row (medal label, name, country code/name, score, gold, X-nine) as a PDF table row (TCPDF cells) in the individual medal-ranking printout.",
+            "themes": [
+                "qualification",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "$pdf",
+                    "type": "ResultPDF",
+                    "description": "The PDF document object being written to."
+                },
+                {
+                    "name": "$item",
+                    "type": "array",
+                    "description": "One ranking item from Obj_RankFactory's DivClass data (rank, athlete, countryCode, countryName, score, gold, xnine)."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; writes directly to the PDF via TCPDF Cell() calls."
+            },
+            "dependencies": [
+                "get_text"
+            ],
+            "notes": "Called with extra arguments ($DistSize, $AddSize, numDist, double) at its call sites in this same file, but the function itself is declared with only ($pdf, $item) — PHP silently ignores the extra arguments since they're not referenced in the body. Likely a leftover from a version of this function that used to render per-distance columns; currently those parameters have no effect."
+        },
+        {
+            "id": "Qualification/PrnMedalInd.php::writeGroupHeader::66",
+            "name": "writeGroupHeader",
+            "class": null,
+            "side": "server",
+            "file": "Qualification/PrnMedalInd.php",
+            "line": 66,
+            "fileModifiedAt": "2025-03-31T07:13:28+00:00",
+            "signatureRaw": "function writeGroupHeader($pdf, $section, $follows=false)",
+            "paramsRaw": "$pdf, $section, $follows=false",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T14:25:57+00:00",
+            "description": "Writes the section header row (event/category title) and, unless this is a continuation page, the column headers (Medal/Athlete/Country/Total) as PDF table cells for the individual medal-ranking printout.",
+            "themes": [
+                "qualification",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "$pdf",
+                    "type": "ResultPDF",
+                    "description": "The PDF document object being written to."
+                },
+                {
+                    "name": "$section",
+                    "type": "array",
+                    "description": "Section metadata from Obj_RankFactory's DivClass data, with at least a 'descr' key (the section/event title)."
+                },
+                {
+                    "name": "$follows",
+                    "type": "bool",
+                    "default": "false",
+                    "description": "When true, renders a 'Continue' label on the title row instead of the plain title (used when a section's rows spill onto a new page)."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; writes directly to the PDF via TCPDF Cell() calls."
+            },
+            "dependencies": [
+                "get_text"
+            ],
+            "notes": "Called with extra arguments ($DistSize, $AddSize, numDist, double) at its call sites, but the declared signature only takes ($pdf, $section, $follows=false) — same leftover-parameter situation as writeDataRow() above."
+        }
+    ]
+}

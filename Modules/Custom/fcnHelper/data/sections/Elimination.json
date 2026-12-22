@@ -1,0 +1,569 @@
+{
+    "section": "Elimination",
+    "generatedAt": "2026-12-15T10:52:17+00:00",
+    "totalCount": 15,
+    "enrichedCount": 15,
+    "functions": [
+        {
+            "id": "Elimination/AbsIndividual.js::cancelShootOff::1",
+            "name": "cancelShootOff",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/AbsIndividual.js",
+            "line": 1,
+            "fileModifiedAt": "2021-04-14T15:38:44+00:00",
+            "signatureRaw": "function cancelShootOff()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Navigates back to the individual shoot-off resolution page with no filters.",
+            "themes": [
+                "elimination"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via document.location.href."
+            },
+            "dependencies": [
+                "Final/Individual/AbsIndividual.php"
+            ],
+            "notes": "Despite living in Elimination/, navigates to the Final/Individual/ shoot-off page — the elimination-side entry point for the same shoot-off resolution workflow documented under Final/Individual/AbsIndividual.js."
+        },
+        {
+            "id": "Elimination/AbsIndividual.js::goToAdvancedMode::5",
+            "name": "goToAdvancedMode",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/AbsIndividual.js",
+            "line": 5,
+            "fileModifiedAt": "2021-04-14T15:38:44+00:00",
+            "signatureRaw": "function goToAdvancedMode()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Toggles between simple and advanced elimination shoot-off resolution modes for the current event/phase, requiring confirmation when switching into advanced mode.",
+            "themes": [
+                "elimination"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via document.location.href."
+            },
+            "dependencies": [
+                "jQuery",
+                "jquery-confirm ($.confirm)",
+                "Elimination/AbsIndividual.php"
+            ],
+            "notes": "Same shape as Final/Individual/AbsIndividual.js::goToAdvancedMode() but scoped to one event/phase rather than a set of event codes."
+        },
+        {
+            "id": "Elimination/AbsIndividual.js::ResetDataToQR::36",
+            "name": "ResetDataToQR",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/AbsIndividual.js",
+            "line": 36,
+            "fileModifiedAt": "2021-04-14T15:38:44+00:00",
+            "signatureRaw": "function ResetDataToQR()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Resets the current elimination event/phase's results back to the qualification-round state, after a mandatory confirmation, navigating with a reset count derived from the phase number.",
+            "themes": [
+                "elimination"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via document.location.href."
+            },
+            "dependencies": [
+                "jQuery",
+                "jquery-confirm ($.confirm)",
+                "Elimination/AbsIndividual.php"
+            ],
+            "notes": "The magic multiplier (phase+1)*42 mirrors the same 42-per-event reset budget seen in Final/Individual/AbsIndividual.js::ResetDataToQR()."
+        },
+        {
+            "id": "Elimination/Fun_AJAX_SetTarget.js::WriteSchedule::2",
+            "name": "WriteSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/Fun_AJAX_SetTarget.js",
+            "line": 2,
+            "fileModifiedAt": "2021-04-14T15:38:44+00:00",
+            "signatureRaw": "function WriteSchedule(Field)",
+            "paramsRaw": "Field",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Saves an edited elimination match schedule field (date/time/length) via AJAX, applying the server-normalized values back to the corresponding date/time/length fields on success.",
+            "themes": [
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Field",
+                    "type": "HTMLInputElement",
+                    "description": "The schedule field that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.get",
+                "Final/Individual/WriteDateTime.php"
+            ],
+            "notes": "Reuses the Final module's WriteDateTime.php endpoint for elimination-match scheduling, parsing its XML response format."
+        },
+        {
+            "id": "Elimination/Fun_AJAX_SetTarget.js::CloneSchedule::12",
+            "name": "CloneSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/Fun_AJAX_SetTarget.js",
+            "line": 12,
+            "fileModifiedAt": "2021-04-14T15:38:44+00:00",
+            "signatureRaw": "function CloneSchedule(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Copies one event's match schedule (date/time/length per match) onto another event via AJAX, clearing the destination event's fields first and populating them from the returned schedule items.",
+            "themes": [
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The clone-trigger element; its 'event' attribute and a sibling select's value identify the destination/source events."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "SetTarget-Schedule.php"
+            ],
+            "notes": "Lets an operator quickly duplicate one event's elimination match schedule onto another event with the same bracket shape."
+        },
+        {
+            "id": "Elimination/Fun_AJAX_SetTarget.js::UpdateTargetNo::31",
+            "name": "UpdateTargetNo",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/Fun_AJAX_SetTarget.js",
+            "line": 31,
+            "fileModifiedAt": "2021-04-14T15:38:44+00:00",
+            "signatureRaw": "function UpdateTargetNo(Field)",
+            "paramsRaw": "Field",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Saves an edited elimination target-number field via AJAX, applying every returned target-key/value update and re-checking for target conflicts on success, or flagging the field as errored on failure.",
+            "themes": [
+                "elimination",
+                "target"
+            ],
+            "parameters": [
+                {
+                    "name": "Field",
+                    "type": "HTMLInputElement",
+                    "description": "The target-number field that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "UpdateTargetNo.php",
+                "FindRedTargetElim"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Elimination/Fun_AJAX_SetTarget.js::UpdateSession::46",
+            "name": "UpdateSession",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/Fun_AJAX_SetTarget.js",
+            "line": 46,
+            "fileModifiedAt": "2021-04-14T15:38:44+00:00",
+            "signatureRaw": "function UpdateSession(Field)",
+            "paramsRaw": "Field",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Saves an edited elimination session-assignment field via AJAX, applying the server-normalized value and re-checking for target conflicts, flagging the field as errored on failure.",
+            "themes": [
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Field",
+                    "type": "HTMLInputElement",
+                    "description": "The session field that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "UpdateSession.php",
+                "FindRedTargetElim"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Elimination/Fun_AJAX_SetTarget.js::FindRedTargetElim::58",
+            "name": "FindRedTargetElim",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/Fun_AJAX_SetTarget.js",
+            "line": 58,
+            "fileModifiedAt": "2021-04-14T15:38:44+00:00",
+            "signatureRaw": "function FindRedTargetElim()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Requests duplicate/out-of-range target detection for the current tournament's elimination sessions via AJAX and highlights every flagged field.",
+            "themes": [
+                "elimination",
+                "target"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "Elimination/FindRedTarget.php"
+            ],
+            "notes": "Client-side trigger for the server's findClone()/findOutOfRange() validation pair; re-run after every target/session edit by UpdateTargetNo()/UpdateSession()."
+        },
+        {
+            "id": "Elimination/Fun_JS.js::submitTicket::2",
+            "name": "submitTicket",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/Fun_JS.js",
+            "line": 2,
+            "fileModifiedAt": "2014-04-13T16:06:04+00:00",
+            "signatureRaw": "function submitTicket()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Copies the elimination-session/session/from/to filter field values into their hidden 'xx_' counterparts and submits the ticket-printing form.",
+            "themes": [
+                "elimination",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; submits document.frmTick."
+            },
+            "dependencies": [
+                "document.getElementById"
+            ],
+            "notes": "Used by an elimination ticket/back-number printing page to snapshot the visible filter controls into the values the form actually submits."
+        },
+        {
+            "id": "Elimination/WriteArrows.js::UpdateArrow::1",
+            "name": "UpdateArrow",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/WriteArrows.js",
+            "line": 1,
+            "fileModifiedAt": "2017-01-02T15:46:14+00:00",
+            "signatureRaw": "function UpdateArrow(obj , score)",
+            "paramsRaw": "obj , score",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Saves one arrow (or a full-end score shortcut) value via AJAX, applying the server-normalized value and per-row score/gold/X9 totals on success (also refreshing per-end breakdown rows and running totals when saving a full end), or clearing the field and flagging/alerting an error on failure.",
+            "themes": [
+                "elimination",
+                "target"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The arrow (or end-score) field that changed."
+                },
+                {
+                    "name": "score",
+                    "type": "string",
+                    "description": "'score' when saving a whole end's total shortcut, otherwise a per-arrow save."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "UpdateArrow.php"
+            ],
+            "notes": "The core per-arrow save handler backing SetElimArrowValue() on the server side; the 'score' mode additionally refreshes a whole end's derived rows in one call."
+        },
+        {
+            "id": "Elimination/WriteArrows.js::SelectSession::39",
+            "name": "SelectSession",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/WriteArrows.js",
+            "line": 39,
+            "fileModifiedAt": "2017-01-02T15:46:14+00:00",
+            "signatureRaw": "function SelectSession(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Checks the event checkboxes matching a comma-separated list of event codes, unchecking every other event.",
+            "themes": [
+                "elimination"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLSelectElement",
+                    "description": "A session selector whose value is a comma-separated list of event codes to select."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "A session-based shortcut for bulk-selecting the events scheduled in that session, in the arrow-entry event filter."
+        },
+        {
+            "id": "Elimination/WriteArrows.js::UpdateElim::47",
+            "name": "UpdateElim",
+            "class": null,
+            "side": "client",
+            "file": "Elimination/WriteArrows.js",
+            "line": 47,
+            "fileModifiedAt": "2017-01-02T15:46:14+00:00",
+            "signatureRaw": "function UpdateElim(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Saves an edited elimination-row field (e.g. a manual score/hits override) via AJAX, applying the server-normalized value and refreshed total/golds/X9/hits, or clearing and flagging/alerting an error on failure.",
+            "themes": [
+                "elimination"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The field that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "UpdateElim.php"
+            ],
+            "notes": "A row-level update distinct from UpdateArrow()'s per-arrow granularity."
+        },
+        {
+            "id": "Elimination/FindRedTarget.php::findClone::31",
+            "name": "findClone",
+            "class": null,
+            "side": "server",
+            "file": "Elimination/FindRedTarget.php",
+            "line": 31,
+            "fileModifiedAt": "2025-03-31T07:13:20+00:00",
+            "signatureRaw": "function findClone()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Flags every elimination-phase row whose target number is shared with another entry in the same phase/session (a duplicate/clone assignment).",
+            "themes": [
+                "elimination",
+                "target"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; populates the shared global `$flags` array's 'quantity' key (0=duplicated, 1=unique) and initializes 'out'."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_num_rows",
+                "safe_fetch"
+            ],
+            "notes": "First of two independent validation passes (see findOutOfRange()) merged into one combined red/green flag per elimination row by the enclosing script."
+        },
+        {
+            "id": "Elimination/FindRedTarget.php::findOutOfRange::55",
+            "name": "findOutOfRange",
+            "class": null,
+            "side": "server",
+            "file": "Elimination/FindRedTarget.php",
+            "line": 55,
+            "fileModifiedAt": "2025-03-31T07:13:20+00:00",
+            "signatureRaw": "function findOutOfRange()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "For every elimination session with a fully-configured target range (first target, targets-per-session, athletes-per-target), computes the valid target+letter combinations and flags any row whose assigned target falls outside that computed range.",
+            "themes": [
+                "elimination",
+                "target"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; updates the shared global `$flags` array's 'out' key (0=out-of-range, 1=valid) for rows with a session and a non-empty target."
+            },
+            "dependencies": [
+                "GetSessions",
+                "safe_r_sql",
+                "safe_fetch"
+            ],
+            "notes": "Second of two independent validation passes combined by the enclosing script into one red/green flag per row (a row is 'good' only if both quantity*out are 1) — the elimination-side equivalent of the qualification target-conflict checks seen elsewhere in the codebase."
+        },
+        {
+            "id": "Elimination/Fun_Eliminations.local.inc.php::SetElimArrowValue::5",
+            "name": "SetElimArrowValue",
+            "class": null,
+            "side": "server",
+            "file": "Elimination/Fun_Eliminations.local.inc.php",
+            "line": 5,
+            "fileModifiedAt": "2024-01-15T14:15:50+00:00",
+            "signatureRaw": "function SetElimArrowValue($Phase, $Event, $Target, $ArIndex, $ArSymbol, $Output='XML', $CompId='')",
+            "paramsRaw": "$Phase, $Event, $Target, $ArIndex, $ArSymbol, $Output='XML', $CompId=''",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:26:06+00:00",
+            "description": "Saves one arrow value into an elimination-phase scorecard: rejects the write (returning the current read-only state) if the phase/session is locked, otherwise decodes the input symbol, updates the arrow string and recomputed score/golds/X9s, and — if this was phase 1 and the write succeeded — resets any dependent phase-2 rows before recalculating the individual elimination ranking for the affected event/phase.",
+            "themes": [
+                "elimination",
+                "target",
+                "ranking"
+            ],
+            "parameters": [
+                {
+                    "name": "Phase",
+                    "type": "string",
+                    "description": "Phase code whose second character (1 or 2) selects EvE1Arrows/EvE1Ends vs EvE2Arrows/EvE2Ends and the stored ElElimPhase (Phase-1)."
+                },
+                {
+                    "name": "Event",
+                    "type": "string",
+                    "description": "Event code."
+                },
+                {
+                    "name": "Target",
+                    "type": "string",
+                    "description": "Target+letter key identifying the elimination row."
+                },
+                {
+                    "name": "ArIndex",
+                    "type": "int",
+                    "description": "0-based arrow index within the phase's arrow string being written."
+                },
+                {
+                    "name": "ArSymbol",
+                    "type": "string",
+                    "description": "The raw scored value to encode and store."
+                },
+                {
+                    "name": "Output",
+                    "type": "string",
+                    "description": "Accepted but unused response-format hint (kept for signature compatibility)."
+                },
+                {
+                    "name": "CompId",
+                    "type": "int",
+                    "description": "Optional tournament id; defaults to the session's current tournament."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "A JSON-ready result object with error code, decoded symbol, current/updated score/gold/X9, current-end score, and the new arrow string."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_w_sql",
+                "safe_w_affected_rows",
+                "GetLetterFromPrint",
+                "DecodeFromLetter",
+                "ValutaArrowString",
+                "ValutaArrowStringGX",
+                "ResetElimRows",
+                "Obj_RankFactory"
+            ],
+            "notes": "The single per-arrow write handler behind the whole elimination scoring UI (Elimination/WriteArrows.js::UpdateArrow()) — mirrors the same lock-check/decode/recompute/recalculate-rank pattern used by the qualification and final scorecard writers elsewhere in the codebase."
+        }
+    ]
+}

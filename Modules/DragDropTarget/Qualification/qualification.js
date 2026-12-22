@@ -77,6 +77,49 @@ function loadPickingList(container) {
     });
 }
 
+/* ----------------------------------------------------------
+   Whole picking list rebuilt server-side ('pickingListAll'), used after
+   adding an archer: his target face, distance or category may have no
+   group yet, so loadPickingList() (existing groups only) cannot show him.
+   Open groups, scroll position, search and "assigned" filter are kept.
+---------------------------------------------------------- */
+var _pickingListReq = 0;   // number of the latest request (an older answer is ignored)
+
+function pickingGroupKey(item) {
+    var $i = $(item);
+    if ($i.is('#tgl-unassigned'))    return 'unassigned';
+    if ($i.is('[data-pq-category]')) return 'cat:' + $i.attr('data-pq-category');
+    if ($i.is('[data-pq-struct-group]')) return 'struct:' + $i.attr('data-pq-struct-group');
+    return 'face:' + $i.attr('data-pq-blason') + '||' + $i.attr('data-pq-distance');
+}
+
+function reloadPickingList() {
+    var req = ++_pickingListReq;
+    $.get(QP_ROOT + 'ajax.php', {
+        action: 'pickingListAll',
+        sessId: $('#departId').val(),
+        sort:   QP_SORT,
+        _ts:    Date.now()
+    }, function (html) {
+        if (req !== _pickingListReq) return;
+        var list = $('#PickingList');
+        var open = {};
+        list.find('.qp-accordion-item.qp-open').each(function () { open[pickingGroupKey(this)] = true; });
+        var scroll = list.scrollTop();
+
+        list.html(html);
+
+        list.find('.qp-accordion-item').each(function () {
+            if (open[pickingGroupKey(this)]) {
+                $(this).addClass('qp-open').find('.qp-accordion-body').first().removeClass('qp-hidden');
+            }
+        });
+        list.scrollTop(scroll);
+        filterPickingList();   // search + "show assigned" toggle
+        loadDragula();
+    });
+}
+
 function loadOnePickingItem(elt) {
     $.get(QP_ROOT + 'ajax.php', {
         action:          'pickingList',
@@ -85,6 +128,7 @@ function loadOnePickingItem(elt) {
         blasonAlias:     $(elt).data('blasonAlias')     || '',
         blasonDistance:  $(elt).data('blasonDistance')  || 0,
         cat:             $(elt).data('category')        || '',
+        structId:        $(elt).data('structId')        || 0,
         sort:            QP_SORT
     }, function (data) {
         $(elt).find('.blasonContent').html(data);
@@ -385,39 +429,77 @@ function pqInitHoverStructure() {
 }
 
 function pqInitHoverCategory() {
-    $(document).on('mouseenter', '.pq-halo-category', function () {
-        var catData = $(this).data('pq-category');
+    $(document).on('mouseenter', '.pq-halo-category, .pq-halo-struct-group', function () {
+        var byStruct = $(this).hasClass('pq-halo-struct-group');
+        var key = $(this).data(byStruct ? 'pq-struct-group' : 'pq-category');
+        var inGroup = function (el) { return $(el).data(byStruct ? 'pq-struct' : 'pq-category') === key; };
+        // Labels of the faces used by the hovered group's archers (for the recap)
+        var aliases = {};
         $('.pq-halo-archer').each(function () {
-            if ($(this).data('pq-category') === catData) {
+            if (!inGroup(this)) return;
+            var k = pqBlasonKey(this);
+            aliases[k] = true;
+        });
+        $('.pq-halo-archer').each(function () {
+            if (inGroup(this)) {
+                $(this).addClass('pq-archer-hl').removeClass('pq-archer-dim');
+            } else {
+                $(this).addClass('pq-archer-dim').removeClass('pq-archer-hl');
+            }
+        });
+        // Target faces: only those an archer of the group REALLY shoots at
+        // (same face type for several groups => only those of the hovered group light up).
+        var hlFaces = [];
+        $('.qp-cible-names').each(function () {
+            var orders = {}, any = false;
+            $(this).find('.pq-halo-archer').each(function () {
+                if (!inGroup(this)) return;
+                var o = String($(this).closest('.qp-vague-slot').find('.cibleLetter').val());
+                if (o) { orders[o] = true; any = true; }
+            });
+            if (!any) return;
+            $(this).siblings('.qp-cible-card').find('.pq-halo-blason').each(function () {
+                var vo = String($(this).data('vagueOrders') || '').split(',');
+                for (var i = 0; i < vo.length; i++) { if (orders[vo[i]]) { hlFaces.push(this); break; } }
+            });
+        });
+        $('.pq-halo-blason').not('.qp-accordion-item').each(function () {
+            var match;
+            if ($(this).closest('.qp-cible-card').length) {
+                match = hlFaces.indexOf(this) !== -1;
+            } else {
+                // recap: no target, so we rely on the label of the group's faces
+                match = !!aliases[pqBlasonKey(this)];
+            }
+            if (match) {
                 $(this).addClass('pq-archer-hl').removeClass('pq-archer-dim');
             } else {
                 $(this).addClass('pq-archer-dim').removeClass('pq-archer-hl');
             }
         });
     });
-    $(document).on('mouseleave', '.pq-halo-category', function () {
-        $('.pq-halo-archer').removeClass('pq-archer-hl pq-archer-dim');
+    $(document).on('mouseleave', '.pq-halo-category, .pq-halo-struct-group', function () {
+        $('.pq-halo-archer, .pq-halo-blason').removeClass('pq-archer-hl pq-archer-dim');
     });
 }
 
+// Comparison key of a face: its label (alias). Archers and target faces carry
+// the numeric id in data-pq-blason and the label in data-pq-blason-alias; the rows of the
+// "by face" list carry the label directly in data-pq-blason; the recap has data-face.
+function pqBlasonKey(el) {
+    var k = el.getAttribute('data-pq-blason-alias');
+    if (k === null || k === '') k = el.getAttribute('data-face');
+    if (k === null || k === '') k = el.getAttribute('data-pq-blason');
+    return k;
+}
 function pqInitHoverBlason() {
     $(document).on('mouseenter', '.pq-halo-blason', function () {
-        var blasonAlias = $(this).data('pq-blason');
-        var distance    = $(this).data('pq-distance') || 0; // 0 = no distance filter
-        $('.pq-halo-archer').each(function () {
-            var aliasMatch = $(this).data('pq-blason') === blasonAlias;
-            var distMatch  = !distance || Number($(this).data('pq-distance')) === distance;
-            if (aliasMatch && distMatch) {
-                $(this).addClass('pq-archer-hl').removeClass('pq-archer-dim');
-            } else {
-                $(this).addClass('pq-archer-dim').removeClass('pq-archer-hl');
-            }
-        });
-        $('.pq-halo-blason').each(function () {
-            // data-pq-blason-alias present on target images (numeric ID in data-pq-blason)
-            // data-pq-blason alone (alias string) on accordion items
-            var aliasMatch = $(this).data('pq-blason') === blasonAlias;
-            var distMatch  = !distance || Number($(this).data('pq-distance')) === distance;
+        var blasonAlias = pqBlasonKey(this);
+        var distance    = Number($(this).data('pq-distance')) || 0; // 0 = no distance filter
+        $('.pq-halo-archer, .pq-halo-blason').each(function () {
+            var aliasMatch = pqBlasonKey(this) === blasonAlias;
+            var d = $(this).data('pq-distance');
+            var distMatch  = !distance || d === undefined || Number(d) === distance; // recap: no distance
             if (aliasMatch && distMatch) {
                 $(this).addClass('pq-archer-hl').removeClass('pq-archer-dim');
             } else {
@@ -426,8 +508,7 @@ function pqInitHoverBlason() {
         });
     });
     $(document).on('mouseleave', '.pq-halo-blason', function () {
-        $('.pq-halo-archer').removeClass('pq-archer-hl pq-archer-dim');
-        $('.pq-halo-blason').removeClass('pq-archer-hl pq-archer-dim');
+        $('.pq-halo-archer, .pq-halo-blason').removeClass('pq-archer-hl pq-archer-dim');
     });
 }
 
@@ -456,42 +537,10 @@ function pqInitHoverArcherOnCible() {
 
 
 /* ----------------------------------------------------------
-   Global summary (print in new window)
+   Global summary (ianseo PDF, in a new tab)
 ---------------------------------------------------------- */
 function openGlobalRecap() {
-    $.get(QP_ROOT + 'ajax.php', {
-        action: 'blasonRecapGlobal',
-        sessId: $('#departId').val()
-    }, function (data) {
-        var tourName = document.getElementById('tourNameOnly')
-                     ? document.getElementById('tourNameOnly').textContent.trim()
-                     : (document.getElementById('printHeader')
-                        ? document.getElementById('printHeader').innerText.trim() : '');
-        var win = window.open('', '_blank', 'width=900,height=700');
-        win.document.write(
-            '<!DOCTYPE html><html><head><meta charset="utf-8">'
-          + '<title>'+ Lng_GlobalRecap +'</title>'
-          + '<style>'
-          + 'body { font-family: Arial, sans-serif; font-size: 11pt; margin: 1cm; }'
-          + 'h2 { font-size: 1.1em; margin-bottom: .4cm; border-bottom: 2px solid #000; padding-bottom: .2cm; text-align: left; }'
-          + 'h2 .subtitle { display: block; text-align: center; font-size: .95em; font-weight: normal; margin-top: .1cm; }'
-          + 'table { border-collapse: collapse; width: 100%; font-size: .95em; }'
-          + 'th, td { border: 1px solid #999; padding: 4px 10px; text-align: left; vertical-align: middle; }'
-          + 'th { background: #eee; font-weight: bold; text-align: center; }'
-          + 'td.num { text-align: center; }'
-          + 'tr:last-child td { font-weight: bold; background: #f0f0f0; }'
-          + 'img { display: block; margin: auto; }'
-          + '@media print { @page { margin: 1cm; } }'
-          + '</style>'
-          + '</head><body>'
-          + '<h2>' + tourName + '<span class="subtitle">'+ Lng_GlobalRecap +'</span></h2>'
-          + data
-          + '</body></html>'
-        );
-        win.document.close();
-        win.focus();
-        win.onload = function () { win.print(); };
-    });
+    window.open(QP_ROOT + 'PrnFaceSummary.php', '_blank');
 }
 
 /* ----------------------------------------------------------
@@ -500,7 +549,8 @@ function openGlobalRecap() {
 var PRINT_PER_PAGE = 16; // targets per page
 
 function printTargets() {
-    window.print();
+    // ianseo PDF (common tournament header / footer), in a new tab
+    window.open(QP_ROOT + 'PrnTargetPlan.php?sessId=' + encodeURIComponent($('#departId').val()), '_blank');
 }
 
 (function () {
@@ -579,126 +629,15 @@ function loadDragula() {
     });
 }
 
-/* ============================================================
-   Target face order (pure CSS modal)
-   ============================================================ */
-function openOrder() {
-    buildOrderTable(true);
-    var modal = document.getElementById('orderModal');
-    modal.style.display = 'flex';
-}
-function closeOrder() {
-    document.getElementById('orderModal').style.display = 'none';
-}
-function refreshFromRecap() { buildOrderTable(true); }
-
-function buildOrderTable(force) {
-    var tbody = document.querySelector('#orderTable tbody');
-    if (!force && tbody.children.length > 0) { updateGrandTotal(); return; }
+/* ----------------------------------------------------------
+   Target face order: modal logic in lib/blason.js
+---------------------------------------------------------- */
+function blasonOrderItems(done) {
     // All faces of the tournament, whatever the current session
     $.getJSON(QP_ROOT + 'ajax.php', { action: 'blasonOrder' }, function (data) {
-        tbody.innerHTML = '';
-        var items = (data && data.items) || [];
-        if (!items.length) {
-            addOrderRow('Blason', 0, 1);
-        } else {
-            // coeff computed server-side from the ianseo face type
-            items.forEach(function (it) { addOrderRow(it.face, it.count, it.coeff); });
-        }
-        updateGrandTotal();
+        done((data && data.items) || []);
     });
 }
-
-function addOrderRow(face, count, coeff) {
-    face  = face  !== undefined ? face  : '';
-    count = count !== undefined ? count : 0;
-    coeff = coeff !== undefined ? coeff : 1;
-
-    var tbody = document.querySelector('#orderTable tbody');
-    var tr = document.createElement('tr');
-
-    function makeInput(type, val, w) {
-        var i = document.createElement('input');
-        i.type = type; i.value = val;
-        if (w) i.style.width = w;
-        if (type === 'number') { i.step = '1'; i.min = '0'; }
-        return i;
-    }
-
-    var inpFace  = makeInput('text',   face,  '100%');
-    var inpQty   = makeInput('number', count, '5em');
-    var inpCoeff = makeInput('number', coeff, '4em');
-
-    inpFace.addEventListener('input',  function () { updateRowTotal(tr); });
-    inpQty.addEventListener('input',   function () { updateRowTotal(tr); });
-    inpCoeff.addEventListener('input', function () { updateRowTotal(tr); });
-
-    function td(child) { var c = document.createElement('td'); c.appendChild(child); return c; }
-    var tdT = document.createElement('td'); tdT.textContent = '0';
-
-    tr.appendChild(td(inpFace)); tr.appendChild(td(inpQty));
-    tr.appendChild(td(inpCoeff)); tr.appendChild(tdT);
-    tbody.appendChild(tr);
-    updateRowTotal(tr);
-}
-
-function updateRowTotal(tr, doGrand) {
-    doGrand = doGrand !== false;
-    var qty   = Number(tr.children[1].querySelector('input').value) || 0;
-    var coeff = Number(tr.children[2].querySelector('input').value) || 0;
-    tr.children[3].textContent = Math.round(qty * coeff);
-    if (doGrand) updateGrandTotal();
-}
-
-function updateGrandTotal() {
-    var sum = 0;
-    document.querySelectorAll('#orderTable tbody tr').forEach(function (tr) {
-        sum += Number(tr.children[3].textContent) || 0;
-    });
-    document.getElementById('orderGrandTotal').textContent = sum;
-}
-
-function applyGlobalCoeff(val) {
-    var v = Number(val);
-    document.querySelectorAll('#orderTable tbody tr').forEach(function (tr) {
-        tr.children[2].querySelector('input').value = (isFinite(v) && v >= 0) ? v : 1;
-        updateRowTotal(tr, false);
-    });
-    updateGrandTotal();
-}
-
-async function copyOrder() {
-    var rows = Array.from(document.querySelectorAll('#orderTable tbody tr')).map(function (tr) {
-        return [
-            tr.children[0].querySelector('input').value,
-            tr.children[1].querySelector('input').value,
-            tr.children[2].querySelector('input').value,
-            tr.children[3].textContent
-        ].join('\t');
-    });
-    var text = [Lng_FaceType +'\t'+ Lng_Quantity +'\t'+ Lng_Coeff +'\t'+ Lng_Total]
-               .concat(rows)
-               .concat([Lng_GrandTotal +'\t\t\t' + document.getElementById('orderGrandTotal').textContent])
-               .join('\n');
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch (e) {
-        var ta = document.createElement('textarea');
-        ta.value = text; document.body.appendChild(ta); ta.select();
-        document.execCommand('copy'); document.body.removeChild(ta);
-    }
-    alert(Lng_CopyCart);
-}
-
-/* Close the modal by clicking on the backdrop */
-document.addEventListener('DOMContentLoaded', function () {
-    var modal = document.getElementById('orderModal');
-    if (modal) {
-        modal.addEventListener('click', function (e) {
-            if (e.target === modal) closeOrder();
-        });
-    }
-});
 
 /* ----------------------------------------------------------
    PopEdit — archer editing in a modal iframe
@@ -724,8 +663,13 @@ $(function () {
         document.getElementById('qpPeModal').style.display = 'none';
         document.getElementById('qpPeIframe').src = 'about:blank';
         $('[id^=Cible-]').each(function () { getCible(this); });
-        loadPickingList($('#PickingList'));
-        loadUnassignedSection();
+        if (_peArcherId === 0) {
+            // Archer added: rebuild the whole list (a new group may be needed)
+            reloadPickingList();
+        } else {
+            loadPickingList($('#PickingList'));
+            loadUnassignedSection();
+        }
         blasonRecap();
     };
 

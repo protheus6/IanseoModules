@@ -1,3 +1,14 @@
+/* Tile button icons (inline SVG, drawn in currentColor) */
+var PF_ICON_SPLIT = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M8 3v10"/><path d="M5.5 6.5 3.5 8l2 1.5M10.5 6.5 12.5 8l-2 1.5"/></svg>';
+var PF_ICON_MERGE = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 8h3.5M13.5 8H10"/><path d="M4.5 6 6.5 8l-2 2M11.5 6 9.5 8l2 2"/></svg>';
+var PF_ICON_OK = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+var PF_ICON_X = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';
+var PF_ICON_CLEAR = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4.5 7.5 8 11l3.5-3.5M3 14h10"/></svg>';
+var PF_ICON_PLUS = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
+var PF_ICON_EDIT = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3L5 14H2v-3z"/></svg>';
+var PF_ICON_ONE = '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><circle cx="8" cy="5" r="2.6"/><path d="M4 14v-1.5a4 4 0 0 1 8 0V14z"/></svg>';
+var PF_ICON_TWO = '<svg viewBox="0 0 20 16" width="18" height="14" fill="currentColor"><circle cx="6" cy="5" r="2.4"/><path d="M2.4 14v-1.5a3.6 3.6 0 0 1 7.2 0V14z"/><circle cx="14" cy="5" r="2.4"/><path d="M10.4 14v-1.5a3.6 3.6 0 0 1 7.2 0V14z"/></svg>';
+
 /**
  * PlanFinales — Finals target plan
  * Dependencies: jQuery, Dragula
@@ -213,6 +224,7 @@ function pfLoad() {
         pfData = data.data;
         pfDeletedTrainings = [];   // reset the deletion list after loading
         pfNormalizeWaveBlocks();   // auto-split multi-wave blocks from the database
+        if (typeof fapFillGaps === 'function') fapFillGaps();   // empty row for each gap between slots (breaks...)
         $('#pfLoading').hide();
         pfRender();
         pfInitDragula();
@@ -499,9 +511,9 @@ function pfBuildWaveRow(slot, slotIdx, waveRow, waveIdx, totalWaves, blocks) {
     if (waveIdx === 0) {
         var rowspanAttr = totalWaves > 1 ? ' rowspan="' + totalWaves + '"' : '';
         h += '<td class="pf-slot-header" data-slot-idx="' + slotIdx + '"' + rowspanAttr + '>'
-           + '<span class="pf-slot-rm-btn" onclick="pfRemoveSlot(' + slotIdx + ')" title="'+ Lng_RemoveSlot +'">✕</span>'
-           + '<span class="pf-slot-clear-btn" onclick="pfClearSlotBlocks(' + slotIdx + ')" title="'+ Lng_ClearSlot +'">⬇</span>'
-		   + '<span class="pf-slot-insert-btn" onclick="pfInsertSlot(' + slotIdx + ')" title="'+ Lng_AddSlot +'">✚</span>'
+           + '<span class="pf-slot-rm-btn" onclick="pfRemoveSlot(' + slotIdx + ')" title="'+ Lng_RemoveSlot +'">' + PF_ICON_X + '</span>'
+           + '<span class="pf-slot-clear-btn" onclick="pfClearSlotBlocks(' + slotIdx + ')" title="'+ Lng_ClearSlot +'">' + PF_ICON_CLEAR + '</span>'
+		   + '<span class="pf-slot-insert-btn" onclick="pfInsertSlot(' + slotIdx + ')" title="'+ Lng_AddSlot +'">' + PF_ICON_PLUS + '</span>'
            + '<div class="pf-slot-content">'
            +   '<div class="pf-slot-display">'
            +     '<span class="pf-slot-date">' + slot.date + '</span>'
@@ -510,17 +522,17 @@ function pfBuildWaveRow(slot, slotIdx, waveRow, waveIdx, totalWaves, blocks) {
            +       '<span>–</span>'
            +       '<span>' + endTime + '</span>'
            +     '</span>'
-           +     '<span class="pf-slot-edit-btn" onclick="pfToggleSlotEdit(this, ' + slotIdx + ')">'+ Lng_CmdModify +'</span>'
+           +     '<span class="pf-slot-edit-btn" onclick="pfToggleSlotEdit(this, ' + slotIdx + ')">' + PF_ICON_EDIT + ' ' + Lng_CmdModify +'</span>'
            +   '</div>'
            +   '<div class="pf-slot-inputs">'
-           +     '<div><label style="font-size:.8em;">'+ Lng_Date +' :</label>'
+           +     '<div class="pf-in-row"><label>' + Lng_Date + '</label>'
            +     '<input type="date" class="pf-in-date" value="' + slot.date + '"></div>'
-           +     '<div><label style="font-size:.8em;">'+ Lng_Hour +' :</label>'
+           +     '<div class="pf-in-row"><label>' + Lng_Hour + '</label>'
            +     '<input type="time" class="pf-in-time" value="' + slot.time + '"></div>'
-           +     '<div><label style="font-size:.8em;">'+ Lng_Length +' :</label>'
-           +     '<input type="number" class="pf-in-dur" value="' + slot.duration + '" min="1" max="300" style="width:40px;"> min</div>'
-           +     '<div><button onclick="pfApplySlotEdit(this, ' + slotIdx + ')">'+ Lng_CmdOk +'</button>'
-           +     ' <button onclick="pfCancelSlotEdit(this)">✕</button></div>'
+           +     '<div class="pf-in-row"><label>' + Lng_Length + '</label>'
+           +     '<span class="pf-in-dur-wrap"><input type="number" class="pf-in-dur" value="' + slot.duration + '" min="1" max="300"><em>min</em></span></div>'
+           +     '<div class="pf-in-btns"><button type="button" class="pf-in-ok" onclick="pfApplySlotEdit(this, ' + slotIdx + ')">' + PF_ICON_OK + ' ' + Lng_CmdOk + '</button>'
+           +     '<button type="button" class="pf-in-cancel" onclick="pfCancelSlotEdit(this)" title="' + Lng_Close + '">' + PF_ICON_X + '</button></div>'
            +   '</div>'
            + '</div>';
         // Vertical wave strip (positioned absolutely on the right edge of the cell)
@@ -601,6 +613,8 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         h += '<div class="pf-conflict-badge" title="' + pfEscHtml(conflictMsg) + '">⚠ '+ Lng_Conflict +'</div>';
     }
 
+    // Action buttons (split/merge, 1-2 archers) are anchored at the bottom of the tile
+    var btns = '';
     h += '<div class="pf-tile-hdr">';
 
     // Buttons in the header
@@ -614,17 +628,30 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         // that other phase's data on save.
         var canSeg = !block._canonOnly && !block._mirrorOnly &&
                      ((nM > 1) || (nM === 1 && block.twoPerTarget === false && !block.noMirrorMatchNo && (block.targetList || []).length >= 2));
-        if (canSeg) {
-            h += '<span class="pf-tile-seg" onclick="pfSegmentTile(\'' + pfEsc(block.id) + '\',' + slotIdx + ',event)" title="'+ Lng_Split +'">⊕</span>';
+        // Merge button: shown on a segment (_sN) when at least one sibling segment is in the same slot
+        var mSeg = /^(.+)_s\d+$/.exec(block.id);
+        var canMerge = false;
+        if (mSeg && pfData.slots[slotIdx]) {
+            var nSib = 0;
+            pfData.slots[slotIdx].blocks.forEach(function (b2) {
+                var m2 = /^(.+)_s\d+$/.exec(b2.id);
+                if (m2 && m2[1] === mSeg[1] && b2.type === 'phase') nSib++;
+            });
+            canMerge = nSib >= 2;
+        }
+        if (canMerge) {
+            btns += '<span class="pf-tile-seg pf-tile-merge" onclick="pfMergeTile(\'' + pfEsc(block.id) + '\',' + slotIdx + ',event)" title="'+ Lng_Merge +'">' + PF_ICON_MERGE + '</span>';
+        } else if (canSeg) {
+            btns += '<span class="pf-tile-seg" onclick="pfSegmentTile(\'' + pfEsc(block.id) + '\',' + slotIdx + ',event)" title="'+ Lng_Split +'">' + PF_ICON_SPLIT + '</span>';
         }
     }
     // Toggle 1/2-archer-per-target button (all individual phase blocks, wave or not)
     if (block.type === 'phase' && parseInt(block.teamEvent) !== 1) {
-        var twoLbl   = block.twoPerTarget === false ? '×1' : '×2';
+        var twoLbl   = block.twoPerTarget === false ? PF_ICON_ONE : PF_ICON_TWO;
         var twoTitle = block.twoPerTarget === false
             ? Lng_Switch2Archers
             : Lng_Switch1Archer;
-        h += '<span class="pf-tile-two" onclick="pfToggleTwoPerTarget(\'' + pfEsc(block.id) + '\',' + slotIdx + ',event)" title="' + twoTitle + '">' + twoLbl + '</span>';
+        btns += '<span class="pf-tile-two" onclick="pfToggleTwoPerTarget(\'' + pfEsc(block.id) + '\',' + slotIdx + ',event)" title="' + twoTitle + '">' + twoLbl + '</span>';
     }
 
     // Title + wave badge
@@ -653,10 +680,10 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         h += '<div class="pf-training-resize">';
         h += '<span class="pf-tr-btn' + (canShrink ? '' : ' pf-tr-disabled') + '"'
            + (canShrink ? ' onclick="pfTrainingResize(' + slotIdx + ',\'' + pfEsc(block.id) + '\',-1,event)"' : '')
-           + ' title="Réduire d\'une cible">◀</span>';
+           + ' title="' + pfEscHtml(Lng_TrainingShrink) + '">◀</span>';
         h += '<span class="pf-tr-btn' + (canExpand ? '' : ' pf-tr-disabled') + '"'
            + (canExpand ? ' onclick="pfTrainingResize(' + slotIdx + ',\'' + pfEsc(block.id) + '\',1,event)"' : '')
-           + ' title="Étendre d\'une cible">▶</span>';
+           + ' title="' + pfEscHtml(Lng_TrainingExpand) + '">▶</span>';
         h += '</div>';
     }
 
@@ -782,6 +809,7 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         h += '</div>';
     }
 
+    h += btns;
     h += '</div>';
     return h;
 }
@@ -1687,6 +1715,102 @@ function pfSegmentTile(blockId, slotIdx, e) {
 }
 
 /* ============================================================
+   Merge the segments (_sN) of a tile back into a single block
+   ============================================================ */
+function pfMergeTile(blockId, slotIdx, e) {
+    e && e.stopPropagation();
+    var slot = pfData.slots[slotIdx];
+    if (!slot) return;
+    var segRx = /^(.+)_s\d+$/;
+    var mm = segRx.exec(blockId);
+    if (!mm) return;
+    var baseId = mm[1];
+
+    var segs = [], firstIdx = -1;
+    slot.blocks.forEach(function (b, i) {
+        var m = segRx.exec(b.id);
+        if (m && m[1] === baseId && b.type === 'phase') {
+            segs.push(b);
+            if (firstIdx < 0) firstIdx = i;
+        }
+    });
+    if (segs.length < 2) return;
+
+    segs.sort(function (a, b) {
+        return parseInt(a.id.replace(/^.+_s/, ''), 10) - parseInt(b.id.replace(/^.+_s/, ''), 10);
+    });
+
+    var merged = JSON.parse(JSON.stringify(segs[0]));
+    merged.id = baseId;
+    merged.matches = [];
+    delete merged._canonOnly;
+    delete merged._mirrorOnly;
+    delete merged._segments;
+    var seenMatchNos = {}, tSet = {}, tl = [];
+    segs.forEach(function (sg) {
+        (sg.matches || []).forEach(function (m) {
+            // Deduplicate by matchNo (case of _s0/_s1 with the same ×1 match)
+            if (!seenMatchNos[m.matchNo]) {
+                seenMatchNos[m.matchNo] = true;
+                merged.matches.push(JSON.parse(JSON.stringify(m)));
+            }
+        });
+        (sg.targetList || []).forEach(function (t) {
+            if (!tSet[t]) { tSet[t] = true; tl.push(t); }
+        });
+    });
+    tl.sort(function (a, b) { return pfData.targets.indexOf(a) - pfData.targets.indexOf(b); });
+    merged.targetList = tl;
+
+    // Non-adjacent segments: try to pack the merged block on contiguous targets
+    // so that it really becomes one tile. Other blocks are never moved.
+    var allT = pfData.targets, nT = tl.length;
+    var idxs = tl.map(function (t) { return allT.indexOf(t); });
+    var isContig = idxs.every(function (v, i) { return i === 0 || v === idxs[i - 1] + 1; });
+    var packed = true;
+    if (!isContig) {
+        packed = false;
+        var wave = merged.waveRow || 0;
+        var busy = {};
+        slot.blocks.forEach(function (b) {
+            if (segs.indexOf(b) >= 0 || (b.waveRow || 0) !== wave) return;
+            (b.targetList || []).forEach(function (t) { busy[t] = true; });
+        });
+        var fits = function (st) {
+            if (st < 0 || st + nT > allT.length) return false;
+            for (var k = 0; k < nT; k++) if (busy[allT[st + k]]) return false;
+            return true;
+        };
+        // Preferred starts: first segment's start, then ending at the last segment, then any free window
+        var starts = [idxs[0], idxs[idxs.length - 1] - nT + 1];
+        for (var st0 = 0; st0 + nT <= allT.length; st0++) starts.push(st0);
+        for (var si = 0; si < starts.length && !packed; si++) {
+            if (!fits(starts[si])) continue;
+            var win = allT.slice(starts[si], starts[si] + nT);
+            var step = (merged.twoPerTarget === false) ? 2 : 1;
+            merged.matches.sort(function (a, b) {
+                return allT.indexOf(a.target) - allT.indexOf(b.target);
+            });
+            merged.matches.forEach(function (m, k) {
+                if (m.target > 0 && win[k * step] !== undefined) m.target = win[k * step];
+            });
+            merged.targetList = win;
+            packed = true;
+        }
+    }
+
+    // Replace the segments by the merged block, at the position of the first one
+    slot.blocks = slot.blocks.filter(function (b) { return segs.indexOf(b) < 0; });
+    slot.blocks.splice(Math.min(firstIdx, slot.blocks.length), 0, merged);
+
+    pfDirty = true;
+    pfStatus(packed ? Lng_ChangesNotSaved : Lng_MergeNoRoom, packed ? '' : 'error');
+    pfRender();
+    pfRefreshDragula();
+    pfLoadUnscheduled();
+}
+
+/* ============================================================
    Toggle 1 archer / 2 archers per target
    ============================================================ */
 function pfToggleTwoPerTarget(blockId, slotIdx, e) {
@@ -1698,6 +1822,24 @@ function pfToggleTwoPerTarget(blockId, slotIdx, e) {
         });
     }
     if (!blk || blk.type !== 'phase') return;
+
+    // A ×1 half-tile (_s0 canonical / _s1 mirror) going back to ×2: merge both halves
+    // first, otherwise we would end up with two ×2 tiles for a single match.
+    if ((blk._canonOnly || blk._mirrorOnly) && blk.twoPerTarget === false) {
+        var halfBase = (/^(.+)_s\d+$/.exec(blk.id) || [])[1];
+        var halfBlk = blk;
+        pfMergeTile(blk.id, slotIdx, null);
+        blk = null;
+        pfData.slots[slotIdx].blocks.forEach(function (b) {
+            if (halfBase && b.id === halfBase) blk = b;
+        });
+        if (!blk) {         // other half not in this slot: just drop the half flags
+            blk = halfBlk;
+            delete blk._canonOnly;
+            delete blk._mirrorOnly;
+        }
+        blockId = blk.id;
+    }
 
     // Toggle: false (×1) → true (×2) and vice versa
     var newVal = (blk.twoPerTarget === false);   // false→true, true→false
@@ -1822,7 +1964,7 @@ function pfLoadUnscheduled() {
     var html = '';
 
     if (!list.length) {
-        html = '<em style="color:#999;font-size:.78em;">Aucun bloc non planifié</em>';
+        html = '<em style="color:#999;font-size:.78em;">' + pfEscHtml(Lng_NoUnscheduledBlocks) + '</em>';
     } else {
         // Group by event code preserving order of appearance
         var groups     = {};
@@ -1856,7 +1998,7 @@ function pfLoadUnscheduled() {
                 var color   = b.color;
                 var textClr = pfContrastColor(color);
                 var label   = b.type === 'training'
-                    ? ('Échauff. ' + b.event)
+                    ? (Lng_WarmUpShort + ' ' + b.event)
                     : (b.event + ' ' + (b.phaseName || ''));
 
                 // Add match identifiers for segments (≤ 3 matches)
@@ -1871,7 +2013,7 @@ function pfLoadUnscheduled() {
                 }
 
                 var rmBtn = (b.type === 'training')
-                    ? '<span class="pf-ut-rm" onclick="pfDeleteTraining(\'' + pfEsc(b.id) + '\',event)" title="Supprimer cet échauffement">✕</span>'
+                    ? '<span class="pf-ut-rm" onclick="pfDeleteTraining(\'' + pfEsc(b.id) + '\',event)" title="' + pfEscHtml(Lng_DeleteWarmUp) + '">✕</span>'
                     : '';
                 html += '<div class="pf-unsched-tile pf-tile" '
                       + 'id="unsched_' + pfEsc(b.id) + '" '
@@ -2103,6 +2245,12 @@ function pfTimeDiffMinutes(dt1, dt2) {
 /* ============================================================
    Print — schedule plan (phases/categories per target and time slot)
    ============================================================ */
+/** Every print is an ianseo PDF: the grid on screen (unsaved changes included)
+ *  is turned into plain data and posted to PrnFinal.php, which draws it. */
+function pfPostPdf(type, data) {
+    postToPdf(PF_AJAX.replace(/[^\/]*$/, 'PrnFinal.php'), { type: type, data: JSON.stringify(data) });
+}
+
 /** Printable schedule plan for the shooting director: NOT a shrunk copy of the
  *  big editing grid (unreadable once squeezed to fit a page). Instead, one
  *  section per time slot (and per wave), listing every target as a compact
@@ -2113,103 +2261,178 @@ function pfPrint() {
     if (!pfData) return;
 
     var targets = pfData.targets || [];
-    var slots   = pfData.slots || [];
-
-    var titleParts = [];
-    document.querySelectorAll('table.Tabella .Title').forEach(function (el) {
-        var t = el.textContent.trim();
-        if (t) titleParts.push(t);
+    var sections = [];
+    (pfData.slots || []).forEach(function (slot) {
+        sections = sections.concat(pfScheduleSlotData(slot, targets));
     });
-    var titleHtml = (titleParts.length
-        ? titleParts.map(function (t) { return '<div>' + t + '</div>'; }).join('')
-        : '<div>'+ Lng_PrintFOP +' — '+ Lng_OrisFinals +'</div>')
-        + '<div class="ps-subtitle">' + Lng_PrintFOP + '</div>';
-
-    var body = '';
-    for (var si = 0; si < slots.length; si++) {
-        body += pfBuildScheduleSlotSection(slots[si], targets);
-    }
-    if (!body) {
-        body = '<div class="ps-empty">' + Lng_NotScheduled + '</div>';
-    }
-
-    var printStyles = [
-        '@page { size: A4 portrait; margin: 12mm; }',
-        '*, *::before, *::after {',
-        '  print-color-adjust: exact !important;',
-        '  -webkit-print-color-adjust: exact !important;',
-        '}',
-        'html, body { background: #fff; color: #000; margin: 0; padding: 0;',
-        '  font-family: sans-serif; font-size: 12px; }',
-        '.ps-title { text-align: center; margin-bottom: 14px; color: #1e3a5a; line-height: 1.4; }',
-        '.ps-title div:first-child { font-size: 1.5em; font-weight: bold; }',
-        '.ps-title div:not(:first-child):not(.ps-subtitle) { font-size: 1.05em; }',
-        '.ps-subtitle { font-size: 1.15em; font-weight: bold; margin-top: 4px; }',
-        '.ps-empty { text-align: center; color: #777; margin-top: 2em; }',
-        '.ps-slot { break-inside: avoid; page-break-inside: avoid; margin-bottom: 14px; }',
-        '.ps-slot-hdr {',
-        '  display: flex; align-items: baseline; gap: 10px;',
-        '  background: #1e3a5a; color: #fff; padding: 4px 10px;',
-        '  border-radius: 4px; font-weight: bold;',
-        '}',
-        '.ps-slot-date { font-size: .95em; }',
-        '.ps-slot-time { font-size: 1.15em; }',
-        '.ps-slot-wave { font-size: .85em; font-weight: normal; opacity: .85; }',
-        '.ps-slot-hdr-training { background: #a85d00; }',
-        '.ps-slot-training {',
-        '  margin-left: auto; font-size: .95em; font-weight: bold; text-transform: uppercase;',
-        '  letter-spacing: .03em; background: rgba(255,255,255,.25); padding: 2px 8px;',
-        '  border-radius: 10px;',
-        '}',
-        '.ps-cards {',
-        '  display: flex; flex-wrap: nowrap; gap: 4px;',
-        '  border: 1px solid #ccc; border-top: 0; border-radius: 0 0 4px 4px;',
-        '  padding: 8px;',
-        '}',
-        '.ps-card {',
-        '  min-width: 0; box-sizing: border-box; border: 1px solid rgba(0,0,0,.25);',
-        '  border-radius: 4px; padding: 3px 2px; text-align: center; overflow: hidden;',
-        '}',
-        '.ps-card-target { font-size: .72em; font-weight: bold; opacity: .85;',
-        '  white-space: normal; word-break: break-word; }',
-        '.ps-card-evcode { font-weight: bold; font-size: 1em; line-height: 1.1;',
-        '  margin-top: 2px; white-space: normal; overflow-wrap: break-word; }',
-        '.ps-card-phase { font-size: .72em; margin-top: 1px;',
-        '  white-space: normal; overflow-wrap: break-word; }',
-        '.ps-card-conflict { font-size: .65em; font-weight: bold; color: #fff;',
-        '  background: #c00; border-radius: 3px; padding: 1px 2px; margin-bottom: 2px; }',
-        '.ps-card-empty { background: #fafafa; border-style: dashed; display: flex;',
-        '  flex-direction: column; justify-content: center; min-height: 50px; opacity: .7; }',
-        '.ps-card-training { opacity: .55; border-style: dashed; border-width: 2px; }',
-        '.ps-card-free { font-size: .75em; color: #777; font-style: italic;',
-        '  white-space: normal; }',
-    ].join('\n');
-
-    var win = window.open('', '_blank', 'width=900,height=1100');
-    if (!win) {
-        alert('Autorisez les popups pour imprimer.');
-        return;
-    }
-
-    win.document.write(
-        '<!DOCTYPE html><html><head>'
-      + '<meta charset="utf-8">'
-      + '<title>'+ Lng_PrintFOP +' — '+ Lng_Print +'</title>'
-      + '<style>' + printStyles + '</style>'
-      + '</head><body>'
-      + '<div class="ps-title">' + titleHtml + '</div>'
-      + body
-      + '<script>window.addEventListener("load", function () { window.print(); });<\/script>'
-      + '</body></html>'
-    );
-    win.document.close();
+    pfPostPdf('plan', { title: Lng_PrintFOP, empty: Lng_NotScheduled, targets: targets.length, sections: sections });
 }
 
-/** Builds the HTML of one or more <div class="ps-slot"> sections (one per wave
- *  that actually has something scheduled) for a single time slot. Unlike the
- *  blason plan, trainings are kept (the director needs to see warm-ups too). */
-function pfBuildScheduleSlotSection(slot, targets) {
+/* ---- Print format choice: current plan (cards) or condensed table ---- */
+function pfOpenPrintChoice() {
+    if (!pfData) return;
+    document.getElementById('pfPrintChoice').style.display = 'flex';
+}
+function pfClosePrintChoice() {
+    document.getElementById('pfPrintChoice').style.display = 'none';
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') pfClosePrintChoice(); });
+
+/** Condensed print: ONE table, rows = time slots (one per wave), columns = targets; adjacent targets
+ *  with the same block are merged into one coloured cell, empty slots are printed as break rows.
+ *  Same layout as the preview of the automatic placement (lib/autoplan.js, fapRender). */
+function pfPrintCondensed() {
+    if (!pfData) return;
+    var targets = (pfData.targets || []).slice();
+    var slots   = (pfData.slots || []).slice().sort(function (a, b) { return pfSlotStartMs(a) - pfSlotStartMs(b); });
     var waveLabels = ['AB', 'CD', 'EF', 'GH'];
+    var N = targets.length;
+
+    var rows = [], prevDate = null;
+    slots.forEach(function (slot) {
+        var blocks = slot.blocks || [];
+        var dur    = Number(slot.duration) || 0;
+        var rowsForSlot = [];
+
+        if (!blocks.length) {
+            // empty slot = break
+            var pd = dur * (slot.waves || 1);
+            rowsForSlot.push({ time: slot.time + '–' + pfAddMinutes(slot.time, pd),
+                               pause: Lng_Pause + (pd > 0 ? ' — ' + pd + ' min' : '') });
+        } else {
+            var totalWaves = Math.max(slot.waves || 1, 1);
+            blocks.forEach(function (b) { totalWaves = Math.max(totalWaves, (b.waveRow || 0) + 1); });
+            for (var wr = 0; wr < totalWaves; wr++) {
+                var byTarget = {}, used = false;
+                blocks.forEach(function (b) {
+                    if ((b.waveRow || 0) !== wr) return;
+                    (b.targetList || []).forEach(function (t) { byTarget[t] = b; used = true; });
+                });
+                if (!used) continue;
+                var cells = [];
+                for (var i = 0; i < N;) {
+                    var blk = byTarget[targets[i]] || null;
+                    if (!blk) { cells.push({ span: 1 }); i++; continue; }
+                    var span = 1;
+                    while (i + span < N && byTarget[targets[i + span]] === blk) span++;
+                    var isTr  = blk.type === 'training';
+                    var label = isTr ? (Lng_WarmUpShort + ' ' + (blk.event || '')) : ((blk.event || '') + ' ' + (blk.phaseName || ''));
+                    cells.push({ span: span, label: label.trim(), color: blk.color || '#eee', warm: isTr });
+                    i += span;
+                }
+                rowsForSlot.push({
+                    time: pfAddMinutes(slot.time, dur * wr) + '–' + pfAddMinutes(slot.time, dur * (wr + 1))
+                        + (totalWaves > 1 ? ' ' + (waveLabels[wr] || ('V' + (wr + 1))) : ''),
+                    cells: cells
+                });
+            }
+        }
+        if (!rowsForSlot.length) return;
+        if (slot.date !== prevDate) {
+            rows.push({ date: slot.date });
+            prevDate = slot.date;
+        }
+        rows = rows.concat(rowsForSlot);
+    });
+
+    pfPostPdf('condensed', { title: Lng_PrintFOP, empty: Lng_NotScheduled, hour: Lng_Hour, targets: targets, rows: rows });
+}
+
+/* ---- Waiting times per category (between successive phases of the same event) ---- */
+
+/** Same definition as the auto-placement statistics (lib/autoplan.inc.php): for each phase, the wait is the gap
+ *  between its start and the end of the previous phase of the same event (the smallest strictly earlier phase;
+ *  Bronze/Gold (1 and 0) follow the semi-finals). Warm-ups only count for the start of the category. */
+function pfComputeWaitStats() {
+    var ev = {};
+    (pfData.slots || []).forEach(function (slot) {
+        var dur = (parseInt(slot.duration, 10) || 0) * 60000, base = pfSlotStartMs(slot);
+        (slot.blocks || []).forEach(function (b) {
+            var wr = b.waveRow || 0, st = base + wr * dur, en = st + dur;
+            var key = (parseInt(b.teamEvent, 10) === 1 ? 'T|' : 'I|') + b.event;
+            var e = ev[key] || (ev[key] = { code: b.event, team: parseInt(b.teamEvent, 10) === 1, first: st, last: en, date: slot.date, phases: {} });
+            e.first = Math.min(e.first, st);
+            if (b.type === 'training') return;
+            e.last = Math.max(e.last, en);
+            var ph = parseInt(b.phase, 10);
+            var p = e.phases[ph] || (e.phases[ph] = { phase: ph, name: b.phaseName || String(ph), start: st, end: en, date: slot.date });
+            p.start = Math.min(p.start, st); p.end = Math.max(p.end, en);
+        });
+    });
+    var out = [];
+    Object.keys(ev).forEach(function (k) {
+        var e = ev[k], list = Object.keys(e.phases).map(function (x) { return e.phases[x]; });
+        list.sort(function (a, b) { return a.start - b.start; });
+        var wait = 0, mx = 0, gaps = [];
+        list.forEach(function (it) {
+            var pe = null, pn = '';
+            list.forEach(function (o) {
+                var before = it.phase <= 1 ? (o.phase >= 2) : (o.phase > it.phase);
+                if (before && o.date === it.date && (pe === null || o.end > pe)) { pe = o.end; pn = o.name; }
+            });
+            if (pe === null) return;
+            var g = Math.max(0, Math.round((it.start - pe) / 60000));
+            wait += g; mx = Math.max(mx, g);
+            if (g > 0) gaps.push(pn + ' → ' + it.name + ' : ' + g + ' ' + Lng_Min);
+        });
+        out.push({ code: e.code, team: e.team, first: e.first, last: e.last, wait: wait, max: mx, gaps: gaps });
+    });
+    out.sort(function (a, b) { return a.first - b.first || (a.code < b.code ? -1 : 1); });
+    return out;
+}
+
+function pfWaitHm(ms) { var d = new Date(ms); return pfPad2(d.getHours()) + ':' + pfPad2(d.getMinutes()); }
+
+/** HTML <table> of the waiting times (shared by the on-screen modal and the printout). */
+function pfWaitTableHtml() {
+    var rows = pfComputeWaitStats();
+    if (!rows.length) return '<div style="text-align:center;color:#777;padding:1em;">' + pfEscHtml(Lng_NotScheduled) + '</div>';
+    var h = '<table><tr><th>' + pfEscHtml(Lng_WaitCategory) + '</th><th class="n">' + pfEscHtml(Lng_Start) + '</th><th class="n">' + pfEscHtml(Lng_End)
+          + '</th><th class="n">' + pfEscHtml(Lng_WaitSum) + '</th><th class="n">' + pfEscHtml(Lng_WaitMax) + '</th><th>' + pfEscHtml(Lng_WaitDetail) + '</th></tr>';
+    rows.forEach(function (r) {
+        h += '<tr><td>' + (r.team ? '👥 ' : '') + pfEscHtml(r.code) + '</td><td class="n">' + pfWaitHm(r.first) + '</td><td class="n">' + pfWaitHm(r.last)
+           + '</td><td class="n">' + r.wait + ' ' + pfEscHtml(Lng_Min) + '</td><td class="n">' + r.max + ' ' + pfEscHtml(Lng_Min)
+           + '</td><td>' + pfEscHtml(r.gaps.join(' ; ')) + '</td></tr>';
+    });
+    h += '</table>';
+    return h;
+}
+
+function pfOpenWaitTimes() {
+    if (!pfData) return;
+    document.getElementById('pfWaitBody').innerHTML = pfWaitTableHtml();
+    document.getElementById('pfWait').style.display = 'flex';
+}
+function pfCloseWaitTimes() { document.getElementById('pfWait').style.display = 'none'; }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') pfCloseWaitTimes(); });
+
+function pfPrintWaitTimes() {
+    if (!pfData) return;
+    pfPostPdf('wait', {
+        title: Lng_WaitTimes,
+        empty: Lng_NotScheduled,
+        head:  [Lng_WaitCategory, Lng_Start, Lng_End, Lng_WaitSum, Lng_WaitMax, Lng_WaitDetail],
+        rows:  pfComputeWaitStats().map(function (r) {
+            return [(r.team ? '* ' : '') + r.code, pfWaitHm(r.first), pfWaitHm(r.last),
+                    r.wait + ' ' + Lng_Min, r.max + ' ' + Lng_Min, r.gaps.join(' ; ')];
+        })
+    });
+}
+
+/** Sections of the schedule plan for one time slot (one per wave that actually
+ *  has something scheduled). Unlike the blason plan, trainings are kept (the
+ *  director needs to see warm-ups too). */
+function pfScheduleSlotData(slot, targets) {
+    var waveLabels = ['AB', 'CD', 'EF', 'GH'];
+
+    // A slot with nothing scheduled in it is a break (pause zone, e.g. the gap between two slots):
+    // printed as a slim band so the schedule shows when nothing is shot.
+    if (!(slot.blocks || []).length) {
+        var pauseDur = (Number(slot.duration) || 0) * (slot.waves || 1);
+        return [{ pause: true, date: slot.date,
+                  time:  slot.time + ' – ' + pfAddMinutes(slot.time, pauseDur),
+                  label: Lng_Pause + (pauseDur > 0 ? ' · ' + pauseDur + ' min' : '') }];
+    }
 
     var waveGroups = {};
     (slot.blocks || []).forEach(function (blk) {
@@ -2220,9 +2443,8 @@ function pfBuildScheduleSlotSection(slot, targets) {
 
     var waveRowNums = Object.keys(waveGroups).map(Number).sort(function (a, b) { return a - b; });
     var totalWaves  = Math.max(slot.waves || 1, waveRowNums.length || 1);
-    var isMultiWave = totalWaves > 1;
 
-    var html = '';
+    var sections = [];
     for (var wr = 0; wr < totalWaves; wr++) {
         var blocks = waveGroups[wr] || [];
 
@@ -2233,17 +2455,9 @@ function pfBuildScheduleSlotSection(slot, targets) {
         var hasAnyUsed = targets.some(function (t) { return byTarget[t]; });
         if (!hasAnyUsed) continue; // nothing scheduled this wave: skip it entirely
 
-        var startTime = pfAddMinutes(slot.time, slot.duration * wr);
-        var endTime   = pfAddMinutes(slot.time, slot.duration * (wr + 1));
-        var waveTag   = isMultiWave
-            ? ('<span class="ps-slot-wave">' + (waveLabels[wr] || ('V' + (wr + 1))) + '</span>')
-            : '';
         // When the whole wave is a warm-up, say so once on the slot's own header line
         // instead of repeating "Entraînement" on every single card below.
         var allTraining = blocks.length > 0 && blocks.every(function (blk) { return blk.type === 'training'; });
-        var trainingTag = allTraining
-            ? ('<span class="ps-slot-training">' + pfEscHtml(Lng_WarmUp) + '</span>')
-            : '';
 
         // Merge consecutive targets sharing the same block (or all empty) into one
         // wider card, so a category spread over many adjacent targets doesn't repeat
@@ -2259,174 +2473,60 @@ function pfBuildScheduleSlotSection(slot, targets) {
             }
         });
 
-        var cardsHtml = '';
-        groups.forEach(function (g) {
+        var cards = groups.map(function (g) {
             var span  = g.targets.length;
             var first = g.targets[0];
             var last  = g.targets[span - 1];
-            var tgtLabel = Lng_Target + (span > 1 ? 's' : '') + ' ' + first + (span > 1 ? '-' + last : '');
-            // flex-grow proportional to span, flex-basis 0: all groups of one slot/wave
-            // share the row's width exactly in proportion to how many targets they cover,
-            // so the whole row always fits on a single printed line, never wraps.
-            var cardFlex = 'flex:' + span + ' 1 0;';
+            var card  = { span: span, targets: Lng_Target + (span > 1 ? 's' : '') + ' ' + first + (span > 1 ? '-' + last : '') };
 
             if (!g.blk) {
-                cardsHtml += '<div class="ps-card ps-card-empty" style="' + cardFlex + '">'
-                           + '<div class="ps-card-target">' + tgtLabel + '</div>'
-                           + '<div class="ps-card-free">' + pfEscHtml(Lng_TargetFree) + '</div>'
-                           + '</div>';
-                return;
+                card.free  = true;
+                card.phase = Lng_TargetFree;
+                return card;
             }
-            var blk    = g.blk;
-            var evCode = blk.event || '';
-            var color  = blk.color || '#eee';
-            var isTraining = blk.type === 'training';
+            var blk = g.blk;
+            card.event    = blk.event || '';
+            card.color    = blk.color || '#eee';
+            card.training = blk.type === 'training';
             // Already said once on the header line in that case, so skip it per-card.
-            var label  = isTraining
-                ? (allTraining ? '' : Lng_WarmUp)
-                : (blk.phaseName || '');
-            var conflictMsg = '';
-            if (blk.type === 'phase') {
-                var ck = blk.event + '|' + blk.phase + '|' + blk.teamEvent;
-                conflictMsg = pfConflictIds[ck] || '';
+            card.phase    = card.training ? (allTraining ? '' : Lng_WarmUp) : (blk.phaseName || '');
+            if (blk.type === 'phase' && pfConflictIds[blk.event + '|' + blk.phase + '|' + blk.teamEvent]) {
+                card.conflict = Lng_Conflict;
             }
-            // Warm-up tiles are visually toned down (faded color, dashed outline) so
-            // they read as "secondary" next to the real match phases on the same sheet.
-            cardsHtml += '<div class="ps-card' + (isTraining ? ' ps-card-training' : '') + '" style="' + cardFlex + 'background:' + color + ';color:' + pfContrastColor(color) + ';">'
-                       + (conflictMsg ? '<div class="ps-card-conflict" title="' + pfEscHtml(conflictMsg) + '">⚠ ' + Lng_Conflict + '</div>' : '')
-                       + '<div class="ps-card-target">' + tgtLabel + '</div>'
-                       + '<div class="ps-card-evcode">' + pfEscHtml(evCode) + '</div>'
-                       + (label ? '<div class="ps-card-phase">' + pfEscHtml(label) + '</div>' : '')
-                       + '</div>';
+            return card;
         });
 
-        html += '<div class="ps-slot">'
-              +   '<div class="ps-slot-hdr' + (allTraining ? ' ps-slot-hdr-training' : '') + '">'
-              +     '<span class="ps-slot-date">' + pfEscHtml(slot.date) + '</span>'
-              +     '<span class="ps-slot-time">' + startTime + ' – ' + endTime + '</span>'
-              +     waveTag
-              +     trainingTag
-              +   '</div>'
-              +   '<div class="ps-cards">' + cardsHtml + '</div>'
-              + '</div>';
+        sections.push({
+            date:  slot.date,
+            time:  pfAddMinutes(slot.time, slot.duration * wr) + ' – ' + pfAddMinutes(slot.time, slot.duration * (wr + 1)),
+            wave:  totalWaves > 1 ? (waveLabels[wr] || ('V' + (wr + 1))) : '',
+            tag:   allTraining ? Lng_WarmUp : '',
+            cards: cards
+        });
     }
-    return html;
+    return sections;
 }
 
 /** Printable "target face plan": NOT a shrunk copy of the big schedule table
  *  (too large / cramped to be usable on paper). Instead, one simple section per
- *  time slot (and per wave, if the slot has two), listing only the targets that
- *  are actually in use that slot, each as a compact card: target number, large
- *  blason icon, event code. Flows and wraps naturally, breaks across as many
- *  pages as needed — built for a field crew reading it off a clipboard, not for
- *  reproducing the editing grid. */
+ *  time slot (and per wave, if the slot has two), each target as a compact
+ *  card: target number, blason picture, event code — built for a field crew
+ *  reading it off a clipboard, not for reproducing the editing grid. */
 function pfPrintBlasonPlan() {
     if (!pfData) return;
     pfFetchEventFaces(function (eventFaces) {
-        pfOpenBlasonPlanWindow(eventFaces);
+        var targets = pfData.targets || [];
+        var sections = [];
+        (pfData.slots || []).forEach(function (slot) {
+            sections = sections.concat(pfBlasonSlotData(slot, targets, eventFaces));
+        });
+        pfPostPdf('blason', { title: Lng_PrintBlasonPlan, empty: Lng_NotScheduled, sections: sections });
     });
 }
 
-function pfOpenBlasonPlanWindow(eventFaces) {
-    var targets = pfData.targets || [];
-    var slots   = pfData.slots || [];
-
-    var titleParts = [];
-    document.querySelectorAll('table.Tabella .Title').forEach(function (el) {
-        var t = el.textContent.trim();
-        if (t) titleParts.push(t);
-    });
-    var titleHtml = (titleParts.length
-        ? titleParts.map(function (t) { return '<div>' + t + '</div>'; }).join('')
-        : '<div>'+ Lng_PrintFOP +' — '+ Lng_OrisFinals +'</div>')
-        + '<div class="pb-subtitle">' + Lng_PrintBlasonPlan + '</div>';
-
-    var body = '';
-    for (var si = 0; si < slots.length; si++) {
-        body += pfBuildBlasonSlotSection(slots[si], targets, eventFaces);
-    }
-    if (!body) {
-        body = '<div class="pb-empty">' + Lng_NotScheduled + '</div>';
-    }
-
-    var printStyles = [
-        '@page { size: A4 portrait; margin: 12mm; }',
-        '*, *::before, *::after {',
-        '  print-color-adjust: exact !important;',
-        '  -webkit-print-color-adjust: exact !important;',
-        '}',
-        'html, body { background: #fff; color: #000; margin: 0; padding: 0;',
-        '  font-family: sans-serif; font-size: 12px; }',
-        '.pb-title { text-align: center; margin-bottom: 14px; color: #1e3a5a; line-height: 1.4; }',
-        '.pb-title div:first-child { font-size: 1.5em; font-weight: bold; }',
-        '.pb-title div:not(:first-child):not(.pb-subtitle) { font-size: 1.05em; }',
-        '.pb-subtitle { font-size: 1.15em; font-weight: bold; margin-top: 4px; }',
-        '.pb-empty { text-align: center; color: #777; margin-top: 2em; }',
-        '.pb-slot { break-inside: avoid; page-break-inside: avoid; margin-bottom: 14px; }',
-        '.pb-slot-hdr {',
-        '  display: flex; align-items: baseline; gap: 10px;',
-        '  background: #1e3a5a; color: #fff; padding: 4px 10px;',
-        '  border-radius: 4px 4px 0 0; font-weight: bold;',
-        '}',
-        '.pb-slot-date { font-size: .95em; }',
-        '.pb-slot-time { font-size: 1.15em; }',
-        '.pb-slot-wave { font-size: .85em; font-weight: normal; opacity: .85; }',
-        '.pb-slot-recap {',
-        '  display: flex; flex-wrap: wrap; gap: 5px;',
-        '  background: #eef2f6; border: 1px solid #ccc; border-top: 0;',
-        '  padding: 4px 8px; font-size: .85em;',
-        '}',
-        '.pb-slot-recap:empty { display: none; }',
-        '.pb-recap-badge {',
-        '  background: #fff; border: 1px solid #99a; border-radius: 10px;',
-        '  padding: 1px 8px; font-weight: bold; white-space: nowrap;',
-        '}',
-        '.pb-recap-badge-co { color: #c00; border-color: #c00; }',
-        '.pb-cards {',
-        '  display: flex; flex-wrap: wrap; gap: 6px;',
-        '  border: 1px solid #ccc; border-top: 0; border-radius: 0 0 4px 4px;',
-        '  padding: 8px;',
-        '}',
-        '.pb-card {',
-        '  width: 92px; box-sizing: border-box; border: 1px solid rgba(0,0,0,.25);',
-        '  border-radius: 4px; padding: 4px; text-align: center; break-inside: avoid;',
-        '}',
-        '.pb-card-target { font-weight: bold; font-size: 1.05em; }',
-        '.pb-card-img { display: flex; justify-content: center; align-items: center; gap: 3px; padding: 3px 0; }',
-        '.pb-card-img img { max-height: 54px; width: auto; }',
-        '.pb-card-img-x2 img { max-height: 42px; }', /* 2 faces on 1 target: slightly smaller so both fit side by side */
-        '.pb-card-face { font-size: .9em; font-weight: bold; color: #333; line-height: 1.15; }',
-        '.pb-card-face-co { color: #c00 !important; }',
-        '.pb-card-empty { background: #fafafa; border-style: dashed; display: flex;',
-        '  flex-direction: column; justify-content: center; min-height: 70px; opacity: .7; }',
-        '.pb-card-free { font-size: .8em; color: #777; font-style: italic; }',
-        '.pb-card-evcode { font-weight: bold; font-size: .88em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }',
-        '.pb-card-phase { font-size: .78em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-    ].join('\n');
-
-    var win = window.open('', '_blank', 'width=900,height=1100');
-    if (!win) {
-        alert('Autorisez les popups pour imprimer.');
-        return;
-    }
-
-    win.document.write(
-        '<!DOCTYPE html><html><head>'
-      + '<meta charset="utf-8">'
-      + '<title>'+ Lng_PrintBlasonPlan +' — '+ Lng_Print +'</title>'
-      + '<style>' + printStyles + '</style>'
-      + '</head><body>'
-      + '<div class="pb-title">' + titleHtml + '</div>'
-      + body
-      + '<script>window.addEventListener("load", function () { window.print(); });<\/script>'
-      + '</body></html>'
-    );
-    win.document.close();
-}
-
-/** Builds the HTML of one or more <div class="pb-slot"> sections (one per wave
- *  that actually has something scheduled) for a single time slot. */
-function pfBuildBlasonSlotSection(slot, targets, eventFaces) {
+/** Sections of the face plan for one time slot (one per wave that actually has
+ *  something to set up). */
+function pfBlasonSlotData(slot, targets, eventFaces) {
     var waveLabels = ['AB', 'CD', 'EF', 'GH'];
 
     var waveGroups = {};
@@ -2438,9 +2538,8 @@ function pfBuildBlasonSlotSection(slot, targets, eventFaces) {
 
     var waveRowNums = Object.keys(waveGroups).map(Number).sort(function (a, b) { return a - b; });
     var totalWaves  = Math.max(slot.waves || 1, waveRowNums.length || 1);
-    var isMultiWave = totalWaves > 1;
 
-    var html = '';
+    var sections = [];
     for (var wr = 0; wr < totalWaves; wr++) {
         var blocks = waveGroups[wr] || [];
 
@@ -2454,68 +2553,150 @@ function pfBuildBlasonSlotSection(slot, targets, eventFaces) {
         var hasAnyUsed = targets.some(function (t) { return byTarget[t]; });
         if (!hasAnyUsed) continue; // nothing to place this wave: skip it entirely
 
-        var startTime = pfAddMinutes(slot.time, slot.duration * wr);
-        var endTime   = pfAddMinutes(slot.time, slot.duration * (wr + 1));
-        var waveTag   = isMultiWave
-            ? ('<span class="pb-slot-wave">' + (waveLabels[wr] || ('V' + (wr + 1))) + '</span>')
-            : '';
-
         // All targets are listed (not just the used ones), so the field crew also
         // sees which targets stay empty/free for this slot. Tally face types along
         // the way, for the per-slot recap badge row.
         var faceCounts = {}; // {label: {count, isCO}}
-        var cardsHtml = '';
-        targets.forEach(function (t) {
+        var cards = targets.map(function (t) {
             var blk = byTarget[t];
-            if (!blk) {
-                cardsHtml += '<div class="pb-card pb-card-empty">'
-                           + '<div class="pb-card-target">'+ Lng_Target +' ' + t + '</div>'
-                           + '<div class="pb-card-free">' + pfEscHtml(Lng_TargetFree) + '</div>'
-                           + '</div>';
-                return;
-            }
+            if (!blk) return { target: Lng_Target + ' ' + t, free: Lng_TargetFree };
+
             var evCode  = blk.event || '';
             var face    = eventFaces[evCode];
-            var svg     = face ? face.svg   : '0.svg';
             var faceLbl = face ? face.label : '';
             var faceIsCO = !!(face && face.isCO);
-            var color   = blk.color || '#eee';
-            var label   = blk.phaseName || '';
             // 2 archers per target (letters A/B, or C/D on the CD wave) means 2 faces
             // physically needed on that one target. Team events always share a single
-            // target face regardless of team size, so this never applies to them.
-            var qty = (parseInt(blk.teamEvent, 10) !== 1 && blk.twoPerTarget) ? 2 : 1;
+            // target face regardless of team size, and so do full-butt faces.
+            var qty = pfFaceQty(blk, face);
             if (faceLbl) {
                 if (!faceCounts[faceLbl]) faceCounts[faceLbl] = { count: 0, isCO: faceIsCO };
                 faceCounts[faceLbl].count += qty;
             }
-            var imgTag  = '<img src="' + PF_SVG + svg + '" alt="">';
-            cardsHtml += '<div class="pb-card" style="background:' + color + ';color:' + pfContrastColor(color) + ';">'
-                       + '<div class="pb-card-target">'+ Lng_Target +' ' + t + '</div>'
-                       + '<div class="pb-card-img' + (qty > 1 ? ' pb-card-img-x2' : '') + '">' + (qty > 1 ? (imgTag + imgTag) : imgTag) + '</div>'
-                       + (faceLbl ? '<div class="pb-card-face' + (faceIsCO ? ' pb-card-face-co' : '') + '">' + pfEscHtml(faceLbl) + '</div>' : '')
-                       + '<div class="pb-card-evcode">' + pfEscHtml(evCode) + '</div>'
-                       + (label ? '<div class="pb-card-phase">' + pfEscHtml(label) + '</div>' : '')
-                       + '</div>';
+            return { target: Lng_Target + ' ' + t, color: blk.color || '#eee', svg: face ? face.svg : '0.svg',
+                     size: face ? face.size : 40, qty: qty, face: faceLbl, co: faceIsCO, event: evCode, phase: blk.phaseName || '' };
         });
 
-        var recapHtml = Object.keys(faceCounts).sort().map(function (lbl) {
-            var fc = faceCounts[lbl];
-            return '<span class="pb-recap-badge' + (fc.isCO ? ' pb-recap-badge-co' : '') + '">'
-                 + pfEscHtml(lbl) + ' × ' + fc.count + '</span>';
-        }).join('');
-
-        html += '<div class="pb-slot">'
-              +   '<div class="pb-slot-hdr">'
-              +     '<span class="pb-slot-date">' + pfEscHtml(slot.date) + '</span>'
-              +     '<span class="pb-slot-time">' + startTime + ' – ' + endTime + '</span>'
-              +     waveTag
-              +   '</div>'
-              +   '<div class="pb-slot-recap">' + recapHtml + '</div>'
-              +   '<div class="pb-cards">' + cardsHtml + '</div>'
-              + '</div>';
+        sections.push({
+            date:  slot.date,
+            time:  pfAddMinutes(slot.time, slot.duration * wr) + ' – ' + pfAddMinutes(slot.time, slot.duration * (wr + 1)),
+            wave:  totalWaves > 1 ? (waveLabels[wr] || ('V' + (wr + 1))) : '',
+            recap: Object.keys(faceCounts).sort().map(function (lbl) {
+                return { label: lbl, count: faceCounts[lbl].count, co: faceCounts[lbl].isCO };
+            }),
+            cards: cards
+        });
     }
-    return html;
+    return sections;
+}
+
+/* ============================================================
+   Target face summary and order
+   Every time slot (and each of its waves) starts with new faces, so the
+   quantities add up slot after slot, like the qualification sessions.
+   Computed from the grid as displayed, unsaved changes included.
+   ============================================================ */
+
+/** Calls back with {columns, faces}: columns = one per slot/wave using faces,
+ *  faces = {name: {name, svg, size, coeff, isCO, counts: [qty per column], total}}.
+ *  Faces of finals events with nothing scheduled are listed with total 0.
+ *  Warm-ups are not counted (same rule as the target face plan). */
+function pfCountFaces(done) {
+    if (!pfData) return;
+    $.getJSON(PF_AJAX + '?action=getTargetFaces', function (data) {
+        var byEvent    = data.recapFaces || {};
+        var targets    = pfData.targets || [];
+        var waveLabels = ['AB', 'CD', 'EF', 'GH'];
+        var columns    = [];
+        var faces      = {};
+
+        function faceRow(info) {
+            if (!faces[info.name]) {
+                faces[info.name] = { name: info.name, svg: info.svg, size: info.size,
+                                     coeff: info.coeff, isCO: info.isCO, counts: [], total: 0 };
+            }
+            return faces[info.name];
+        }
+        Object.keys(byEvent).forEach(function (k) { faceRow(byEvent[k]); });
+
+        (pfData.slots || []).forEach(function (slot) {
+            var waveCount = slot.waves || 1;
+            (slot.blocks || []).forEach(function (b) {
+                waveCount = Math.max(waveCount, (b.waveRow || 0) + 1);
+            });
+
+            for (var wr = 0; wr < waveCount; wr++) {
+                // target -> block, so that a target is counted only once per wave
+                var byTarget = {};
+                (slot.blocks || []).forEach(function (blk) {
+                    if (blk.type === 'training' || (blk.waveRow || 0) !== wr) return;
+                    (blk.targetList || []).forEach(function (t) { byTarget[t] = blk; });
+                });
+
+                var column = null;
+                targets.forEach(function (t) {
+                    var blk = byTarget[t];
+                    if (!blk) return;
+                    var info = byEvent[(parseInt(blk.teamEvent, 10) || 0) + '|' + blk.event];
+                    if (!info) return;
+                    if (column === null) {
+                        column = columns.length;
+                        columns.push({
+                            date: slot.date,
+                            time: pfAddMinutes(slot.time, slot.duration * wr),
+                            wave: waveCount > 1 ? (waveLabels[wr] || ('V' + (wr + 1))) : ''
+                        });
+                    }
+                    var row = faceRow(info);
+                    var qty = pfFaceQty(blk, info);
+                    row.counts[column] = (row.counts[column] || 0) + qty;
+                    row.total += qty;
+                });
+            }
+        });
+
+        done({ columns: columns, faces: faces });
+    });
+}
+
+/** Faces needed on one target of a block: 2 when 2 individual archers share
+ *  the target, unless the face takes the whole butt. */
+function pfFaceQty(blk, info) {
+    return (parseInt(blk.teamEvent, 10) !== 1 && blk.twoPerTarget && !(info && info.full)) ? 2 : 1;
+}
+
+function pfOpenGlobalRecap() {
+    pfCountFaces(function (res) {
+        var names = Object.keys(res.faces).filter(function (n) { return res.faces[n].total > 0; }).sort();
+
+        // Phases not on the grid are not counted: say which ones
+        var missing = (pfData.unscheduled || [])
+            .filter(function (b) { return b.type === 'phase'; })
+            .map(function (b) { return b.event + ' ' + (b.phaseName || ''); });
+
+        pfPostPdf('recap', {
+            title:   Lng_GlobalRecap,
+            empty:   Lng_NoFaceInvolved,
+            head:    { face: Lng_TargetFace, type: Lng_Type, total: Lng_Total },
+            columns: res.columns.map(function (c) {
+                return c.date.split('-').reverse().slice(0, 2).join('/') + '\n' + c.time + (c.wave ? ' ' + c.wave : '');
+            }),
+            rows:    names.map(function (n) {
+                var f = res.faces[n];
+                return { name: n, svg: f.svg, size: f.size, co: f.isCO, counts: f.counts, total: f.total };
+            }),
+            missing: missing.length ? Lng_NotScheduled + ' : ' + missing.join(', ') : ''
+        });
+    });
+}
+
+/** Rows of the order modal (lib/blason.js) */
+function blasonOrderItems(done) {
+    pfCountFaces(function (res) {
+        done(Object.keys(res.faces).sort().map(function (n) {
+            return { face: n, count: res.faces[n].total, coeff: res.faces[n].coeff };
+        }));
+    });
 }
 
 /* Warn when leaving with unsaved changes */

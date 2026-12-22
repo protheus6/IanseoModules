@@ -1,0 +1,151 @@
+{
+    "section": "Install",
+    "generatedAt": "2026-12-15T10:52:18+00:00",
+    "totalCount": 3,
+    "enrichedCount": 3,
+    "functions": [
+        {
+            "id": "Install/index.php::install_blank_db::113",
+            "name": "install_blank_db",
+            "class": null,
+            "side": "server",
+            "file": "Install/index.php",
+            "line": 113,
+            "fileModifiedAt": "2025-03-31T07:13:24+00:00",
+            "signatureRaw": "function install_blank_db()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": "/** ********* *************   ******************* */",
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:25:09+00:00",
+            "description": "Executes the bundled install.sql schema dump statement-by-statement against the configured database, then records acceptance of the iAnseo license.",
+            "themes": [
+                "install",
+                "db"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "SetParameter",
+                "file"
+            ],
+            "notes": "Parses install.sql by simple line accumulation up to a trailing semicolon (skipping '--' comment lines) rather than a full SQL parser — sufficient for the bundled dump's formatting. Called both directly from the install wizard and by install-2-post.php::check_write_DB() when it has just created a fresh database."
+        },
+        {
+            "id": "Install/install-1.php::print_row::188",
+            "name": "print_row",
+            "class": null,
+            "side": "server",
+            "file": "Install/install-1.php",
+            "line": 188,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function print_row($param, $min, $key, $test, $mandatory=false)",
+            "paramsRaw": "$param, $min, $key, $test, $mandatory=false",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:25:09+00:00",
+            "description": "Renders one row of the server-requirements checklist table, color-coding the cell red/orange/green depending on whether the check failed and whether it's mandatory.",
+            "themes": [
+                "install"
+            ],
+            "parameters": [
+                {
+                    "name": "param",
+                    "type": "string",
+                    "description": "The detected/current value to display."
+                },
+                {
+                    "name": "min",
+                    "type": "string",
+                    "description": "The minimum/required value to display alongside it."
+                },
+                {
+                    "name": "key",
+                    "type": "string",
+                    "description": "Label for the requirement being checked."
+                },
+                {
+                    "name": "test",
+                    "type": "bool",
+                    "description": "true if the requirement failed."
+                },
+                {
+                    "name": "mandatory",
+                    "type": "bool",
+                    "description": "When true and the test failed, colors the row red (blocking) instead of orange (warning)."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; echoes HTML directly."
+            },
+            "dependencies": [],
+            "notes": "The rendering primitive behind step 1 of the install wizard's PHP-version/extension/ini-setting checklist."
+        },
+        {
+            "id": "Install/install-2-post.php::check_write_DB::190",
+            "name": "check_write_DB",
+            "class": null,
+            "side": "server",
+            "file": "Install/install-2-post.php",
+            "line": 190,
+            "fileModifiedAt": "2024-10-11T19:17:48+00:00",
+            "signatureRaw": "function check_write_DB($tipo, $W_HOST, $W_USER, $W_PASS)",
+            "paramsRaw": "$tipo, $W_HOST, $W_USER, $W_PASS",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:25:09+00:00",
+            "description": "Verifies (or establishes) the write-database connection for the install wizard: on initial connection failure, retries using a supplied root password, creates the database and application user if missing, and bootstraps a fresh schema via install_blank_db(); on any unrecoverable failure, stores an error message and redirects back to step 2.",
+            "themes": [
+                "install",
+                "db"
+            ],
+            "parameters": [
+                {
+                    "name": "tipo",
+                    "type": "string",
+                    "description": "'W' for the write connection or any other value for a read-connection check (only used for error message wording)."
+                },
+                {
+                    "name": "W_HOST",
+                    "type": "string",
+                    "description": "Database host to connect the created application user to."
+                },
+                {
+                    "name": "W_USER",
+                    "type": "string",
+                    "description": "Application database username to create/use."
+                },
+                {
+                    "name": "W_PASS",
+                    "type": "string",
+                    "description": "Application database password to create/use."
+                }
+            ],
+            "returns": {
+                "type": "bool",
+                "description": "true if the connection is usable (existing schema or freshly created and populated), false if a brand-new empty database was just created (signaling the caller to still run the setup wizard's remaining steps)."
+            },
+            "dependencies": [
+                "safe_w_con",
+                "safe_w_sql",
+                "install_blank_db",
+                "cd_redirect",
+                "get_text",
+                "StrSafe_DB",
+                "$CFG",
+                "$WRIT_CON"
+            ],
+            "notes": "The core database-provisioning step of the install wizard — the only place root credentials are used, purely to create the target database/user before switching to the application's own restricted credentials for everything else."
+        }
+    ]
+}

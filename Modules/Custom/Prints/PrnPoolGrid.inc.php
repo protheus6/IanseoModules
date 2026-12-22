@@ -287,17 +287,16 @@ function pg_poolEvents($tourId, $team) {
 }
 
 /**
- * HTML des deux sous-sections de la page Impressions pour un type (0 individuel,
+ * Affiche les deux sous-sections de la page Impressions pour un type (0 individuel,
  * 1 équipes) : « Feuilles de marque des Poules » et « Tableaux de Poules ».
  * $f : array(today, unfinished, filled, qr, qrApis) — filtres de cette section ;
  *      qr = case « Avec QR code » cochée, qrApis = API ISK disponibles (pg_qrApis()['apis']).
  */
 function pg_renderSections($team, $grid, $poolEvents, $f) {
-	if (empty($poolEvents)) return '';
+	global $pdf_img, $pdf_mini, $pdf_empty;
+	if (empty($poolEvents)) return;
 	$sec = $team ? 'rrt' : 'rri';
 	$teamTxt = $team ? 'par Équipes' : 'Individuelles';
-	$pdfSmall = '<img src="../../../Common/Images/pdf_small.gif" border="0">';
-	$pdfLarge = '<img src="../../../Common/Images/pdf.gif" border="0">';
 	$base = '../../../Modules/RoundRobin/PdfScorecards.php?team=' . ($team ? 1 : 0);
 	$qrApis = !empty($f['qrApis']) ? (array)$f['qrApis'] : array();
 	$tail = '&amp;Barcode=1'
@@ -308,57 +307,57 @@ function pg_renderSections($team, $grid, $poolEvents, $f) {
 	$formId = $team ? 'frmRrtFilters' : 'frmRriFilters';
 	$other = $team ? array('fsc_', 'fst_', 'rri_') : array('fsc_', 'fst_', 'rrt_');
 
-	$h = '<tr class="acc-header"><th class="SubTitle">Feuilles de marque des Poules ' . $teamTxt . '</th></tr>';
-	$h .= '<tr class="acc-body"><td style="padding:10px;overflow-x:auto">';
+	_prnOpen('pr-sub', 'Feuilles de marque des Poules ' . $teamTxt);
 
 	// Filtres
-	$h .= '<form method="get" action="" id="' . $formId . '" style="margin-bottom:10px;display:inline-flex;gap:16px;align-items:center;flex-wrap:wrap">';
+	$h = '<form method="get" action="" id="' . $formId . '" class="pr-options">';
 	foreach (array('today' => 'Programme du jour', 'unfinished' => 'Masquer les tours terminés', 'filled' => 'Avec scores') as $k => $lbl) {
-		$h .= '<label style="cursor:pointer"><input type="checkbox" name="' . $sec . '_' . $k . '" value="1"'
-			. (!empty($f[$k]) ? ' checked' : '') . ' onchange="accSaveAndSubmit(\'' . $formId . '\')">&nbsp;' . $lbl . '</label>';
+		$h .= '<label><input type="checkbox" name="' . $sec . '_' . $k . '" value="1"'
+			. (!empty($f[$k]) ? ' checked' : '') . ' onchange="accSaveAndSubmit(\'' . $formId . '\')">' . $lbl . '</label>';
 	}
 	// QR code ISK sur chaque feuille : le champ caché « 0 » est envoyé si la case est décochée
 	// (la case, placée après, l'emporte avec « 1 » quand elle est cochée).
 	if ($qrApis) {
 		$h .= '<input type="hidden" name="' . $sec . '_qr" value="0">'
-			. '<label style="cursor:pointer" title="QR code ' . pg_h(implode(', ', $qrApis)) . ' imprimé sur chaque feuille de marque">'
+			. '<label title="QR code ' . pg_h(implode(', ', $qrApis)) . ' imprimé sur chaque feuille de marque">'
 			. '<input type="checkbox" name="' . $sec . '_qr" value="1"' . (!empty($f['qr']) ? ' checked' : '')
-			. ' onchange="accSaveAndSubmit(\'' . $formId . '\')">&nbsp;Avec QR code</label>';
+			. ' onchange="accSaveAndSubmit(\'' . $formId . '\')">Avec QR code</label>';
 	} else {
 		$h .= '<label style="color:#999" title="Aucun module ISK (ScoreKeeper) n\'est configuré pour ce concours">'
-			. '<input type="checkbox" disabled>&nbsp;Avec QR code</label>';
+			. '<input type="checkbox" disabled>Avec QR code</label>';
 	}
 	$h .= pg_hiddenFilters($other);
-	$h .= '<button type="submit" class="button" style="padding:2px 10px">Actualiser</button>';
+	$h .= '<button type="submit" class="pr-refresh">Actualiser</button>';
 	$h .= '</form>';
 
 	if (empty($grid['rows'])) {
-		$h .= '<p style="color:#888;font-style:italic">Aucun match de poule à afficher.</p>';
+		$h .= '<p class="pr-empty-msg">Aucun match de poule à afficher.</p>';
 	} else {
-		$h .= '<div style="margin-left:10px;display:inline-flex;gap:10px;align-items:center;font-size:0.82em">'
-			. '<span style="background:#d4edda;outline:2px solid #28a745;border-radius:3px;padding:2px 8px">&#10003;&nbsp;Terminé</span>'
-			. '<span style="background:#cce5ff;outline:2px solid #0066cc;border-radius:3px;padding:2px 8px">&#9654;&nbsp;En cours</span>'
-			. '<span style="background:#fff3cd;outline:2px solid #d4a017;border-radius:3px;padding:2px 8px">&#9679;&nbsp;En attente</span>'
+		$h .= '<div class="pr-legend">'
+			. '<span class="cell-done">&#10003;&nbsp;Terminé</span>'
+			. '<span class="cell-ongoing">&#9654;&nbsp;En cours</span>'
+			. '<span class="cell-waiting">&#9679;&nbsp;En attente</span>'
+			. '<span class="pr-note">' . $pdf_empty . ' Archers pas encore connus</span>'
 			. '</div>';
 
-		$head = '<tr><th class="SubTitle">%s</th>';
+		$head = '<tr><th>%s</th>';
 		foreach ($grid['rounds'] as $n => $rd) {
-			$head .= '<th class="SubTitle" style="white-space:nowrap">' . pg_h($rd['label'])
+			$head .= '<th>' . pg_h($rd['label'])
 				. ($rd['sched'] !== '' ? '<br>' . pg_h($rd['sched']) : '') . '</th>';
 		}
 		$head .= '</tr>';
 
-		$h .= '<table class="Tabella" style="width:100%;border-collapse:collapse">';
+		$h .= '<div class="pr-scroll"><table class="pr-grid">';
 		$h .= sprintf($head, 'Épreuve · Poule');
 		foreach ($grid['rows'] as $key => $row) {
 			$rowUrl = $base . '&amp;events[]=' . urlencode($row['event']) . '&amp;levels[]=' . $row['level']
 				. '&amp;groups[]=' . $row['group'] . $tail;
-			$h .= '<tr><td class="Center" style="padding:4px 8px;font-weight:bold;white-space:nowrap">'
-				. '<a href="' . $rowUrl . '" class="Link" target="PrintOut" title="' . pg_h($row['title']) . ' : tous les tours">'
-				. pg_h($row['label']) . ' ' . $pdfSmall . '</a></td>';
+			$h .= '<tr><td class="pr-cat">'
+				. '<a href="' . $rowUrl . '" target="PrintOut" title="' . pg_h($row['title']) . ' : tous les tours">'
+				. pg_h($row['label']) . ' ' . $pdf_mini . '</a></td>';
 			foreach ($grid['rounds'] as $n => $rd) {
 				if (!isset($grid['cells'][$key][$n])) {
-					$h .= '<td class="Center" style="padding:4px 4px">&mdash;</td>';
+					$h .= '<td class="pr-empty">&mdash;</td>';
 					continue;
 				}
 				$c = $grid['cells'][$key][$n];
@@ -368,11 +367,11 @@ function pg_renderSections($team, $grid, $poolEvents, $f) {
 				if ($rd['sched'] === '' && $c['sched'] !== '') $info[] = $c['sched'];
 				if ($c['targets'] !== '') $info[] = $c['targets'];
 				$info[] = $c['matches'] . ' match' . ($c['matches'] > 1 ? 's' : '');
-				$h .= '<td class="Center cell-' . $c['status'] . '" style="padding:4px 4px" data-section="' . $sec . '"'
+				$h .= '<td class="cell-' . $c['status'] . '" data-section="' . $sec . '"'
 					. ' data-ses="R' . $n . '" data-ev="' . pg_h($key) . '">'
-					. '<a href="' . $url . '" class="Link" target="PrintOut" title="' . pg_h($row['label'] . ' - ' . $rd['label']) . '">'
-					. ($c['printable'] ? $pdfLarge : $pdfSmall)
-					. '<br><small>' . pg_h(implode(' · ', $info)) . '</small></a></td>';
+					. '<a href="' . $url . '" target="PrintOut" title="' . pg_h($row['label'] . ' - ' . $rd['label']) . '">'
+					. ($c['printable'] ? $pdf_img : $pdf_empty)
+					. '<small>' . pg_h(implode(' · ', $info)) . '</small></a></td>';
 			}
 			$h .= '</tr>';
 		}
@@ -380,31 +379,31 @@ function pg_renderSections($team, $grid, $poolEvents, $f) {
 		$h .= sprintf($head, '');
 		$evParam = '';
 		foreach ($grid['events'] as $ev) $evParam .= '&amp;events[]=' . urlencode($ev);
-		$h .= '<tr><td class="Center" style="padding:4px 8px;font-weight:bold;font-style:italic">'
-			. '<a href="' . $base . $evParam . $tail . '" class="Link" target="PrintOut" title="Toutes les poules, tous les tours">'
-			. 'Toutes les poules ' . $pdfSmall . '</a></td>';
+		$h .= '<tr class="pr-total"><td class="pr-cat">'
+			. '<a href="' . $base . $evParam . $tail . '" target="PrintOut" title="Toutes les poules, tous les tours">'
+			. 'Toutes les poules ' . $pdf_mini . '</a></td>';
 		foreach ($grid['rounds'] as $n => $rd) {
-			$h .= '<td class="Center cell-' . $rd['status'] . '" style="padding:4px 4px" data-section="' . $sec . '"'
+			$h .= '<td class="cell-' . $rd['status'] . '" data-section="' . $sec . '"'
 				. ' data-ses="R' . $n . '" data-ses-total="1">'
-				. '<a href="' . $base . $evParam . '&amp;rounds[]=' . $n . $tail . '" class="Link" target="PrintOut" title="' . pg_h($rd['label']) . ' de toutes les poules">'
-				. ($rd['printable'] ? $pdfLarge : $pdfSmall) . '</a></td>';
+				. '<a href="' . $base . $evParam . '&amp;rounds[]=' . $n . $tail . '" target="PrintOut" title="' . pg_h($rd['label']) . ' de toutes les poules">'
+				. ($rd['printable'] ? $pdf_img : $pdf_empty) . '</a></td>';
 		}
-		$h .= '</tr></table>';
+		$h .= '</tr></table></div>';
 	}
-	$h .= '</td></tr>';
+	echo $h;
+	_prnClose();
 
 	// Tableaux de poules (PDF croisé)
 	$pdfUrl = 'PrnPoolGrid.php?Team=' . ($team ? 1 : 0);
-	$h .= '<tr class="acc-header"><th class="SubTitle">Tableaux de Poules ' . $teamTxt . '</th></tr>';
-	$h .= '<tr class="acc-body"><td class="Center" style="padding:8px">';
-	$h .= '<a href="' . $pdfUrl . '" class="Link" target="PrintOut" style="white-space:nowrap">' . $pdfLarge . '&nbsp;Toutes les poules</a>';
+	_prnOpen('pr-sub', 'Tableaux de Poules ' . $teamTxt);
+	echo '<div class="pr-list">';
+	_prnLink($pdfUrl, 'Toutes les poules');
 	foreach ($poolEvents as $code => $ev) {
-		$h .= '&nbsp;&nbsp;<a href="' . $pdfUrl . '&amp;Event[]=' . rawurlencode($code) . '" class="Link" target="PrintOut" style="white-space:nowrap"'
-			. ' title="' . pg_h($code . ' - ' . get_text($ev->EvEventName, '', '', true)) . '">'
-			. $pdfLarge . '&nbsp;' . pg_h($code) . '</a>';
+		_prnLink($pdfUrl . '&amp;Event[]=' . rawurlencode($code), pg_h($code),
+			' title="' . pg_h($code . ' - ' . get_text($ev->EvEventName, '', '', true)) . '"');
 	}
-	$h .= '</td></tr>';
-	return $h;
+	echo '</div>';
+	_prnClose();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

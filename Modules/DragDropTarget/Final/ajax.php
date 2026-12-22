@@ -7,6 +7,8 @@ CheckTourSession(true);
 checkACL(AclCompetition, AclReadOnly);
 
 require_once(__DIR__ . '/models.php');
+require_once(dirname(__DIR__) . '/lib/autoplan.inc.php');
+require_once(dirname(__DIR__) . '/Qualification/models.php'); // QP_Blason: face names, pictures, order coefficients
 
 $action = $_GET['action'] ?? '';
 $tourId = intval($_SESSION['TourId']);
@@ -45,6 +47,44 @@ switch ($action) {
         $errors = $saver->save($data);
         $JSON['error'] = 0;
         JsonOut(array_merge($JSON, ['ok' => true, 'errors' => $errors]));
+        break;
+
+    // ------------------------------------------------------------------
+    // autoPlanConfig : events by block + defaults for the "Auto placement" modal
+    // ------------------------------------------------------------------
+    case 'autoPlanConfig':
+        $planner = new PF_AutoPlanner($tourId, []);
+        $planner->loadEvents();
+        // default date: first scheduled finals date, else last qualification day
+        $date = '';
+        $rs = safe_r_sql("SELECT MIN(FSScheduledDate) d FROM FinSchedule WHERE FSTournament=$tourId AND FSScheduledDate>'0000-00-00'");
+        if (($r = safe_fetch($rs)) && $r->d) $date = $r->d;
+        if (!$date) {
+            $rs = safe_r_sql("SELECT MAX(DiDay) d FROM DistanceInformation WHERE DiTournament=$tourId AND DiDay>'0000-00-00'");
+            if (($r = safe_fetch($rs)) && $r->d) $date = $r->d;
+        }
+        $rs = safe_r_sql("SELECT MAX(CAST(FSTarget AS UNSIGNED)) m FROM FinSchedule WHERE FSTournament=$tourId");
+        $maxT = ($r = safe_fetch($rs)) ? intval($r->m) : 0;
+        $JSON['error'] = 0;
+        $JSON['events'] = $planner->eventList();
+        $JSON['date'] = $date;
+        $JSON['targets'] = max(16, $maxT);
+        JsonOut($JSON);
+        break;
+
+    // ------------------------------------------------------------------
+    // autoPlanGenerate : computes a plan (POST JSON options). Nothing is written.
+    // ------------------------------------------------------------------
+    case 'autoPlanGenerate':
+        $opt = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($opt)) {
+            http_response_code(400);
+            $JSON['msg'] = get_text('InvalidJSON', 'Errors');
+            JsonOut($JSON);
+            break;
+        }
+        [, $res] = PF_AutoPlanner::best($tourId, $opt);
+        JsonOut(array_merge($JSON, ['error' => 0], $res));
         break;
 
     // ------------------------------------------------------------------
@@ -127,6 +167,8 @@ switch ($action) {
         // Associate each event with its TargetFace (svg + human label), keyed on
         // that event's own TarDescr + EvTargetSize.
         $evFaces = [];
+        $fullButtFaces = ['TrgIndComplete-80', 'TrgOutdoor-80', 'TrgOutdoor-122', 'TrgFrBeursault-45'];
+        $recapFaces = []; // [teamEvent|EvCode] => face data for the summary and the order
         $rs2 = safe_r_sql("SELECT E.EvCode, E.EvTeamEvent, E.EvTargetSize, T.TarDescr
                            FROM Events E
                            LEFT JOIN Targets T ON E.EvFinalTargetType = T.TarId
@@ -136,14 +178,31 @@ switch ($action) {
             $key = $r->TarDescr . '-' . intval($r->EvTargetSize);
             $evFaces[$r->EvCode] = [
                 'svg'   => $svgMap[$key] ?? '0.svg',
+                'size'  => QP_Blason::tailleForKey($key), // real width in cm, to draw to scale
                 'label' => $labelMap[$key] ?? ($r->TarDescr ? '⌀' . intval($r->EvTargetSize) : ''),
                 // Compound ("CO") target face: flagged so the UI can highlight it,
                 // since it's easy to mix up with the look-alike CL face.
                 'isCO'  => (strpos($r->TarDescr ?? '', 'CO') !== false),
+                'full'  => in_array($key, $fullButtFaces, true),
+            ];
+
+            // Keyed with the team flag: an individual and a team event can share
+            // the same EvCode while shooting different faces.
+            if (!$r->TarDescr) continue;
+            $name = QP_Blason::aliasForKey($key)
+                    ?: get_text($r->TarDescr) . ' ' . intval($r->EvTargetSize) . 'cm';
+            $recapFaces[intval($r->EvTeamEvent) . '|' . $r->EvCode] = [
+                'name'  => $name,
+                'svg'   => QP_Blason::svgForKey($key),
+                'size'  => QP_Blason::tailleForKey($key),
+                'coeff' => QP_Blason::orderCoeffForKey($key),
+                'isCO'  => (strpos($r->TarDescr, 'CO') !== false),
+                // Full-butt face: one per target, shared by the archers on it
+                'full'  => in_array($key, $fullButtFaces, true),
             ];
         }
         $JSON['error'] = 0;
-        JsonOut(array_merge($JSON, ['faces' => $faces, 'eventFaces' => $evFaces]));
+        JsonOut(array_merge($JSON, ['faces' => $faces, 'eventFaces' => $evFaces, 'recapFaces' => $recapFaces]));
         break;
 
     default:

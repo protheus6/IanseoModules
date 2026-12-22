@@ -53,6 +53,34 @@ switch ($action) {
         break;
 
     // ------------------------------------------------------------------
+    // clearQual : supprime les scores (toutes séries) d'un départ déjà saisi, sans désaffecter
+    // les archers de leur cible
+    // ------------------------------------------------------------------
+    case 'clearQual':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètre session manquant.'));
+            break;
+        }
+        echo json_encode(FP_ClearQualSession($_REQUEST['session'], $tourId));
+        break;
+
+    // ------------------------------------------------------------------
+    // clearQualDist : supprime les scores d'une seule série (distance) déjà saisie
+    // ------------------------------------------------------------------
+    case 'clearQualDist':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])
+            || !isset($_REQUEST['dist']) || !is_numeric($_REQUEST['dist'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètres session/dist manquants.'));
+            break;
+        }
+        echo json_encode(FP_ClearQualDistance($_REQUEST['session'], $_REQUEST['dist'], $tourId));
+        break;
+
+    // ------------------------------------------------------------------
     // fillQualAll : remplit tous les départs de qualification restants
     // ------------------------------------------------------------------
     case 'fillQualAll':
@@ -78,10 +106,11 @@ switch ($action) {
         break;
 
     // ------------------------------------------------------------------
-    // completeQualSession : complète un départ avec des archers pris au hasard (filtrés par
+    // completeQualSession : inscrit sur un départ des archers pris au hasard (filtrés par
     // catégorie/genre/arme/club), parmi ceux déjà inscrits au tournoi mais pas encore affectés à
     // un départ, et les licenciés de la base fédérale (LookUpEntries) pas encore inscrits à ce
-    // tournoi (nouvelle inscription créée à la volée pour ceux-là)
+    // tournoi (nouvelle inscription créée à la volée pour ceux-là) — ne leur affecte PAS de
+    // cible/lettre, voir assignQualTargets
     // ------------------------------------------------------------------
     case 'completeQualSession':
         checkFullACL(AclRoot, '', AclReadWrite);
@@ -99,6 +128,34 @@ switch ($action) {
             $_REQUEST['clubPrefix'] ?? '',
             $_REQUEST['count'] ?? 0
         ));
+        break;
+
+    // ------------------------------------------------------------------
+    // assignQualTargets : affecte une cible+lettre aux archers du départ qui n'en ont pas encore
+    // (ajoutés via completeQualSession, qui ne fait plus qu'inscrire sur le départ)
+    // ------------------------------------------------------------------
+    case 'assignQualTargets':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètre session manquant.'));
+            break;
+        }
+        echo json_encode(FP_AssignQualTargets($_REQUEST['session'], $tourId));
+        break;
+
+    // ------------------------------------------------------------------
+    // unassignQualTargets : retire la cible/lettre de tous les archers d'un départ, sans les
+    // désinscrire (inverse de assignQualTargets)
+    // ------------------------------------------------------------------
+    case 'unassignQualTargets':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètre session manquant.'));
+            break;
+        }
+        echo json_encode(FP_UnassignQualTargets($_REQUEST['session'], $tourId));
         break;
 
     // ------------------------------------------------------------------
@@ -256,6 +313,22 @@ switch ($action) {
             break;
         }
         echo json_encode(FP_ResetFinalEvent($_REQUEST['event'], $_REQUEST['team'], $tourId));
+        break;
+
+    // ------------------------------------------------------------------
+    // vegasFRStatus : état d'installation du blason "Vegas FR" (indépendant du tournoi)
+    // ------------------------------------------------------------------
+    case 'vegasFRStatus':
+        echo json_encode(FP_VegasFRStatus());
+        break;
+
+    // ------------------------------------------------------------------
+    // installVegasFRTarget : crée/répare le blason "Vegas FR" (catalogue global des types de
+    // blason, hors tournoi)
+    // ------------------------------------------------------------------
+    case 'installVegasFRTarget':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        echo json_encode(FP_InstallVegasFRTarget());
         break;
 
     default:

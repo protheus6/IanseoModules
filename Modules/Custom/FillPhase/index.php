@@ -35,6 +35,18 @@ include('Common/Templates/head.php');
 </div>
 
 <!-- =====================================================================
+     Outils (indépendants du tournoi)
+     ===================================================================== -->
+<div class="fp-section">
+  <div class="fp-section-title">Outils</div>
+  <div class="fp-tool-row">
+    <span class="fp-tool-label">Blason « Vegas FR » (tri-spot 6-10 avec le visuel triangulaire du Vegas)</span>
+    <span id="fpVegasFRBadge" class="fp-badge fp-badge-waiting">...</span>
+    <input type="button" class="Button fp-btn-go" id="fpVegasFRBtn" value="Installer le blason Vegas FR" onclick="fpInstallVegasFRTarget()">
+  </div>
+</div>
+
+<!-- =====================================================================
      Qualifications
      ===================================================================== -->
 <div class="fp-section">
@@ -93,6 +105,7 @@ include('Common/Templates/head.php');
 <div id="fpCompleteModal" class="fp-modal fp-hidden">
   <div class="fp-modal-box">
     <div class="fp-modal-title">Compléter le départ <span id="fpCompleteModalSession"></span></div>
+    <p class="fp-modal-hint">Les archers sont inscrits sur ce départ mais ne reçoivent pas de cible ici — utilisez ensuite le bouton « Affecter les cibles » pour les placer.</p>
     <div class="fp-modal-field">
       <label>Catégorie d'âge</label>
       <div id="fpCompleteClass" class="fp-checklist"></div>

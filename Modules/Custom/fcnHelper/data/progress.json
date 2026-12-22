@@ -1,0 +1,224 @@
+{
+    "lastScanAt": "2026-12-15T10:52:18+00:00",
+    "phase1_scan": {
+        "status": "done",
+        "totalFunctions": 1646,
+        "sections": {
+            "Common": 438,
+            "Accreditation": 122,
+            "Api": 153,
+            "Elimination": 15,
+            "Final": 234,
+            "HHT": 36,
+            "Qualification": 60,
+            "Participants": 231,
+            "RunArchery": 43,
+            "Scheduler": 51,
+            "TV": 108,
+            "Tournament": 151,
+            "Install": 3,
+            "Root": 1
+        },
+        "sectionsBySide": {
+            "Common": {
+                "server": 392,
+                "client": 46
+            },
+            "Accreditation": {
+                "server": 21,
+                "client": 101
+            },
+            "Api": {
+                "server": 33,
+                "client": 120
+            },
+            "Elimination": {
+                "server": 3,
+                "client": 12
+            },
+            "Final": {
+                "server": 28,
+                "client": 206
+            },
+            "HHT": {
+                "server": 20,
+                "client": 16
+            },
+            "Qualification": {
+                "server": 31,
+                "client": 29
+            },
+            "Participants": {
+                "server": 33,
+                "client": 198
+            },
+            "RunArchery": {
+                "server": 6,
+                "client": 37
+            },
+            "Scheduler": {
+                "server": 26,
+                "client": 25
+            },
+            "TV": {
+                "server": 71,
+                "client": 37
+            },
+            "Tournament": {
+                "server": 48,
+                "client": 103
+            },
+            "Install": {
+                "server": 3,
+                "client": 0
+            },
+            "Root": {
+                "server": 1,
+                "client": 0
+            }
+        }
+    },
+    "phase2_enrichment": {
+        "Common": {
+            "status": "done",
+            "totalFunctions": 438,
+            "enrichedFunctions": 438,
+            "lastFileWorked": "Common/OrisFunctions.php",
+            "notes": "Common TERMINE (389/389, 100%) le 2026-09-15. Voir PROGRESS.md section 4.",
+            "filesDone": [
+                "Common/Fun_DB.inc.php (39/39)",
+                "Common/BlockDefines.php (14/14)",
+                "Common/Globals.inc.php (33/33)",
+                "Common/Fun_Various.inc.php (10/10)",
+                "Common/Fun_Sessions.inc.php (10/10)",
+                "Common/CheckPictures.php (7/7)",
+                "Common/Fun_TourDelete.php (5/5)",
+                "Common/GlobalsLanguage.inc.php (5/5)",
+                "Common/Fun_ScriptsOnNewTour.inc.php (3/3)",
+                "Common/Menu.php (6/6)",
+                "Common/Fun_Number.inc.php (1/1)",
+                "Common/PhotoResize.php (1/1)",
+                "Common/XmlCreationFunctions.php (6/6)",
+                "Common/StartListQueries.php (12/12)",
+                "Common/ods/ods.php (2/2)",
+                "Common/pdf/PdfChunkLoader.php (1/1)",
+                "Common/pdf/chunks/DivClasIndividual.inc.php (2/2)",
+                "Common/pdf/chunks/DivClasTeam.inc.php (2/2)",
+                "Common/pdf/chunks/OrisStatByCountry.inc.php (1/1)",
+                "Common/Lib/Fun_Phases.inc.php (29/29)",
+                "Common/Lib/CommonLib.php (40/40)",
+                "Common/Lib/Fun_Entries.inc.php (2/2)",
+                "Common/Lib/Fun_Export.php (1/1)",
+                "Common/Lib/Fun_PrintOuts.php (2/2)",
+                "Common/Lib/Fun_Scheduler.php (1/1)",
+                "Common/Lib/TimeZones.php (1/1)",
+                "Common/Lib/Fun_FormatText.inc.php (6/6)",
+                "Common/Lib/Fun_Modules.php (10/10)",
+                "Common/Lib/UpdateTournament.inc.php (3/3)",
+                "Common/Lib/ScorecardsLib.php (6/6)",
+                "Common/Lib/Fun_ClubTeam.local.inc.php (9/9)",
+                "Common/Lib/Fun_DateTime.inc.php (14/14)",
+                "Common/Lib/Fun_Final.local.inc.php (8/8)",
+                "Common/Lib/ArrTargets.inc.php (26/26)",
+                "Common/UpdateDb.inc.php (1/1)",
+                "Common/UpdatePreOpen.inc.php (3/3)",
+                "Common/UpdateFunctions.inc.php (29/29)",
+                "Common/OrisFunctions.php (37/37)"
+            ],
+            "filesPartial": [],
+            "filesRemaining": []
+        },
+        "Accreditation": {
+            "status": "done",
+            "totalFunctions": 122,
+            "enrichedFunctions": 122,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "Api": {
+            "status": "done",
+            "totalFunctions": 153,
+            "enrichedFunctions": 153,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "Elimination": {
+            "status": "done",
+            "totalFunctions": 15,
+            "enrichedFunctions": 15,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "Final": {
+            "status": "done",
+            "totalFunctions": 234,
+            "enrichedFunctions": 234,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "HHT": {
+            "status": "done",
+            "totalFunctions": 36,
+            "enrichedFunctions": 36,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "Qualification": {
+            "status": "done",
+            "totalFunctions": 60,
+            "enrichedFunctions": 60,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "Participants": {
+            "status": "done",
+            "totalFunctions": 231,
+            "enrichedFunctions": 231,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "RunArchery": {
+            "status": "done",
+            "totalFunctions": 43,
+            "enrichedFunctions": 43,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "Scheduler": {
+            "status": "done",
+            "totalFunctions": 51,
+            "enrichedFunctions": 51,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "TV": {
+            "status": "done",
+            "totalFunctions": 108,
+            "enrichedFunctions": 108,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "Tournament": {
+            "status": "done",
+            "totalFunctions": 151,
+            "enrichedFunctions": 151,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "Install": {
+            "status": "done",
+            "totalFunctions": 3,
+            "enrichedFunctions": 3,
+            "lastFileWorked": null,
+            "notes": ""
+        },
+        "Root": {
+            "status": "done",
+            "totalFunctions": 1,
+            "enrichedFunctions": 1,
+            "lastFileWorked": null,
+            "notes": ""
+        }
+    },
+    "lastEnrichmentAt": "2026-12-15T10:54:28+00:00"
+}

@@ -89,6 +89,17 @@
     color: #777;
 }
 
+.fp-tool-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .9em;
+}
+
+.fp-tool-label {
+    flex: 1;
+}
+
 .fp-row-session td {
     font-weight: bold;
     background: #eef3f8;
@@ -190,6 +201,12 @@
     font-weight: bold;
     font-size: 1.05em;
     margin-bottom: 14px;
+}
+
+.fp-modal-hint {
+    margin: -4px 0 10px;
+    font-size: .85em;
+    color: #555;
 }
 
 .fp-modal-field {

@@ -1,0 +1,26 @@
+{
+  "_comment": "iAnseo functional theme taxonomy. Living list: extend as cataloging progresses. 'id' is stable and referenced by function entries ('themes' field); never rename an existing id without updating the entries that reference it.",
+  "themes": [
+    { "id": "db",            "label": "Database (access, queries, transactions)",     "description": "MySQL/PDO access wrappers, query execution, transactions, escaping." },
+    { "id": "security",      "label": "Security / ACL",                               "description": "Access control (ACL), per-section/feature permissions, rights management." },
+    { "id": "session",       "label": "Session & tournament context",                 "description": "PHP session, current tournament context ($_SESSION['TourId']), authentication." },
+    { "id": "i18n",          "label": "Translation / Language",                       "description": "get_text() and translation helpers, multi-language support." },
+    { "id": "qualification", "label": "Qualification management",                     "description": "Qualification rounds, qualification rankings, qualification start lists." },
+    { "id": "final",         "label": "Finals management",                            "description": "Final brackets (Grids), Finals/TeamFinals, final match scheduling." },
+    { "id": "elimination",   "label": "Elimination management",                       "description": "Knockout brackets outside the official finals system." },
+    { "id": "ranking",       "label": "Ranking / Results",                            "description": "Ranking computation and retrieval, tie-break, result sorting." },
+    { "id": "scheduling",    "label": "Scheduling",                                   "description": "Time slots, target assignment, FinSchedule/FinWarmup, warm-ups." },
+    { "id": "participants",  "label": "Participants / Entries",                       "description": "Athlete, team, entry and club management." },
+    { "id": "accreditation", "label": "Accreditation",                                "description": "Badges, accreditation, physical access control." },
+    { "id": "printing",      "label": "Printing / Export",                            "description": "PDF/ODS/XML/Excel generation, scorecards, various exports." },
+    { "id": "target",        "label": "Target / Target face",                         "description": "Target management, target faces (visuals), target sizes/distances." },
+    { "id": "ui-template",   "label": "Menu / Navigation / Template",                  "description": "head.php/tail.php, menu construction, shared UI elements." },
+    { "id": "api",           "label": "API / External integrations",                  "description": "Api/ endpoints, exchanges with external systems (ISK, TV, etc.)." },
+    { "id": "tv",            "label": "TV / Public display",                          "description": "TV display, live results, broadcast channels." },
+    { "id": "hht",           "label": "HHT (hand-held terminals)",                    "description": "Communication and scoring input via Hand Held Terminals." },
+    { "id": "tournament",    "label": "Tournament configuration",                     "description": "General tournament setup, events, competition structure." },
+    { "id": "system",        "label": "System / Update / Installation",               "description": "UpdateDb, installation, schema migrations, maintenance." },
+    { "id": "utility",       "label": "Misc / Utilities",                             "description": "Generic functions that don't fit a specific business theme (dates, strings, numbers...)." },
+    { "id": "ui-behavior",   "label": "UI behavior / Frontend interaction",           "description": "Client-side (JavaScript) UI logic: forms, dynamic display, AJAX calls, drag & drop, validation." }
+  ]
+}
