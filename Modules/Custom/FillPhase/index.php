@@ -72,6 +72,33 @@ include('Common/Templates/head.php');
 </div>
 
 <!-- =====================================================================
+     Round robin (poules toutes rondes)
+     ===================================================================== -->
+<div class="fp-section" id="fpRRSection" style="display:none">
+  <div class="fp-section-title">
+    Round robin
+    <span class="fp-actions">
+      <input type="button" class="Button fp-btn-go" value="Tout faire avancer jusqu'au bout" onclick="fpRRRunAll()">
+      <input type="button" class="Button fp-btn-danger" value="Réinitialiser tous les round robin" onclick="fpRRReset('')">
+    </span>
+  </div>
+  <table class="Tabella fp-table" id="fpRRTable">
+    <thead>
+      <tr>
+        <th>Catégorie</th>
+        <th>Niveaux (matchs validés / matchs)</th>
+        <th>Prochaine étape</th>
+        <th>Statut</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="fpRRBody">
+      <tr><td colspan="5"><em>Chargement...</em></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- =====================================================================
      Finales
      ===================================================================== -->
 <div class="fp-section">

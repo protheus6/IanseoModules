@@ -254,3 +254,11 @@
     justify-content: flex-end;
     gap: 8px;
 }
+
+/* Round robin : grille poule x tour (même structure que Prints) */
+.fp-rr-cell { text-align:center; white-space:nowrap; font-size:.85em; }
+.fp-rr-done { background:#d9f2d9; color:#1d5c1d; }
+.fp-rr-ongoing { background:#ffe6bf; color:#7a4a00; cursor:pointer; }
+.fp-rr-ongoing:hover { background:#ffd28a; }
+.fp-rr-waiting { background:#e6e6e6; color:#777; }
+.fp-rr-none { color:#bbb; }

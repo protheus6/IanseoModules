@@ -40,6 +40,11 @@ function FP_GetQualSessionsStatus($tourId) {
     $tourId = intval($tourId);
     $out = array();
 
+    // archers inscrits mais sans départ (QuSession=0) : proposés à l'affectation sur chaque départ
+    $rsNo = safe_r_sql("SELECT COUNT(*) AS Nb FROM Entries INNER JOIN Qualifications ON QuId=EnId
+        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1 AND QuSession=0");
+    $noSession = intval(safe_fetch($rsNo)->Nb ?? 0);
+
     foreach (GetSessions('Q', false, null, $tourId) as $ses) {
         $sesOrder = intval($ses->SesOrder);
         $dists    = getArrowEnds($sesOrder, 0, $tourId);
@@ -104,6 +109,7 @@ function FP_GetQualSessionsStatus($tourId) {
             'distances'  => $perDist,
             'capacity'   => $capacity,
             'emptySlots' => $emptySlots,
+            'noSession'  => $noSession,
         );
     }
 
@@ -538,11 +544,9 @@ function FP_AssignQualTargets($session, $tourId) {
 }
 
 /**
- * Inverse de FP_AssignQualTargets() : retire la cible/lettre de TOUS les archers d'un départ
- * (remet QuTarget=0, QuLetter='', QuTargetNo=''), sans les désinscrire du départ ni toucher à
- * leurs scores — contrairement à FP_EmptyQualSession() ("Vider le départ"), personne n'est
- * supprimé. Permet de revenir à l'état "inscrits mais pas encore placés" pour refaire une
- * affectation différente (ex. après avoir changé la salle/les cibles disponibles).
+ * Inverse de FP_AssignQualTargets() : retire cible/lettre/n° de cible (QuTarget=0, QuLetter='',
+ * QuTargetNo='') de tous les archers placés sur le départ, sans les désinscrire du départ ni du
+ * tournoi. Retourne le nombre d'archers désaffectés dans 'unassigned'.
  */
 function FP_UnassignQualTargets($session, $tourId) {
     $session = intval($session);
@@ -554,18 +558,55 @@ function FP_UnassignQualTargets($session, $tourId) {
     }
 
     $ids = array();
-    $rs = safe_r_sql("SELECT EnId FROM Entries
-        INNER JOIN Qualifications ON QuId=EnId
-        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1
-          AND QuSession={$session} AND (QuTarget!=0 OR QuLetter!='')");
+    $rs = safe_r_sql("SELECT EnId FROM Entries INNER JOIN Qualifications ON QuId=EnId
+        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1 AND QuSession={$session}
+          AND (QuTarget!=0 OR QuLetter!='')");
     while ($r = safe_fetch($rs)) $ids[] = intval($r->EnId);
 
     if (count($ids)) {
         safe_w_sql("UPDATE Qualifications SET QuTarget=0, QuLetter='', QuTargetNo=''
-            WHERE QuId IN (" . implode(',', $ids) . ')');
+            WHERE QuSession={$session} AND QuId IN (" . implode(',', $ids) . ")");
+    }
+    return array('unassigned' => count($ids));
+}
+
+/**
+ * Affecte à un départ les archers déjà inscrits au tournoi mais sans départ (QuSession=0), dans la
+ * limite des places libres du départ (capacité - déjà inscrits). Comme "Compléter le départ", n'écrit
+ * que QuSession : la cible/lettre se pose ensuite avec "Affecter les cibles".
+ */
+function FP_AssignUnsessionedToSession($session, $tourId) {
+    $session = intval($session);
+    $tourId  = intval($tourId);
+
+    checkFullACL(AclRoot, '', AclReadWrite);
+    if (IsBlocked(BIT_BLOCK_QUAL)) {
+        return array('error' => 'Les qualifications sont verrouillées pour ce tournoi.');
     }
 
-    return array('unassigned' => count($ids));
+    $rs  = safe_r_sql("SELECT SesTar4Session, SesAth4Target FROM Session
+        WHERE SesTournament={$tourId} AND SesOrder={$session} AND SesType='Q'");
+    $ses = safe_fetch($rs);
+    if (!$ses) return array('error' => 'Départ introuvable.');
+
+    $capacity = intval($ses->SesTar4Session) * intval($ses->SesAth4Target);
+    if ($capacity <= 0) return array('error' => 'Départ sans cible configurée.');
+
+    $total = intval(safe_fetch(safe_r_sql("SELECT COUNT(*) AS Nb FROM Entries
+        INNER JOIN Qualifications ON QuId=EnId
+        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1 AND QuSession={$session}"))->Nb ?? 0);
+    $room = max(0, $capacity - $total);
+
+    $ids = array();
+    $rsP = safe_r_sql("SELECT EnId FROM Entries INNER JOIN Qualifications ON QuId=EnId
+        WHERE EnTournament={$tourId} AND EnAthlete=1 AND EnStatus<=1 AND QuSession=0 ORDER BY EnId");
+    while ($r = safe_fetch($rsP)) $ids[] = intval($r->EnId);
+
+    $take = array_slice($ids, 0, $room);
+    if (count($take)) {
+        safe_w_sql("UPDATE Qualifications SET QuSession={$session} WHERE QuSession=0 AND QuId IN (" . implode(',', $take) . ")");
+    }
+    return array('assigned' => count($take), 'waiting' => count($ids), 'room' => $room);
 }
 
 /**
@@ -928,7 +969,7 @@ function FP_ResetFinals($tourId, $team) {
     $rs = safe_r_sql("SELECT DISTINCT {$px}Event AS EvCode
         FROM {$table}
         INNER JOIN Events ON EvCode={$px}Event AND EvTournament={$px}Tournament AND EvTeamEvent={$team}
-        WHERE {$px}Tournament={$tourId} AND EvFinalFirstPhase!=0");
+        WHERE {$px}Tournament={$tourId} AND EvFinalFirstPhase!=0 AND EvElimType!=5");
     $events = array();
     while ($r = safe_fetch($rs)) $events[] = $r->EvCode;
 
@@ -976,7 +1017,7 @@ function FP_BuildFinalInitRequest($team, $tourId) {
 
     $events = array();
     $rs = safe_r_sql("SELECT EvCode FROM Events
-        WHERE EvTournament={$tourId} AND EvTeamEvent={$team} AND EvFinalFirstPhase!=0 AND EvShootOff=0 AND EvCodeParent=''");
+        WHERE EvTournament={$tourId} AND EvTeamEvent={$team} AND EvFinalFirstPhase!=0 AND EvShootOff=0 AND EvElimType!=5 AND EvCodeParent=''");
     while ($r = safe_fetch($rs)) $events[] = $r->EvCode;
     if (!count($events)) return $result;
 
@@ -1057,6 +1098,12 @@ function FP_ResetTournament($tourId) {
     $res = FP_ResetQualifications($tourId);
     if (!empty($res['error'])) return $res;
 
+    // round robin (ses classements dépendent des qualifs, donc après leur remise à zéro)
+    if (function_exists('FP_RR_Reset')) {
+        $res = FP_RR_Reset($tourId);
+        if (!empty($res['error'])) return $res;
+    }
+
     $res = FP_ResetAllFinals($tourId);
     if (!empty($res['error'])) return $res;
 
@@ -1129,7 +1176,7 @@ function FP_GetFinalEventsStatus($tourId) {
     foreach ($tables as $team => $cfg) {
         list($table, $px, $athleteCol) = $cfg;
 
-        $sql = "SELECT DISTINCT {$px}Event AS EvCode, EvEventName, EvFinalFirstPhase
+        $sql = "SELECT DISTINCT {$px}Event AS EvCode, EvEventName, EvFinalFirstPhase, EvProgr, (EvElimType=5) AS IsRR
                 FROM {$table}
                 INNER JOIN Events ON EvCode={$px}Event AND EvTournament={$px}Tournament AND EvTeamEvent={$team}
                 WHERE {$px}Tournament={$tourId} AND EvFinalFirstPhase!=0";
@@ -1137,7 +1184,7 @@ function FP_GetFinalEventsStatus($tourId) {
 
         $events = array();
         while ($r = safe_fetch($rs)) {
-            $events[$r->EvCode] = array('name' => $r->EvEventName, 'firstPhase' => intval($r->EvFinalFirstPhase));
+            $events[$r->EvCode] = array('name' => $r->EvEventName, 'firstPhase' => intval($r->EvFinalFirstPhase), 'rr' => intval($r->IsRR) > 0, 'progr' => intval($r->EvProgr));
         }
 
         foreach ($events as $ev => $data) {
@@ -1182,10 +1229,27 @@ function FP_GetFinalEventsStatus($tourId) {
                 'phase'     => $currentPhase,
                 'phaseName' => $currentPhase !== null ? get_text(namePhase($data['firstPhase'], $currentPhase) . '_Phase') : null,
                 'status'    => $status,
+                // épreuve à poules (round robin) : son tableau est alimenté par la résolution du
+                // round robin, pas par "Initialiser les phases" ; "waiting" = attend la fin des poules.
+                'rr'        => $data['rr'],
+                'progr'     => $data['progr'],
             );
+        }
+
+        // épreuves à poules SANS tableau (play-down, poules seules) : même liste que l'écran standard
+        // d'iAnseo ("Vérifier les barrages"), statut repris du round robin
+        $rrStatus = array();
+        if (function_exists('FP_RR_GetStatus')) foreach (FP_RR_GetStatus($tourId) as $s) $rrStatus[$s['event'] . '|' . $s['team']] = $s['status'];
+        $rs2 = safe_r_sql("SELECT EvCode, EvEventName, EvProgr FROM Events
+            WHERE EvTournament={$tourId} AND EvTeamEvent={$team} AND EvElimType=5 AND EvFinalFirstPhase=0");
+        while ($r = safe_fetch($rs2)) {
+            $out[] = array('event' => $r->EvCode, 'name' => $r->EvEventName, 'team' => $team, 'phase' => null,
+                'phaseName' => null, 'status' => isset($rrStatus[$r->EvCode . '|' . $team]) ? $rrStatus[$r->EvCode . '|' . $team] : 'waiting',
+                'rr' => true, 'rrOnly' => true, 'progr' => intval($r->EvProgr));
         }
     }
 
+    usort($out, function ($x, $y) { return ($x['team'] <=> $y['team']) ?: ($x['progr'] <=> $y['progr']); });
     return $out;
 }
 

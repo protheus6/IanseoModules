@@ -476,6 +476,14 @@
         });
     };
 
+    window.fpAssignUnsessioned = function (session) {
+        call('assignUnsessioned', { session: session }, function (data) {
+            if (data && !data.error) {
+                setStatus(data.assigned + ' archer(s) affecté(s) au départ ' + session + (data.waiting > data.assigned ? ' (' + (data.waiting - data.assigned) + ' toujours sans départ, plus de place).' : '.'));
+            }
+        }, 'Affectation des archers sans départ au départ ' + session + '...');
+    };
+
     window.fpUnassignQualTargets = function (session) {
         call('unassignQualTargets', { session: session }, function (data) {
             if (data && !data.error) {
@@ -610,6 +618,17 @@
                 );
             if (!allAssigned && !(unassigned > 0)) btnAssign.disabled = true;
             tdAction.appendChild(btnAssign);
+
+            // archers inscrits au tournoi mais sans départ : bouton pour les affecter à ce départ
+            // (dans la limite des places libres ; la cible se pose ensuite avec "Affecter les cibles").
+            if ((ses.noSession || 0) > 0) {
+                tdAction.appendChild(document.createTextNode(' '));
+                var btnNoSes = button('Affecter les archers sans départ (' + ses.noSession + ')',
+                    function () { window.fpAssignUnsessioned(ses.session); },
+                    emptySlots > 0 ? 'fp-btn-go' : 'fp-btn-done');
+                if (!(emptySlots > 0)) btnNoSes.disabled = true;
+                tdAction.appendChild(btnNoSes);
+            }
             trHead.appendChild(tdAction);
 
             body.appendChild(trHead);
@@ -685,6 +704,19 @@
             var btn3 = button('Réinitialiser', function () {
                 window.fpResetFinalEvent(ev.event, ev.team, ev.name || ev.event);
             }, 'fp-btn-danger');
+            if (ev.rr) {
+                // épreuve à poules : le tableau est alimenté par la résolution du round robin (section
+                // ci-dessus), pas par "Initialiser les phases". Tant que les poules ne sont pas finies
+                // il n'y a rien à jouer ici, et réinitialiser le tableau seul le désynchroniserait du
+                // round robin : le bouton remet donc à zéro le round robin de l'épreuve ET son tableau.
+                if (ev.rrOnly) {
+                    tr.children[2].textContent = 'Poules seulement (pas de tableau)';
+                } else if (ev.status === 'waiting') {
+                    tr.children[2].textContent = 'En attente du round robin';
+                }
+                btn3.value = 'Réinitialiser (round robin + tableau)';
+                btn3.onclick = function () { window.fpRRReset(ev.event, ev.name || ev.event); };
+            }
             tdAction.appendChild(btn1);
             tdAction.appendChild(document.createTextNode(' '));
             tdAction.appendChild(btn2);
@@ -696,10 +728,231 @@
         });
     }
 
+
+    // ═══════════════════════════════════════════════════════════════════
+    // ROUND ROBIN
+    // ═══════════════════════════════════════════════════════════════════
+
+    var RR_STEP_LABELS = {
+        fill: 'saisie des matchs',
+        resolveGroup: 'résolution de la poule',
+        resolveLevel: 'résolution du niveau',
+        waiting: 'en attente',
+        done: 'terminé'
+    };
+
+    // Une étape de l'événement RR : retourne une promesse { kind: 'fill'|'resolve'|'done'|'waiting', sig, data }.
+    // La résolution passe par AbsRobin-action.php, dont la réponse contient event/level/group (et pas 'step').
+    function rrDoStep(event, team) {
+        return doFetch('rrStep', { event: event, team: team }).then(function (data) {
+            // la réponse de buildSoTable (résolution) contient 'tables' et un 'error' toujours à 1 par défaut :
+            // on la reconnaît d'abord, sans regarder 'error'.
+            if (data && data.tables !== undefined && data.step === undefined) {
+                return { kind: 'resolve', sig: 'res-' + data.level + '-' + data.group, data: data };
+            }
+            if (data && data.error) return { kind: 'error', data: data };
+            if (data && data.step === 'fill')  return { kind: 'fill', sig: 'fill-' + data.level, data: data };
+            if (data && (data.step === 'done' || data.step === 'waiting')) return { kind: data.step, data: data };
+            if (data && data.level !== undefined) return { kind: 'resolve', sig: 'res-' + data.level + '-' + data.group, data: data };
+            return { kind: 'error', data: { error: 'Réponse inattendue : ' + JSON.stringify(data).slice(0, 200) } };
+        });
+    }
+
+    // Enchaîne les étapes d'un événement jusqu'à "done"/"waiting" ; $maxSteps évite toute boucle infinie.
+    // onProgress(kind, n) permet d'afficher l'avancement. Retourne une promesse { end: kind, steps: n }.
+    function rrRunEvent(event, team, label, onProgress) {
+        var MAX_STEPS = 40, SAME_LIMIT = 3;
+        return new Promise(function (resolve, reject) {
+            var n = 0, lastSig = '', same = 0;
+            (function loop() {
+                rrDoStep(event, team).then(function (res) {
+                    if (res.kind === 'error') { reject(res.data); return; }
+                    if (res.kind === 'done' || res.kind === 'waiting') { resolve({ end: res.kind, steps: n, why: res.data && res.data.why }); return; }
+                    n++;
+                    same = (res.sig === lastSig) ? same + 1 : 0;
+                    lastSig = res.sig;
+                    if (onProgress) onProgress(res.kind, n);
+                    if (same >= SAME_LIMIT) { reject({ error: 'Bloqué sur « ' + res.sig + ' » pour ' + event + ' (la résolution n’avance pas — égalité à départager à la main ?).' }); return; }
+                    if (n >= MAX_STEPS) { reject({ error: 'Trop d’étapes pour ' + event + '.' }); return; }
+                    loop();
+                }).catch(reject);
+            })();
+        });
+    }
+
+    window.fpRRStep = function (event, team) {
+        showOverlay('Étape RR : ' + event + '...');
+        rrDoStep(event, team).then(function (res) {
+            if (res.kind === 'error') { showFetchError(res.data); return; }
+            setStatus('OK (' + (RR_STEP_LABELS[res.data.step] || res.kind) + ').');
+            fpLoadStatus(function () { hideOverlay(); });
+        }).catch(function (e) { showFetchError(null, e); });
+    };
+
+    // Remplit + valide un tour d'une poule (roundNo>0), ou toute la poule (roundNo=0).
+    window.fpRRFillCell = function (event, team, level, group, roundNo, label) {
+        call('rrFill', { event: event, team: team, level: level, group: group, roundNo: roundNo || 0 }, null,
+            'Remplissage : ' + label + (roundNo ? ' — tour ' + roundNo : ' — tous les tours') + '...');
+    };
+
+    window.fpRRRunEvent = function (event, team, name) {
+        showOverlay('Round robin ' + (name || event) + '...');
+        rrRunEvent(event, team, name, function (kind, n) {
+            showOverlay('Round robin ' + (name || event) + ' — étape ' + n + ' (' + (RR_STEP_LABELS[kind === 'resolve' ? 'resolveGroup' : kind] || kind) + ')...');
+        }).then(function (res) {
+            setStatus('OK — ' + event + ' : ' + res.steps + ' étape(s), ' + (RR_STEP_LABELS[res.end] || res.end) + (res.why ? ' (' + res.why + ')' : '') + '.');
+            fpLoadStatus(function () { hideOverlay(); });
+        }).catch(function (e) { showFetchError(e); });
+    };
+
+    // Tous les événements RR : plusieurs passes car un événement (play-off/play-down) n'est alimenté
+    // qu'à la résolution de son événement source. S'arrête quand une passe n'a plus rien fait avancer.
+    window.fpRRRunAll = function () {
+        showOverlay('Round robin : lecture des événements...');
+        doFetch('status', {}).then(function (st) {
+            var events = (st.rr || []).filter(function (e) { return e.status !== 'done'; });
+            if (!events.length) { setStatus('Rien à faire.'); hideOverlay(); return; }
+            var pass = 0, MAX_PASS = 4;
+            (function nextPass() {
+                pass++;
+                var progressed = 0, idx = 0;
+                (function nextEvent() {
+                    if (idx >= events.length) {
+                        if (progressed && pass < MAX_PASS) { nextPass(); return; }
+                        setStatus('OK — passes : ' + pass + '.');
+                        fpLoadStatus(function () { hideOverlay(); });
+                        return;
+                    }
+                    var ev = events[idx++];
+                    showOverlay('Round robin — passe ' + pass + ' : ' + (ev.name || ev.event) + '...');
+                    rrRunEvent(ev.event, ev.team, ev.name, null).then(function (res) {
+                        progressed += res.steps;
+                        nextEvent();
+                    }).catch(function (e) { showFetchError(e); });
+                })();
+            })();
+        }).catch(function (e) { showFetchError(null, e); });
+    };
+
+    window.fpRRReset = function (event, label) {
+        var what = event ? ('l’événement ' + (label || event)) : 'TOUS les événements round robin';
+        if (!window.confirm('Réinitialiser ' + what + ' ? Les scores, classements, résolutions de poules et tableaux finals seront remis à zéro (équipes et grilles conservées). Irréversible.')) {
+            return;
+        }
+        call('rrReset', event ? { event: event } : {}, null, 'Réinitialisation du round robin...');
+    };
+
+    // Même structure que la page Impressions du module Prints (« Feuilles de marque des Poules ») :
+    // une ligne par poule (niveau · poule), une colonne par tour, une case colorée par (poule, tour) —
+    // gris = équipes pas encore connues, orange = matchs à valider, vert = tout validé. Un clic sur
+    // une case remplit + valide ce tour ; « Remplir la poule » fait tous les tours ; « Résoudre la
+    // poule » (poule terminée) fait passer au niveau suivant / alimente play-off, play-down, tableau.
+    var RR_CELL_ICON = { waiting: '●', ongoing: '▶', done: '✓' };
+
+    function renderRR(grid, statusRows) {
+        var table = document.getElementById('fpRRTable');
+        var body  = document.getElementById('fpRRBody');
+        if (!table || !body) return;
+        body.innerHTML = '';
+        var sect = document.getElementById('fpRRSection');
+        if (sect) sect.style.display = grid.length ? '' : 'none';
+        var thead = table.querySelector('thead');
+        thead.innerHTML = '';
+
+        if (!grid.length) {
+            var tr0 = el('tr'), td0 = el('td', { text: 'Aucun événement round robin.' });
+            td0.colSpan = 3; tr0.appendChild(td0); body.appendChild(tr0);
+            return;
+        }
+
+        var maxRound = 0;
+        grid.forEach(function (ev) { maxRound = Math.max(maxRound, ev.maxRound || 0); });
+        var nCols = maxRound + 2;
+
+        var trH = el('tr');
+        trH.appendChild(el('th', { text: 'Épreuve · Niveau · Poule' }));
+        for (var n = 1; n <= maxRound; n++) trH.appendChild(el('th', { text: 'Tour ' + n }));
+        trH.appendChild(el('th', { text: 'Action' }));
+        thead.appendChild(trH);
+
+        var statusOf = {};
+        (statusRows || []).forEach(function (s) { statusOf[s.event + '|' + s.team] = s.status; });
+
+        grid.forEach(function (ev) {
+            var evStatus = statusOf[ev.event + '|' + ev.team] || 'waiting';
+            var canRun   = (ev.next.step !== 'done' && ev.next.step !== 'waiting');
+
+            // ligne d'en-tête de l'épreuve
+            var trEv = el('tr', { className: 'fp-row-session' });
+            var tdEv = el('td');
+            tdEv.colSpan = nCols;
+            tdEv.appendChild(el('strong', { text: ev.event + ' — ' + String(ev.name || '') + '  ' }));
+            tdEv.appendChild(badge(evStatus));
+            tdEv.appendChild(el('span', { text: '  prochaine étape : ' + (RR_STEP_LABELS[ev.next.step] || ev.next.step) + (ev.next.level ? ' (niveau ' + ev.next.level + ')' : '') + '  ' }));
+            var bAll = button('Jusqu’au bout', function () { window.fpRRRunEvent(ev.event, ev.team, ev.name); }, canRun ? 'fp-btn-go' : 'fp-btn-done');
+            bAll.disabled = !canRun;
+            tdEv.appendChild(bAll);
+            tdEv.appendChild(document.createTextNode(' '));
+            tdEv.appendChild(button('Réinitialiser', function () { window.fpRRReset(ev.event, ev.name); }, 'fp-btn-danger'));
+            trEv.appendChild(tdEv);
+            body.appendChild(trEv);
+
+            ev.groups.forEach(function (g) {
+                var label = ev.event + ' · ' + (g.levelName ? g.levelName + ' · ' : '') + g.name;
+                var tr = el('tr', { className: 'fp-row-dist' });
+                tr.appendChild(el('td', { text: label }));
+
+                var allDone = true, anyTodo = false;
+                for (var r = 1; r <= maxRound; r++) {
+                    var c = g.rounds[r];
+                    var td = el('td', { className: 'fp-rr-cell' });
+                    if (!c) {
+                        td.textContent = '—';
+                        td.className += ' fp-rr-none';
+                    } else {
+                        td.className += ' fp-rr-' + c.status;
+                        td.textContent = RR_CELL_ICON[c.status] + ' ' + c.confirmed + '/' + c.matches;
+                        if (c.status !== 'done') allDone = false;
+                        if (c.status === 'ongoing') {
+                            anyTodo = true;
+                            td.title = 'Remplir et valider ce tour';
+                            (function (round) {
+                                td.onclick = function () { window.fpRRFillCell(ev.event, ev.team, g.level, g.group, round, label); };
+                            })(r);
+                        } else if (c.status === 'waiting') {
+                            td.title = 'Équipes pas encore connues';
+                        }
+                    }
+                    tr.appendChild(td);
+                }
+
+                var tdA = el('td');
+                var bPool = button('Remplir la poule', function () { window.fpRRFillCell(ev.event, ev.team, g.level, g.group, 0, label); }, anyTodo ? 'fp-btn-go' : 'fp-btn-done');
+                bPool.disabled = !anyTodo;
+                tdA.appendChild(bPool);
+                tdA.appendChild(document.createTextNode(' '));
+                if (g.terminal) {
+                    tdA.appendChild(el('span', { text: allDone ? '✓ terminée (rien à alimenter derrière)' : '' }));
+                } else if (g.solved) {
+                    tdA.appendChild(el('span', { text: '✓ poule résolue' }));
+                } else {
+                    var canResolve = allDone && Object.keys(g.rounds).length > 0;
+                    var bRes = button('Résoudre la poule', function () { window.fpRRStep(ev.event, ev.team); }, canResolve ? 'fp-btn-go' : 'fp-btn-done');
+                    bRes.disabled = !canResolve;
+                    bRes.title = 'Classement de la poule validé : alimente le niveau suivant / les play-off, play-down / le tableau final';
+                    tdA.appendChild(bRes);
+                }
+                tr.appendChild(tdA);
+                body.appendChild(tr);
+            });
+        });
+    }
+
     window.fpLoadStatus = function (onDone) {
         fetch(FP_AJAX + '?action=status').then(function (r) { return r.json(); }).then(function (data) {
             renderQual(data.qual || []);
             renderFinal(data.final || []);
+            renderRR(data.rrGrid || [], data.rr || []);
             if (onDone) onDone();
         }).catch(function (e) {
             setStatus('Erreur de chargement : ' + e);

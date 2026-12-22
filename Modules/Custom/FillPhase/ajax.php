@@ -7,6 +7,7 @@ CheckTourSession(true);
 checkFullACL(AclRoot, '', AclReadOnly);
 
 require_once(__DIR__ . '/lib/Fun_FillPhase.inc.php');
+require_once(__DIR__ . '/lib/Fun_FillPhase_RR.inc.php');
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -22,6 +23,8 @@ switch ($action) {
         echo json_encode(array(
             'qual'  => FP_GetQualSessionsStatus($tourId),
             'final' => FP_GetFinalEventsStatus($tourId),
+            'rr'    => FP_RR_GetStatus($tourId),
+            'rrGrid' => FP_RR_GetGrid($tourId),
         ));
         break;
 
@@ -148,6 +151,16 @@ switch ($action) {
     // unassignQualTargets : retire la cible/lettre de tous les archers d'un départ, sans les
     // désinscrire (inverse de assignQualTargets)
     // ------------------------------------------------------------------
+    case 'assignUnsessioned':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètre session manquant.'));
+            break;
+        }
+        echo json_encode(FP_AssignUnsessionedToSession($_REQUEST['session'], $tourId));
+        break;
+
     case 'unassignQualTargets':
         checkFullACL(AclRoot, '', AclReadWrite);
         if (!isset($_REQUEST['session']) || !is_numeric($_REQUEST['session'])) {
@@ -234,6 +247,71 @@ switch ($action) {
             $rounds++;
         } while ($res['status'] === 'ongoing' && $rounds < 10);
         echo json_encode(array('rounds' => $rounds, 'status' => $res['status']));
+        break;
+
+    // ------------------------------------------------------------------
+    // rrFill : remplit + valide les matchs RR d'un niveau (ou d'une seule ronde si round=1)
+    // ------------------------------------------------------------------
+    case 'rrFill':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['event']) || !isset($_REQUEST['team']) || !isset($_REQUEST['level'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètres event/team/level manquants.'));
+            break;
+        }
+        // group / roundNo (facultatifs) : ne remplir que cette poule / ce tour ; sinon tout le niveau
+        echo json_encode(FP_RR_FillLevel($_REQUEST['event'], $_REQUEST['team'], $_REQUEST['level'], $tourId,
+            !empty($_REQUEST['round']), intval($_REQUEST['group'] ?? 0), intval($_REQUEST['roundNo'] ?? 0)));
+        break;
+
+    // ------------------------------------------------------------------
+    // rrStep : exécute la prochaine étape d'un événement RR.
+    //   fill  -> remplit tout le niveau en cours (réponse JSON de FillPhase)
+    //   resolveGroup / resolveLevel -> pilote AbsRobin-action.php 'buildSoTable' avec le même $_REQUEST que
+    //            l'écran "Contrôler les ex-aequo" ; ce script répond lui-même (JsonOut) puis s'arrête :
+    //            sa réponse contient 'event','level','group' (clés de buildSoTable) et PAS 'step'.
+    //   done / waiting -> rien à faire
+    // ------------------------------------------------------------------
+    case 'rrStep':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        if (!isset($_REQUEST['event']) || !isset($_REQUEST['team'])) {
+            http_response_code(400);
+            echo json_encode(array('error' => 'Paramètres event/team manquants.'));
+            break;
+        }
+        $rrEvent = $_REQUEST['event'];
+        $rrTeam  = intval($_REQUEST['team']) ? 1 : 0;
+        $next    = FP_RR_NextStep($rrEvent, $rrTeam, $tourId);
+
+        if ($next['step'] === 'fill') {
+            $res = FP_RR_FillLevel($rrEvent, $rrTeam, $next['level'], $tourId, false);
+            $res['step']  = 'fill';
+            $res['level'] = $next['level'];
+            echo json_encode($res);
+            break;
+        }
+        if ($next['step'] === 'resolveGroup' || $next['step'] === 'resolveLevel') {
+            $grp = intval($next['group']);
+            $R   = FP_RR_BuildResolveRequest($rrEvent, $rrTeam, $next['level'], $grp, $tourId);
+            $_REQUEST = array(
+                'act' => 'buildSoTable', 'team' => $rrTeam,
+                'event' => $rrEvent, 'level' => $next['level'], 'group' => $grp,
+                'soEvent' => $rrEvent, 'soLevel' => $next['level'], 'soGroup' => $grp,
+                'R' => $R,
+            );
+            chdir(dirname(__FILE__, 3) . '/RoundRobin');   // AbsRobin-action.php fait require_once('./Lib.php')
+            require(dirname(__FILE__, 3) . '/RoundRobin/AbsRobin-action.php');
+            exit;
+        }
+        echo json_encode(array('step' => $next['step'], 'level' => $next['level'] ?? 0, 'why' => $next['why'] ?? ''));
+        break;
+
+    // ------------------------------------------------------------------
+    // rrReset : remet à zéro le round robin (tout le tournoi, ou un événement)
+    // ------------------------------------------------------------------
+    case 'rrReset':
+        checkFullACL(AclRoot, '', AclReadWrite);
+        echo json_encode(FP_RR_Reset($tourId, (isset($_REQUEST['event']) && $_REQUEST['event'] !== '') ? $_REQUEST['event'] : null));
         break;
 
     // ------------------------------------------------------------------
