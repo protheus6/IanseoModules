@@ -31,6 +31,12 @@ var pfEventFacesCache   = null;   // {evCode: {svg, label}} — cached result of
    Layout adjustment (CSS flex handles height automatically)
    Only clears inline styles that the template might impose.
    ============================================================ */
+/** Team block in the finals sense (1 target per match side-by-side logic). A Round Robin block ("rr") is
+ *  shaped like an individual block: each side has its own target (×1) or A/B on one target (×2). */
+function pfIsTeamBlk(b) {
+    return parseInt(b.teamEvent) === 1 && !b.rr;
+}
+
 function pfAdjustLayout() {
     // Clear any residual inline height on the layout
     var layout = document.querySelector('.pf-layout');
@@ -626,7 +632,7 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         // No segmentation on ×1 blocks with no real mirror (noMirrorMatchNo=true):
         // for these blocks, matchNo+1 belongs to another phase — creating a _s1 would corrupt
         // that other phase's data on save.
-        var canSeg = !block._canonOnly && !block._mirrorOnly &&
+        var canSeg = !block.rr && !block._canonOnly && !block._mirrorOnly &&
                      ((nM > 1) || (nM === 1 && block.twoPerTarget === false && !block.noMirrorMatchNo && (block.targetList || []).length >= 2));
         // Merge button: shown on a segment (_sN) when at least one sibling segment is in the same slot
         var mSeg = /^(.+)_s\d+$/.exec(block.id);
@@ -646,8 +652,8 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         }
     }
     // Toggle 1/2-archer-per-target button (all individual phase blocks, wave or not)
-    if (block.type === 'phase' && parseInt(block.teamEvent) !== 1) {
-        var twoLbl   = block.twoPerTarget === false ? PF_ICON_ONE : PF_ICON_TWO;
+    if (block.type === 'phase' && parseInt(block.teamEvent) !== 1 && !block.rr) {
+        var twoLbl  = block.twoPerTarget === false ? PF_ICON_ONE : PF_ICON_TWO;
         var twoTitle = block.twoPerTarget === false
             ? Lng_Switch2Archers
             : Lng_Switch1Archer;
@@ -707,7 +713,7 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
         var colSlots = new Array(span);
         for (var si2 = 0; si2 < span; si2++) { colSlots[si2] = []; }
 
-        var isTeam    = parseInt(block.teamEvent) === 1;
+        var isTeam    = pfIsTeamBlk(block);
         var anyPlaced = false;
 
         if (block.twoPerTarget === false && !isTeam) {
@@ -734,8 +740,9 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
                     // The lowest target is displayed on the left.
                     var colIdx      = pfData.targets.indexOf(m.target);
                     var rel         = colIdx - startCol;
-                    var oddArcher   = ((m.pos1 % 2) !== 0) ? m.pos1 : m.pos2;
-                    var evenArcher  = ((m.pos1 % 2) !== 0) ? m.pos2 : m.pos1;
+                    // Round Robin: the 1st side (even matchNo) is on the canonical target, whatever its parity
+                    var oddArcher   = block.rr ? m.pos1 : (((m.pos1 % 2) !== 0) ? m.pos1 : m.pos2);
+                    var evenArcher  = block.rr ? m.pos2 : (((m.pos1 % 2) !== 0) ? m.pos2 : m.pos1);
                     var mirTgt      = m.mirrorTarget || 0;
                     var mirColIdx   = mirTgt > 0 ? pfData.targets.indexOf(mirTgt) : colIdx + 1;
                     var relMirror   = mirColIdx - startCol;
@@ -769,8 +776,8 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
             if (block.twoPerTarget === false && !isTeam) {
                 // ×1 unassigned: distribute in column pairs with odd on the left
                 matchesToShow.forEach(function (m, mi) {
-                    var leftPos  = ((m.pos1 % 2) !== 0) ? m.pos1 : m.pos2;
-                    var rightPos = ((m.pos1 % 2) !== 0) ? m.pos2 : m.pos1;
+                    var leftPos  = block.rr ? m.pos1 : (((m.pos1 % 2) !== 0) ? m.pos1 : m.pos2);
+                    var rightPos = block.rr ? m.pos2 : (((m.pos1 % 2) !== 0) ? m.pos2 : m.pos1);
                     var relL = Math.min(mi * 2,     span - 1);
                     var relR = Math.min(mi * 2 + 1, span - 1);
                     colSlots[relL].push({ pos1: leftPos,  _solo: true });
@@ -795,8 +802,8 @@ function pfBuildTile(block, tileId, slotIdx, segIdx, segInfo) {
                     h += '<span class="pf-pos pf-pos-solo">' + (m.pos1 || '?') + '</span>';
                 } else {
                     // ×2: convention always applied — odd position on the left (A), even on the right (B)
-                    var leftPos  = ((m.pos1 % 2) !== 0) ? m.pos1 : m.pos2;
-                    var rightPos = ((m.pos1 % 2) !== 0) ? m.pos2 : m.pos1;
+                    var leftPos  = block.rr ? m.pos1 : (((m.pos1 % 2) !== 0) ? m.pos1 : m.pos2);
+                    var rightPos = block.rr ? m.pos2 : (((m.pos1 % 2) !== 0) ? m.pos2 : m.pos1);
                     h += '<span class="pf-match-box">'
                        + '<span class="pf-pos">' + (leftPos  || '?') + '</span>'
                        + '<span class="pf-pos-sep">⚔</span>'
@@ -1028,7 +1035,7 @@ function pfMoveBlock(blockId, oldSlotIdx, segIdx, newSlotIdx, newColIdx, newWave
 
     // For teams, the iAnseo mirror (canonical+1) does not apply:
     // each team has its own matchNo in FinSchedule.
-    var isTeamBlk = parseInt(blk.teamEvent) === 1;
+    var isTeamBlk = pfIsTeamBlk(blk);
 
     // Recalculate the span
     var segs, seg, span;
@@ -2004,7 +2011,7 @@ function pfLoadUnscheduled() {
                 // Add match identifiers for segments (≤ 3 matches)
                 var matchInfo = '';
                 if (b.type === 'phase' && b.matches && b.matches.length && b.matches.length <= 3) {
-                    var isTeam = parseInt(b.teamEvent) === 1;
+                    var isTeam = pfIsTeamBlk(b);
                     matchInfo = b.matches.map(function (m) {
                         return isTeam
                             ? (m.pos1 || '?')
@@ -2074,7 +2081,9 @@ function pfBlockIdToEvCode(blockId) {
 
 function pfApplyBlasons(eventFaces) {
     $('.pf-tile').each(function () {
-        var evCode = pfBlockIdToEvCode($(this).attr('data-block-id'));
+        var bid = $(this).attr('data-block-id') || '';
+        // Round Robin tiles ("rr_<team>_<event>_..."): the event code is carried by data-pf-event
+        var evCode = /^rr_/.test(bid) ? $(this).attr('data-pf-event') : pfBlockIdToEvCode(bid);
         var face = eventFaces[evCode];
         var svg = face ? face.svg : '0.svg';
         $(this).find('.pf-tile-svg img').attr('src', PF_SVG + svg);

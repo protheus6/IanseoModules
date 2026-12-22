@@ -85,6 +85,7 @@ class PF_Block
     public $twoPerTarget = true; // false = 1 archer per target (EvFinalAthTarget bit=0)
     public $canonOnly  = false; // true = canonical half-tile (_s0) after ×1 segmentation
     public $mirrorOnly = false; // true = mirror half-tile (_s1) after ×1 segmentation
+    public $rr         = null;  // Round Robin block: ['level'=>, 'group'=>, 'round'=>] (null = classic phase / training)
 }
 
 // ---------------------------------------------------------------
@@ -196,6 +197,9 @@ class PF_Plan
                     WHERE tf.TFTournament = " . intval($tId) . "
                     ORDER BY e.EvProgr, g.GrPhase DESC, g.GrMatchNo";
         $this->buildPhaseBlocks($sqlTeam, 1, $slotsMap, $usedTargets);
+
+        // --- Round Robin rounds (RoundRobinMatches): purely additive, one block per (poule, round) ---
+        $this->buildRrBlocks($slotsMap, $usedTargets);
 
         // --- Warmups (FinWarmup) ---
         $sqlWarm = "SELECT fw.FwDay, fw.FwTime, fw.FwDuration, fw.FwTargets,
@@ -729,6 +733,146 @@ class PF_Plan
         }
     }
 
+    /**
+     * Round Robin: one block per round of a pool (event + level + group + round), the unit that
+     * iAnseo schedules (Modules/RoundRobin/Targets-data.php). The data lives in RoundRobinMatches:
+     * 2 rows per match (even matchNo = 1st side, odd = 2nd side), each with its own
+     * RrMatchTarget / RrMatchScheduledDate / Time / Length.
+     *
+     * The block is shaped like an individual phase block so that the existing JS (drag & drop,
+     * target spans) works unchanged: "1 per target" pools (RrGrTargetArchers=0) = ×1 (each side on its own
+     * target, mirror = adjacent target), "2 per target" pools (RrGrTargetArchers=1) = ×2 (A/B on the same
+     * target). The 'rr' key tells the JS and the saver that the data goes to RoundRobinMatches, not FinSchedule.
+     * Pools with archer waves (RrGrArcherWaves) and byes are left out (not handled here).
+     */
+    private function buildRrBlocks(array &$slotsMap, array &$usedTargets)
+    {
+        $tId = intval($this->tour->id);
+        $sql = "SELECT m1.RrMatchTeam AS Team, m1.RrMatchEvent AS Ev, m1.RrMatchLevel AS Lev, m1.RrMatchGroup AS Grp,
+                       m1.RrMatchRound AS Rnd, m1.RrMatchMatchNo AS MatchNo,
+                       m1.RrMatchTarget AS Tg1, m2.RrMatchTarget AS Tg2,
+                       m1.RrMatchScheduledDate AS SchDate, m1.RrMatchScheduledTime AS SchTime,
+                       m1.RrMatchScheduledLength AS SchLen,
+                       g1.RrGridItem AS Item1, g2.RrGridItem AS Item2,
+                       RrLevGroupArchers, RrGrTargetArchers, RrGrArcherWaves,
+                       EvEventName, EvProgr,
+                       (SELECT COUNT(*) FROM RoundRobinLevel l2 WHERE l2.RrLevTournament=m1.RrMatchTournament
+                            AND l2.RrLevTeam=m1.RrMatchTeam AND l2.RrLevEvent=m1.RrMatchEvent AND l2.RrLevLevel>0) AS NumLevels,
+                       (SELECT COUNT(*) FROM RoundRobinGroup g3 WHERE g3.RrGrTournament=m1.RrMatchTournament
+                            AND g3.RrGrTeam=m1.RrMatchTeam AND g3.RrGrEvent=m1.RrMatchEvent AND g3.RrGrLevel=m1.RrMatchLevel) AS NumGroups
+                FROM RoundRobinMatches m1
+                INNER JOIN RoundRobinMatches m2 ON m2.RrMatchTournament=m1.RrMatchTournament AND m2.RrMatchTeam=m1.RrMatchTeam
+                    AND m2.RrMatchEvent=m1.RrMatchEvent AND m2.RrMatchLevel=m1.RrMatchLevel AND m2.RrMatchGroup=m1.RrMatchGroup
+                    AND m2.RrMatchRound=m1.RrMatchRound AND m2.RrMatchMatchNo=m1.RrMatchMatchNo+1
+                INNER JOIN RoundRobinGrids g1 ON g1.RrGridTournament=m1.RrMatchTournament AND g1.RrGridTeam=m1.RrMatchTeam
+                    AND g1.RrGridEvent=m1.RrMatchEvent AND g1.RrGridLevel=m1.RrMatchLevel AND g1.RrGridGroup=m1.RrMatchGroup
+                    AND g1.RrGridRound=m1.RrMatchRound AND g1.RrGridMatchno=m1.RrMatchMatchNo
+                INNER JOIN RoundRobinGrids g2 ON g2.RrGridTournament=m2.RrMatchTournament AND g2.RrGridTeam=m2.RrMatchTeam
+                    AND g2.RrGridEvent=m2.RrMatchEvent AND g2.RrGridLevel=m2.RrMatchLevel AND g2.RrGridGroup=m2.RrMatchGroup
+                    AND g2.RrGridRound=m2.RrMatchRound AND g2.RrGridMatchno=m2.RrMatchMatchNo
+                INNER JOIN Events ON EvTournament=m1.RrMatchTournament AND EvCode=m1.RrMatchEvent AND EvTeamEvent=m1.RrMatchTeam AND EvElimType=5
+                INNER JOIN RoundRobinLevel ON RrLevTournament=m1.RrMatchTournament AND RrLevTeam=m1.RrMatchTeam
+                    AND RrLevEvent=m1.RrMatchEvent AND RrLevLevel=m1.RrMatchLevel
+                INNER JOIN RoundRobinGroup ON RrGrTournament=m1.RrMatchTournament AND RrGrTeam=m1.RrMatchTeam
+                    AND RrGrEvent=m1.RrMatchEvent AND RrGrLevel=m1.RrMatchLevel AND RrGrGroup=m1.RrMatchGroup
+                WHERE m1.RrMatchTournament=$tId AND m1.RrMatchLevel>0 AND m1.RrMatchMatchNo%2=0
+                ORDER BY EvProgr, m1.RrMatchTeam, m1.RrMatchEvent, m1.RrMatchLevel, m1.RrMatchGroup, m1.RrMatchRound, m1.RrMatchMatchNo";
+        $rs = safe_r_sql($sql);
+
+        // [blockKey] => ['info'=>..., 'bySched'=>[schedKey => ['sched'=>..., 'matches'=>[PF_Match...]]]]
+        $rounds = [];
+        while ($r = safe_fetch($rs)) {
+            if (intval($r->RrGrArcherWaves) > 0) continue;                        // pools with waves: not handled
+            $nArch = intval($r->RrLevGroupArchers);
+            if ($nArch > 0 && (intval($r->Item1) > $nArch || intval($r->Item2) > $nArch)) continue;   // bye: nothing to schedule
+
+            $team  = intval($r->Team);
+            $lev   = intval($r->Lev);
+            $grp   = intval($r->Grp);
+            $rnd   = intval($r->Rnd);
+            $key   = $team . '|' . $r->Ev . '|' . $lev . '|' . $grp . '|' . $rnd;
+            if (!isset($rounds[$key])) {
+                $rounds[$key] = [
+                    'team' => $team, 'ev' => $r->Ev, 'lev' => $lev, 'grp' => $grp, 'rnd' => $rnd,
+                    'label' => $r->EvEventName, 'two' => intval($r->RrGrTargetArchers) > 0,
+                    'multiLev' => intval($r->NumLevels) > 1, 'multiGrp' => intval($r->NumGroups) > 1,
+                    'bySched' => [],
+                ];
+            }
+            $hasDate = $r->SchDate && substr($r->SchDate, 0, 4) !== '0000';
+            $sk = $hasDate ? ($r->SchDate . '|' . mb_substr($r->SchTime, 0, 5) . '|' . (intval($r->SchLen) ?: 30)) : '';
+            if (!isset($rounds[$key]['bySched'][$sk])) {
+                $rounds[$key]['bySched'][$sk] = [
+                    'date' => $hasDate ? $r->SchDate : null,
+                    'time' => mb_substr($r->SchTime, 0, 5),
+                    'dur'  => intval($r->SchLen) ?: 30,
+                    'matches' => [],
+                ];
+            }
+            $m = new PF_Match();
+            $m->matchNo = intval($r->MatchNo);
+            $m->pos1    = intval($r->Item1);
+            $m->pos2    = intval($r->Item2);
+            $m->target  = intval($r->Tg1);
+            $t2         = intval($r->Tg2);
+            $m->mirrorTarget = ($rounds[$key]['two'] || $m->target <= 0) ? 0 : $t2;
+            $m->letter  = '';
+            $rounds[$key]['bySched'][$sk]['matches'][] = $m;
+        }
+
+        foreach ($rounds as $rd) {
+            $multi = count($rd['bySched']) > 1;
+            $i = 0;
+            foreach ($rd['bySched'] as $sk => $bs) {
+                $i++;
+                $matches = $bs['matches'];
+                $name = get_text('Round#', 'Tournament', $rd['rnd']);
+                if ($rd['multiGrp']) $name = get_text('GroupNumShort', 'RoundRobin', $rd['grp']) . ' ' . $name;
+                if ($rd['multiLev']) $name = get_text('LevelNumShort', 'RoundRobin', $rd['lev']) . ' ' . $name;
+
+                $block = new PF_Block();
+                $block->id         = 'rr_' . $rd['team'] . '_' . $rd['ev'] . '_' . $rd['lev'] . '_' . $rd['grp'] . '_' . $rd['rnd'] . ($multi ? '_k' . $i : '');
+                $block->type       = 'phase';
+                $block->teamEvent  = $rd['team'];
+                $block->event      = $rd['ev'];
+                $block->eventLabel = $rd['label'];
+                // Fake phase number: very high, and decreasing with the level/round so that the rounds sort in
+                // chronological order, always before the bracket phases (the JS treats a larger phase as earlier)
+                // and without ever matching the "prerequisite" phase of a real bracket phase.
+                $block->phase      = 100000 - ($rd['lev'] * 1000 + $rd['grp'] * 100 + $rd['rnd']);
+                $block->phaseName  = $name;
+                $block->color      = $this->getEventColor($rd['ev'], (bool)$rd['team']);
+                $block->matches    = $matches;
+                $block->twoPerTarget = $rd['two'];
+                $block->rr         = ['level' => $rd['lev'], 'group' => $rd['grp'], 'round' => $rd['rnd']];
+
+                $targets = [];
+                foreach ($matches as $m) {
+                    if ($m->target > 0) {
+                        $targets[] = $m->target;
+                        if (!$rd['two']) $targets[] = ($m->mirrorTarget > 0) ? $m->mirrorTarget : $m->target + 1;
+                    }
+                }
+                $targets = array_values(array_unique($targets));
+                sort($targets);
+                $block->targetList = $targets;
+                foreach ($targets as $t) { $usedTargets[$t] = true; }
+
+                // Same rule as the phases: in the grid only with a date AND at least one target
+                if ($bs['date'] !== null && !empty($targets)) {
+                    $k = $bs['date'] . '|' . $bs['time'] . '|' . $bs['dur'];
+                    if (!isset($slotsMap[$k])) {
+                        $slotsMap[$k] = ['date' => $bs['date'], 'time' => $bs['time'],
+                                         'duration' => $bs['dur'], 'blocks' => [], 'waves' => 1];
+                    }
+                    $slotsMap[$k]['blocks'][] = $block;
+                } else {
+                    $this->unscheduled[] = $block;
+                }
+            }
+        }
+    }
+
     private function formatPhaseName(int $phase): string
     {
         switch ($phase) {
@@ -824,6 +968,8 @@ class PF_Plan
         // ×1 block with no real mirror (e.g. Bronze: mirrorNo=matchNo+1 is the Semis canonical).
         // The JS disables the ⊕ segmentation button for these blocks.
         if (!empty($block->noMirrorMatchNo)) $arr['noMirrorMatchNo'] = true;
+        // Round Robin round block: data lives in RoundRobinMatches (see buildRrBlocks / PF_Saver::saveRrBlock)
+        if ($block->rr) $arr['rr'] = $block->rr;
 
         if ($block->type === 'phase') {
             $arr['phase']     = $block->phase;
@@ -891,6 +1037,7 @@ class PF_Saver
         foreach ($data['unscheduled'] ?? [] as $b) { $allBlocks[] = $b; }
         foreach ($allBlocks as $b) {
             if (($b['type'] ?? '') !== 'phase') continue;
+            if (!empty($b['rr'])) continue;   // Round Robin round: not a bracket phase (see saveRrBlock)
             $evCode = $b['event'] ?? '';
             $phase  = intval($b['phase'] ?? 0);
             $e = ($phase <= 1) ? $phase : (int)floor(log($phase, 2)) + 1;
@@ -918,6 +1065,7 @@ class PF_Saver
         foreach ($data['slots'] ?? [] as $slot) {
             foreach ($slot['blocks'] ?? [] as $block) {
                 if (($block['type'] ?? '') !== 'phase') continue;
+                if (!empty($block['rr'])) continue;   // Round Robin round: handled by saveRrBlock
                 $k = $block['event'] . '|' . intval($block['teamEvent']) . '|' . intval($block['phase'] ?? 0);
                 if (!isset($phaseCanonicals[$k])) {
                     $phaseCanonicals[$k] = [
@@ -935,6 +1083,7 @@ class PF_Saver
         // Unscheduled blocks -> no canonical left -> all their matchNos will be deleted
         foreach ($data['unscheduled'] ?? [] as $block) {
             if (($block['type'] ?? '') !== 'phase') continue;
+            if (!empty($block['rr'])) continue;   // Round Robin round: handled by clearRrBlock
             $k = $block['event'] . '|' . intval($block['teamEvent']) . '|' . intval($block['phase'] ?? 0);
             if (!isset($phaseCanonicals[$k])) {
                 $phaseCanonicals[$k] = [
@@ -968,12 +1117,20 @@ class PF_Saver
             $dur   = intval($slot['duration'] ?? 30);
             $waves = intval($slot['waves']    ?? 1);
             foreach ($slot['blocks'] ?? [] as $block) {
+                if (!empty($block['rr'])) {
+                    $this->saveRrBlock($block, $date, $time, $dur, $errors);
+                    continue;
+                }
                 $this->saveBlock($block, $date, $time, $dur, $waves, $errors, $phaseCanonicals);
             }
         }
 
         // --- Clean up unscheduled blocks (delete the remaining canonical matchNos) ---
         foreach ($data['unscheduled'] ?? [] as $block) {
+            if (!empty($block['rr'])) {
+                $this->clearRrBlock($block, $errors);
+                continue;
+            }
             if ($block['type'] === 'phase') {
                 $this->clearPhase($block, $errors);
             }
@@ -1209,6 +1366,100 @@ class PF_Saver
                 AND FwEvent="      . StrSafe_DB($event) . "
                 AND FwMatchTime="  . StrSafe_DB($matchTime));
         }
+    }
+
+    /**
+     * Checks a Round Robin block coming from the client and returns [event(quoted), team, level, group, round]
+     * or null (with an error recorded) when it must not be written.
+     */
+    private function rrBlockKey(array $block, array &$errors): ?array
+    {
+        $rr    = $block['rr'] ?? [];
+        $team  = intval($block['teamEvent'] ?? 0) ? 1 : 0;
+        $level = intval($rr['level'] ?? 0);
+        $group = intval($rr['group'] ?? 0);
+        $round = intval($rr['round'] ?? 0);
+        $event = (string)($block['event'] ?? '');
+        if ($event === '' || $level < 1 || $group < 1 || $round < 1) return null;
+        if (IsBlocked(BIT_BLOCK_ROBIN)) {
+            $errors[] = 'Round Robin locked: ' . $event;
+            return null;
+        }
+        // the event must really be a Round Robin event of this tournament
+        $rs = safe_r_sql("SELECT 1 FROM Events WHERE EvTournament=" . intval($this->tId)
+            . " AND EvTeamEvent=$team AND EvElimType=5 AND EvCode=" . StrSafe_DB($event));
+        if (!safe_fetch($rs)) return null;
+        return [StrSafe_DB($event), $team, $level, $group, $round];
+    }
+
+    /**
+     * Round Robin round: writes date/time/length + targets in RoundRobinMatches (the same columns the standard
+     * iAnseo page Modules/RoundRobin/Targets.php edits). Each match = 2 rows: matchNo (even) and matchNo+1.
+     * "1 per target": the 2nd side is on the adjacent target (or its known mirror target); "2 per target": same
+     * target, letters A/B - like SetRoundRobinTarget() for the 0-0 and 1-0 configurations.
+     */
+    private function saveRrBlock(array $block, string $date, string $time, int $dur, array &$errors): void
+    {
+        $k = $this->rrBlockKey($block, $errors);
+        if (!$k) return;
+        [$ev, $team, $level, $group, $round] = $k;
+        $two     = (bool)($block['twoPerTarget'] ?? false);
+        $dateSql = StrSafe_DB($date);
+        $timeSql = StrSafe_DB($time . ':00');
+        $where   = "RrMatchTournament=" . intval($this->tId) . " AND RrMatchTeam=$team AND RrMatchEvent=$ev
+                    AND RrMatchLevel=$level AND RrMatchGroup=$group AND RrMatchRound=$round";
+        // Padding width: keep the one already stored for this event (data may have been entered with another
+        // width than the current TargetNoPadding); the standard width only when no target is stored yet.
+        $width = TargetNoPadding;
+        $rsW = safe_r_sql("SELECT RrMatchTarget FROM RoundRobinMatches
+            WHERE RrMatchTournament=" . intval($this->tId) . " AND RrMatchTeam=$team AND RrMatchEvent=$ev AND RrMatchTarget<>'' LIMIT 1");
+        if ($rW = safe_fetch($rsW)) {
+            $digits = strlen(preg_replace('/\D/', '', $rW->RrMatchTarget));
+            if ($digits > 0) $width = $digits;
+        }
+        $pad = function (int $t, string $letter) use ($width): string {
+            return $t > 0 ? str_pad((string)$t, $width, '0', STR_PAD_LEFT) . $letter : '';
+        };
+        foreach ($block['matches'] ?? [] as $match) {
+            $no = intval($match['matchNo'] ?? -1);
+            if ($no < 0 || $no % 2) continue;
+            $t1 = intval($match['target'] ?? 0);
+            if ($two) {
+                $t2 = $t1;
+            } else {
+                $mt = intval($match['mirrorTarget'] ?? 0);
+                $t2 = $t1 > 0 ? ($mt > 0 ? $mt : $t1 + 1) : 0;
+            }
+            $tg1 = $pad($t1, $two ? 'A' : '');
+            $tg2 = $pad($t2, $two ? 'B' : '');
+            safe_w_sql("UPDATE RoundRobinMatches SET RrMatchTarget=" . StrSafe_DB($tg1) . ",
+                RrMatchScheduledDate=$dateSql, RrMatchScheduledTime=$timeSql, RrMatchScheduledLength=" . intval($dur) . "
+                WHERE $where AND RrMatchMatchNo=$no");
+            safe_w_sql("UPDATE RoundRobinMatches SET RrMatchTarget=" . StrSafe_DB($tg2) . ",
+                RrMatchScheduledDate=$dateSql, RrMatchScheduledTime=$timeSql, RrMatchScheduledLength=" . intval($dur) . "
+                WHERE $where AND RrMatchMatchNo=" . ($no + 1));
+        }
+    }
+
+    /**
+     * Round Robin round taken off the grid: only the targets are cleared. The date/time/length of the match are
+     * kept (they are also set from the Round Robin pages, where a round can be timed before any target is chosen).
+     */
+    private function clearRrBlock(array $block, array &$errors): void
+    {
+        $k = $this->rrBlockKey($block, $errors);
+        if (!$k) return;
+        [$ev, $team, $level, $group, $round] = $k;
+        $nos = [];
+        foreach ($block['matches'] ?? [] as $match) {
+            $no = intval($match['matchNo'] ?? -1);
+            if ($no >= 0 && $no % 2 === 0) { $nos[] = $no; $nos[] = $no + 1; }
+        }
+        if (!$nos) return;
+        safe_w_sql("UPDATE RoundRobinMatches SET RrMatchTarget=''
+            WHERE RrMatchTournament=" . intval($this->tId) . " AND RrMatchTeam=$team AND RrMatchEvent=$ev
+            AND RrMatchLevel=$level AND RrMatchGroup=$group AND RrMatchRound=$round
+            AND RrMatchTarget<>'' AND RrMatchMatchNo IN (" . implode(',', $nos) . ")");
     }
 
     private function clearPhase(array $block, array &$errors)

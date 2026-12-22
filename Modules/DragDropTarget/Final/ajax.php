@@ -173,7 +173,7 @@ switch ($action) {
                            FROM Events E
                            LEFT JOIN Targets T ON E.EvFinalTargetType = T.TarId
                            WHERE E.EvTournament = " . intval($tourId) . "
-                           AND E.EvFinalFirstPhase != 0");
+                           AND (E.EvFinalFirstPhase != 0 OR E.EvElimType = 5)");
         while ($r = safe_fetch($rs2)) {
             $key = $r->TarDescr . '-' . intval($r->EvTargetSize);
             $evFaces[$r->EvCode] = [

@@ -138,7 +138,7 @@ include('Common/Templates/head.php');
 <table class="Tabella" style="width:100%;">
   <tr>
     <th class="Title" colspan="3">
-      <?= get_text('PrintFOP', 'Tournament') ?> — <?= get_text('OrisFinals', 'Tournament') ?> — <span class="pf-tourcode"><?= $tourCode ?> / </span><?= $tourName ?>
+      <?= get_text('PrintFOP', 'Tournament') ?> — <?= get_text('Finals', 'Tournament') ?> — <span class="pf-tourcode"><?= $tourCode ?> / </span><?= $tourName ?>
     </th>
   </tr>
   <tr>
