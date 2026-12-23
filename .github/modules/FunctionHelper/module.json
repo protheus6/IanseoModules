@@ -1,0 +1,5 @@
+{
+  "name": "FunctionHelper",
+  "version": "1.0",
+  "paths": ["Modules/Custom/fcnHelper"]
+}

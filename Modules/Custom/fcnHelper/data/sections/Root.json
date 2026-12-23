@@ -1,0 +1,44 @@
+{
+    "section": "Root",
+    "generatedAt": "2026-12-15T10:52:18+00:00",
+    "totalCount": 1,
+    "enrichedCount": 1,
+    "functions": [
+        {
+            "id": "credits.php::get_credit_details::113",
+            "name": "get_credit_details",
+            "class": null,
+            "side": "server",
+            "file": "credits.php",
+            "line": 113,
+            "fileModifiedAt": "2025-03-31T07:13:30+00:00",
+            "signatureRaw": "function get_credit_details($file)",
+            "paramsRaw": "$file",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:25:10+00:00",
+            "description": "Includes a language file's credits snippet and returns its declared `$credit` variable, if any.",
+            "themes": [
+                "system",
+                "i18n"
+            ],
+            "parameters": [
+                {
+                    "name": "file",
+                    "type": "string",
+                    "description": "Path to a language-specific credits PHP file that sets a local `$credit` variable."
+                }
+            ],
+            "returns": {
+                "type": "string|void",
+                "description": "The credits text, or nothing if the included file didn't set `$credit`."
+            },
+            "dependencies": [
+                "include"
+            ],
+            "notes": "Used by the top-level credits.php page to pull in per-language translator acknowledgements from Common/Languages/credits.php."
+        }
+    ]
+}

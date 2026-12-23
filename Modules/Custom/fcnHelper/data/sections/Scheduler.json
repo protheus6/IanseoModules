@@ -1,0 +1,2042 @@
+{
+    "section": "Scheduler",
+    "generatedAt": "2026-12-15T10:52:18+00:00",
+    "totalCount": 51,
+    "enrichedCount": 51,
+    "functions": [
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::FindScheduleDays::32",
+            "name": "FindScheduleDays",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 32,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function FindScheduleDays()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Builds the 'jump to day' quick-navigation links and the print-FOP day-filter checkboxes from every distinct day header rendered in the schedule grid.",
+            "themes": [
+                "scheduler",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; replaces '#dayLinks' content and prepends options to '#opt_printFOP'."
+            },
+            "dependencies": [
+                "jQuery",
+                "gotoDate"
+            ],
+            "notes": "Run once on document ready after the initial panel-visibility setup."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::gotoDate::45",
+            "name": "gotoDate",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 45,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function gotoDate(dt)",
+            "paramsRaw": "dt",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Scrolls the detached/floating schedule view to the row for a given day.",
+            "themes": [
+                "scheduler",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "dt",
+                    "type": "string",
+                    "description": "The day (matching a rendered '.SchDay' row's 'ref' attribute) to scroll to."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "Element.scrollIntoView"
+            ],
+            "notes": "Wired to the quick-navigation links built by FindScheduleDays()."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::DiUpdate::49",
+            "name": "DiUpdate",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 49,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DiUpdate(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Saves one schedule field's edit via AJAX (skipping unchanged date/time fields), then either relocates a warmup-slot row's field names/values to their newly-assigned keys (color-coding changed vs. unchanged values) or, for the general case, updates every sibling input in the row from the response by matching each field's bracketed name segment and relocates the whole row's field names if the record's composite key changed; finally refreshes the main schedule grid and, if present, the free-text scheduler table.",
+            "themes": [
+                "scheduler",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The changed field."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; on failure, flags the field red and reverts its value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "AjaxUpdate.php"
+            ],
+            "notes": "The single most-connected save handler in this module — backs nearly every editable cell across the qualification/elimination/finals/free-text schedule grids (see server-side Scheduler/AjaxUpdate.php's `Do<Type>Schedule` dispatchers). The 'field name relocation' logic exists because many schedule rows are keyed by their own date/time/session values rather than a stable id, so editing the key field itself requires renaming every other input in that row to match its new composite key."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::editAdvanced::135",
+            "name": "editAdvanced",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 135,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function editAdvanced(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Opens a dialog for editing a free-text scheduler row's advanced target-list and location fields, applying the edited values back to the row's hidden fields (and triggering their change handlers) on confirm.",
+            "themes": [
+                "scheduler",
+                "target"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The 'advanced options' icon clicked within the row."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jquery-confirm ($.confirm)",
+                "jQuery"
+            ],
+            "notes": "Wired to the advanced-options icon built by server-side getScheduleTexts()."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::DiDelete::161",
+            "name": "DiDelete",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 161,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DiDelete(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Deletes a schedule row (or, for a not-yet-saved new warmup sub-row, just removes it from the DOM without a server call) via AJAX after a confirmation prompt, removing the affected row/cell and refreshing the schedule grid on success.",
+            "themes": [
+                "scheduler"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The delete icon clicked; its id/'ref' attributes identify what to delete."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if the user declines confirmation."
+            },
+            "dependencies": [
+                "jquery-confirm ($.confirm)",
+                "jQuery",
+                "$.getJSON",
+                "AjaxDelete.php",
+                "showAlert"
+            ],
+            "notes": "The 'newOption' id sentinel identifies an unsaved warmup sub-row added by DiAddSubRow() that only needs local DOM removal, distinct from a real saved row's server-side delete."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::DiInsert::212",
+            "name": "DiInsert",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 212,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DiInsert(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Submits a new free-text scheduler entry (collecting every input field's value from the row) via AJAX, refreshing the schedule grid and free-text table on success.",
+            "themes": [
+                "scheduler"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "Element within the 'add new entry' row being submitted."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; alerts the server's error message on failure."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "AjaxInsert.php",
+                "showAlert"
+            ],
+            "notes": "Wired to the save icon on the blank 'add entry' row built by server-side getScheduleTexts()."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::DiAddSubRow::232",
+            "name": "DiAddSubRow",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 232,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DiAddSubRow(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Adds a new blank warmup time/duration/notes sub-row to a final's warmup slot list, cloning the input naming pattern of the last existing sub-row so it submits as a new array entry.",
+            "themes": [
+                "scheduler"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "Element within the row to add a warmup sub-row to."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; does nothing if the last existing warmup-time field is still empty."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "Only lets an operator add another warmup slot once the previous one has actually been filled in, to avoid accumulating empty rows."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::DoDetachSchedule::256",
+            "name": "DoDetachSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 256,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DoDetachSchedule(Status)",
+            "paramsRaw": "Status",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Applies the detached/floating-schedule-panel layout (widening the main table, showing the floating view and scrolling it to today, and syncing the detach/toggle icons) or the normal docked layout, based on the current status.",
+            "themes": [
+                "scheduler",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Status",
+                    "type": "Object",
+                    "description": "The persisted UI-state object (detach/view/edit/print/etc. flags)."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "Date",
+                "Element.scrollIntoView"
+            ],
+            "notes": "Called on page load and by detachSchedule() after toggling the persisted state; the 'today' auto-scroll makes the floating panel open already positioned at the current day."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::detachSchedule::279",
+            "name": "detachSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 279,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function detachSchedule()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Toggles the detached/floating schedule panel mode, persisting the new state to localStorage.",
+            "themes": [
+                "scheduler",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "localStorage",
+                "DoDetachSchedule"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::DoToggleSchedule::287",
+            "name": "DoToggleSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 287,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DoToggleSchedule(Status)",
+            "paramsRaw": "Status",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Shows or hides the schedule preview panel and syncs the toggle icon/main-table width, based on the current detach/view status.",
+            "themes": [
+                "scheduler",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Status",
+                    "type": "Object",
+                    "description": "The persisted UI-state object."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "Called on page load (when not detached) and by toggleSchedule()."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::toggleSchedule::299",
+            "name": "toggleSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 299,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function toggleSchedule()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Toggles the schedule preview panel's visibility (automatically un-detaching if it becomes visible), persisting the new state to localStorage.",
+            "themes": [
+                "scheduler",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "localStorage",
+                "jQuery",
+                "DoToggleSchedule"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::DoToggleViewSchedule::310",
+            "name": "DoToggleViewSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 310,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DoToggleViewSchedule(Status)",
+            "paramsRaw": "Status",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Shows or hides the schedule edit panel and syncs its toggle icon, based on the current edit-panel status.",
+            "themes": [
+                "scheduler",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Status",
+                    "type": "Object",
+                    "description": "The persisted UI-state object."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "Called on page load and by toggleViewSchedule()."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::toggleViewSchedule::320",
+            "name": "toggleViewSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 320,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function toggleViewSchedule()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Toggles the schedule edit panel's visibility, persisting the new state to localStorage.",
+            "themes": [
+                "scheduler",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "localStorage",
+                "DoToggleViewSchedule"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::DoTogglePrintSchedule::327",
+            "name": "DoTogglePrintSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 327,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DoTogglePrintSchedule(Status)",
+            "paramsRaw": "Status",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Shows or hides the print-options panel and syncs its toggle icon, based on the current print-panel status.",
+            "themes": [
+                "scheduler",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Status",
+                    "type": "Object",
+                    "description": "The persisted UI-state object."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "Called on page load and by togglePrintSchedule()."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::togglePrintSchedule::337",
+            "name": "togglePrintSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 337,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function togglePrintSchedule()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Toggles the print-options panel's visibility, persisting the new state to localStorage.",
+            "themes": [
+                "scheduler",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "localStorage",
+                "DoTogglePrintSchedule"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::togglePrintScheduleDetails::344",
+            "name": "togglePrintScheduleDetails",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 344,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function togglePrintScheduleDetails(what)",
+            "paramsRaw": "what",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Toggles one named print-sub-option panel's visibility (e.g. complete/export/C58/FOP options), persisting the new state to localStorage.",
+            "themes": [
+                "scheduler",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "what",
+                    "type": "string",
+                    "description": "The status-key naming which print-sub-panel to toggle."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "localStorage",
+                "DoTogglePrintScheduleDetails"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::DoTogglePrintScheduleDetails::351",
+            "name": "DoTogglePrintScheduleDetails",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 351,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function DoTogglePrintScheduleDetails(Status , what)",
+            "paramsRaw": "Status , what",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Shows or hides one named print-sub-option panel and syncs its toggle icon, based on the current status.",
+            "themes": [
+                "scheduler",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "Status",
+                    "type": "Object",
+                    "description": "The persisted UI-state object."
+                },
+                {
+                    "name": "what",
+                    "type": "string",
+                    "description": "The status-key naming which print-sub-panel to sync."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": "Called on page load (for each print sub-panel) and by togglePrintScheduleDetails()."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::printSchedule::361",
+            "name": "printSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 361,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function printSchedule(checkOpt = 0)",
+            "paramsRaw": "checkOpt = 0",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Opens the main schedule PDF export popup with the selected print options (page breaks, finalists, ranking, daily grouping, hide-locations, single-day or from-day filters) as query parameters.",
+            "themes": [
+                "scheduler",
+                "printing"
+            ],
+            "parameters": [
+                {
+                    "name": "checkOpt",
+                    "type": "int",
+                    "description": "Accepted but unused parameter."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a new window."
+            },
+            "dependencies": [
+                "jQuery",
+                "window.open",
+                "PrnScheduler.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::chkOptions::387",
+            "name": "chkOptions",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 387,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function chkOptions(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Enforces mutual exclusivity between the 'today only' and 'from day' print-date-filter checkboxes.",
+            "themes": [
+                "scheduler",
+                "printing",
+                "ui-behavior"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLInputElement",
+                    "description": "The date-filter checkbox that changed."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::printC58::397",
+            "name": "printC58",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 397,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function printC58()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Opens the ORIS/C58 schedule export PDF popup with the selected team-components flag and checked session/location filters as query parameters.",
+            "themes": [
+                "scheduler",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a new window."
+            },
+            "dependencies": [
+                "jQuery",
+                "window.open",
+                "OrisSchedule.php"
+            ],
+            "notes": "ORIS/C58 is a World-Archery-format schedule export, referenced elsewhere in the codebase's Common/OrisFunctions.php."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::printFOP::418",
+            "name": "printFOP",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 418,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function printFOP()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Opens the Field-of-Play layout export with the selected day filters, unscheduled-inclusion flag, and target/session-location filters serialized as query parameters.",
+            "themes": [
+                "scheduler",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; opens a new window."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.param",
+                "window.open",
+                "index.php"
+            ],
+            "notes": "Leaves a `console.log(options)` debug statement in place. Corresponds to the FOP layout data built server-side by Api/JSON/FopLayout.php."
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::exportODS::451",
+            "name": "exportODS",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 451,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function exportODS()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Navigates to the current page with the ODS spreadsheet export flag.",
+            "themes": [
+                "scheduler",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via location.href."
+            },
+            "dependencies": [],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::exportICS::454",
+            "name": "exportICS",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 454,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function exportICS()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Navigates to the current page with the ICS calendar export flag.",
+            "themes": [
+                "scheduler",
+                "printing"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value; navigates via location.href."
+            },
+            "dependencies": [],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::activateSchedule::458",
+            "name": "activateSchedule",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 458,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function activateSchedule(obj)",
+            "paramsRaw": "obj",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Toggles a schedule item's active/highlighted state via AJAX, applying the returned active state to every matching row.",
+            "themes": [
+                "scheduler"
+            ],
+            "parameters": [
+                {
+                    "name": "obj",
+                    "type": "HTMLElement",
+                    "description": "The activation control clicked; its 'ref' attribute identifies the item."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "AjaxActivate.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/Fun_AJAX_Scheduler.js::calculateMatchNo::471",
+            "name": "calculateMatchNo",
+            "class": null,
+            "side": "client",
+            "file": "Scheduler/Fun_AJAX_Scheduler.js",
+            "line": 471,
+            "fileModifiedAt": "2026-11-13T18:55:56+00:00",
+            "signatureRaw": "function calculateMatchNo()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:33:43+00:00",
+            "description": "Triggers server-side match-number recalculation for the schedule via AJAX, disabling the trigger button on success.",
+            "themes": [
+                "scheduler",
+                "elimination"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "void",
+                "description": "No return value."
+            },
+            "dependencies": [
+                "jQuery",
+                "$.getJSON",
+                "CalculateMatchNo.php"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/AjaxUpdate.php::DoRASchedule::34",
+            "name": "DoRASchedule",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/AjaxUpdate.php",
+            "line": 34,
+            "fileModifiedAt": "2025-10-27T20:07:23+00:00",
+            "signatureRaw": "function DoRASchedule($Item)",
+            "paramsRaw": "$Item",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Applies a scheduling field change (duration/shift/warmup duration/call-time/warmup-time/notes) to every Run Archery ranking row sharing a given start-list slot across one or more events, computing call/warmup times either as an absolute time or as N minutes before the start-list time, then returns the refreshed distance-info block for the affected slot's session/distance group.",
+            "themes": [
+                "scheduler",
+                "runarchery",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Item",
+                    "type": "array",
+                    "description": "Nested request structure: field-type => comma-joined 'team-event' codes => start-list timestamp => new value."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; outputs JSON via JsonOut()/jsonout() and terminates the request."
+            },
+            "dependencies": [
+                "safe_r_SQL",
+                "safe_w_sql",
+                "safe_fetch",
+                "safe_num_rows",
+                "StrSafe_DB",
+                "DistanceInfoData",
+                "JsonOut"
+            ],
+            "notes": "The most involved of this file's `Do<Type>Schedule` handlers — Run Archery groups its schedule by shared start-list slot rather than by a single session/distance row, so this function updates every ranking row matching that slot (respecting phase/pool/group boundaries) rather than a single record."
+        },
+        {
+            "id": "Scheduler/AjaxUpdate.php::DoESchedule::142",
+            "name": "DoESchedule",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/AjaxUpdate.php",
+            "line": 142,
+            "fileModifiedAt": "2025-10-27T20:07:23+00:00",
+            "signatureRaw": "function DoESchedule($Item)",
+            "paramsRaw": "$Item",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Dispatches an elimination-session schedule field change to DoQSchedule() with the elimination type code.",
+            "themes": [
+                "scheduler",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Item",
+                    "type": "array",
+                    "description": "The field/session/distance/value request structure for one elimination schedule field."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; delegates to DoQSchedule()."
+            },
+            "dependencies": [
+                "DoQSchedule"
+            ],
+            "notes": "Thin wrapper — qualification and elimination sessions share the same DistanceInformation-backed scheduling logic, distinguished only by the DiType code passed through."
+        },
+        {
+            "id": "Scheduler/AjaxUpdate.php::DoQSchedule::146",
+            "name": "DoQSchedule",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/AjaxUpdate.php",
+            "line": 146,
+            "fileModifiedAt": "2025-10-27T20:07:23+00:00",
+            "signatureRaw": "function DoQSchedule($Item, $Type='Q')",
+            "paramsRaw": "$Item, $Type='Q'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Dispatches a qualification (or elimination) session schedule field change to the matching LibScheduler.php helper based on which field was edited (day, warmup time/duration, start time, duration, shift, or free-text options/targets).",
+            "themes": [
+                "scheduler",
+                "qualification",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Item",
+                    "type": "array",
+                    "description": "A single-key map naming the changed field, whose value is the field/session/distance/value nested request structure."
+                },
+                {
+                    "name": "Type",
+                    "type": "string",
+                    "description": "'Q' for qualification or 'E' for elimination sessions."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; outputs JSON via jsonout() and terminates the request."
+            },
+            "dependencies": [
+                "InsertSchedDate",
+                "InsertSchedTime",
+                "InsertSchedDuration",
+                "InsertSchedShift",
+                "InsertSchedComment",
+                "jsonout"
+            ],
+            "notes": "The routing hub for both qualification and elimination schedule edits, called from the main switch in this file."
+        },
+        {
+            "id": "Scheduler/AjaxUpdate.php::DoTSchedule::177",
+            "name": "DoTSchedule",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/AjaxUpdate.php",
+            "line": 177,
+            "fileModifiedAt": "2025-10-27T20:07:23+00:00",
+            "signatureRaw": "function DoTSchedule($Item)",
+            "paramsRaw": "$Item",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Dispatches a team-final schedule field change to DoISchedule() with the team-event flag set.",
+            "themes": [
+                "scheduler",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Item",
+                    "type": "array",
+                    "description": "The field/phase/date/time/value request structure for one team-final schedule field."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; delegates to DoISchedule()."
+            },
+            "dependencies": [
+                "DoISchedule"
+            ],
+            "notes": "Thin wrapper — individual and team final schedules share the same FinSchedule/FinWarmup-backed logic, distinguished only by the team-event flag passed through."
+        },
+        {
+            "id": "Scheduler/AjaxUpdate.php::DoISchedule::181",
+            "name": "DoISchedule",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/AjaxUpdate.php",
+            "line": 181,
+            "fileModifiedAt": "2025-10-27T20:07:23+00:00",
+            "signatureRaw": "function DoISchedule($Item, $Team='0')",
+            "paramsRaw": "$Item, $Team='0'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Dispatches an individual (or team) final schedule field change to the matching LibScheduler.php helper based on which field was edited (day, start time, duration, shift, warmup time/duration, or free-text notes).",
+            "themes": [
+                "scheduler",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Item",
+                    "type": "array",
+                    "description": "A single-key map naming the changed field, whose value is the field/phase/date/time/value nested request structure."
+                },
+                {
+                    "name": "Team",
+                    "type": "string",
+                    "description": "'0' for individual finals or '1' for team finals."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; outputs JSON via jsonout() and terminates the request."
+            },
+            "dependencies": [
+                "ChangeFinSchedDate",
+                "ChangeFinSchedTime",
+                "ChangeFinSchedDuration",
+                "ChangeFinShift",
+                "ChangeFinSchedWarmTime",
+                "ChangeFinSchedWarmDuration",
+                "ChangeFinComment",
+                "jsonout"
+            ],
+            "notes": "The routing hub for both individual and team final schedule edits."
+        },
+        {
+            "id": "Scheduler/AjaxUpdate.php::DoZSchedule::211",
+            "name": "DoZSchedule",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/AjaxUpdate.php",
+            "line": 211,
+            "fileModifiedAt": "2025-10-27T20:07:23+00:00",
+            "signatureRaw": "function DoZSchedule($Item)",
+            "paramsRaw": "$Item",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Dispatches a free-text scheduler entry ('Z' rows — custom schedule blocks like ceremonies or breaks) field change to the matching LibScheduler.php helper based on which field was edited.",
+            "themes": [
+                "scheduler",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Item",
+                    "type": "array",
+                    "description": "A single-key map naming the changed field, whose value is the field/date/time/order/value nested request structure."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; outputs JSON via JsonOut() and terminates the request."
+            },
+            "dependencies": [
+                "InsertTextDate",
+                "InsertTextTime",
+                "InsertTextDuration",
+                "InsertTextShift",
+                "InsertText",
+                "JsonOut"
+            ],
+            "notes": "The routing hub for free-text scheduler entries, backed by the plain `Scheduler` table rather than DistanceInformation/FinSchedule."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::InsertTextDate::6",
+            "name": "InsertTextDate",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 6,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function InsertTextDate($Request)",
+            "paramsRaw": "$Request",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Moves a free-text scheduler row to a new date (accepting a 'dN' relative-day shorthand or a plain date), then returns the row's refreshed schedule-grid data at its new key.",
+            "themes": [
+                "scheduler",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested day/time/order => new date value request structure."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData(), including old/new composite keys for client-side row relocation."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_w_sql",
+                "safe_fetch",
+                "CleanDate",
+                "DistanceInfoData",
+                "out"
+            ],
+            "notes": "Free-text scheduler rows are keyed by (day, time, order) rather than an id, so moving the date requires the caller to relocate the row client-side using the returned old/new key pair. Fails via out() on a duplicate-key conflict (MySQL error 1062, swallowed by the safe_w_sql failure suppression list)."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::InsertTextTime::66",
+            "name": "InsertTextTime",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 66,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function InsertTextTime($Request)",
+            "paramsRaw": "$Request",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Changes a free-text scheduler row's start time (accepting either 'H:M' or a bare minutes-count shorthand), then returns the row's refreshed schedule-grid data at its new key.",
+            "themes": [
+                "scheduler",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested date/time/order => new time value request structure."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData(), including old/new composite keys."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_SQL",
+                "safe_fetch",
+                "DistanceInfoData",
+                "out"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::InsertTextDuration::110",
+            "name": "InsertTextDuration",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 110,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function InsertTextDuration($Request, $Order=false)",
+            "paramsRaw": "$Request, $Order=false",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Changes a free-text scheduler row's duration (or, when repurposed for ordering, its display order/priority), then returns its refreshed schedule-grid data.",
+            "themes": [
+                "scheduler",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested date/time/order => new value request structure."
+                },
+                {
+                    "name": "Order",
+                    "type": "bool",
+                    "description": "When true, updates the row's SchOrder field instead of SchDuration (and includes old/new relocation keys, since order is part of the row's composite key)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_SQL",
+                "safe_fetch",
+                "DistanceInfoData",
+                "out"
+            ],
+            "notes": "A single function serving two distinct fields (duration vs. order) via the $Order flag, since both are plain integer columns on the same row."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::InsertTextShift::148",
+            "name": "InsertTextShift",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 148,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function InsertTextShift($Request)",
+            "paramsRaw": "$Request",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Changes a free-text scheduler row's shift/delay value (minutes offset applied to the displayed schedule), then returns its refreshed schedule-grid data.",
+            "themes": [
+                "scheduler",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested date/time/order => new shift value request structure."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_SQL",
+                "safe_fetch",
+                "StrSafe_DB",
+                "DistanceInfoData",
+                "out"
+            ],
+            "notes": "References an undefined `$Order` variable in its SQL WHERE clause (a copy-paste leftover from InsertTextDuration()) — harmless in practice since PHP treats the undefined variable as falsy, always taking the `$OldOrder` branch, but worth flagging as dead/confusing code."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::InsertText::186",
+            "name": "InsertText",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 186,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function InsertText($Request, $Field)",
+            "paramsRaw": "$Request, $Field",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Saves a free-text scheduler row's title/subtitle/text/targets/location field, then returns its refreshed schedule-grid data.",
+            "themes": [
+                "scheduler",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested date/time/order => new text value request structure."
+                },
+                {
+                    "name": "Field",
+                    "type": "string",
+                    "description": "Which Scheduler column to update (Title/SubTitle/Text/Targets/Location)."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_SQL",
+                "safe_fetch",
+                "StrSafe_DB",
+                "DistanceInfoData"
+            ],
+            "notes": "The shared handler for every free-text (non-time) field on a scheduler row."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::InsertSchedDate::218",
+            "name": "InsertSchedDate",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 218,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function InsertSchedDate($Request, $Type='Q')",
+            "paramsRaw": "$Request, $Type='Q'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Sets or clears a qualification/elimination session-distance's scheduled date (accepting a 'dN' relative-day shorthand), upserting the DistanceInformation row (resetting start/duration/warmup/options when cleared), touching affected entries' main-info-update timestamp for qualification sessions, then returns the refreshed distance-info block.",
+            "themes": [
+                "scheduler",
+                "qualification",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested session => distance => new date value request structure."
+                },
+                {
+                    "name": "Type",
+                    "type": "string",
+                    "description": "'Q' for qualification or 'E' for elimination."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_w_affected_rows",
+                "safe_w_last_id",
+                "safe_r_SQL",
+                "safe_fetch",
+                "CleanDate",
+                "DistanceInfoData"
+            ],
+            "notes": "Touching `EnMainInfoUpdate` on affected entries lets other pages/exports detect that a schedule change may require re-syncing cached athlete-facing info (e.g. printed start lists)."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::InsertSchedTime::280",
+            "name": "InsertSchedTime",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 280,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function InsertSchedTime($Request, $Field='', $Type='Q')",
+            "paramsRaw": "$Request, $Field='', $Type='Q'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Sets a qualification/elimination session-distance's scheduled start or warmup time (accepting 'H:M', a bare-minutes shorthand, or — for warmup specifically — a negative-minutes-before-start shortcut that also sets the warmup duration), and when changing the main start time, shifts any existing warmup time by the same delta to keep it relatively positioned; upserts the row and returns the refreshed distance-info block.",
+            "themes": [
+                "scheduler",
+                "qualification",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested session => distance => new time value request structure."
+                },
+                {
+                    "name": "Field",
+                    "type": "string",
+                    "description": "'' to set the main start time (Di<>Start), or 'Warm' to set DiWarmStart."
+                },
+                {
+                    "name": "Type",
+                    "type": "string",
+                    "description": "'Q' for qualification or 'E' for elimination."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_w_sql",
+                "safe_fetch",
+                "safe_w_affected_rows",
+                "safe_w_last_id",
+                "AddMinutes",
+                "DistanceInfoData"
+            ],
+            "notes": "The negative-minutes shortcut ('-15' meaning '15 minutes before start') is a convenience input format shared with the Final/Team warmup-time editors elsewhere in the codebase."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::InsertSchedDuration::356",
+            "name": "InsertSchedDuration",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 356,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function InsertSchedDuration($Request, $Field='', $Type='Q')",
+            "paramsRaw": "$Request, $Field='', $Type='Q'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Sets a qualification/elimination session-distance's scheduled or warmup duration, upserting the row and returning the refreshed distance-info block.",
+            "themes": [
+                "scheduler",
+                "qualification",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested session => distance => new duration value request structure."
+                },
+                {
+                    "name": "Field",
+                    "type": "string",
+                    "description": "'' to set the main duration, or 'Warm' to set the warmup duration."
+                },
+                {
+                    "name": "Type",
+                    "type": "string",
+                    "description": "'Q' for qualification or 'E' for elimination."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_SQL",
+                "safe_fetch",
+                "DistanceInfoData"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::InsertSchedShift::378",
+            "name": "InsertSchedShift",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 378,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function InsertSchedShift($Request, $Type='Q')",
+            "paramsRaw": "$Request, $Type='Q'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Sets a qualification/elimination session-distance's schedule shift/delay value, upserting the row and returning the refreshed distance-info block.",
+            "themes": [
+                "scheduler",
+                "qualification",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested session => distance => new shift value request structure."
+                },
+                {
+                    "name": "Type",
+                    "type": "string",
+                    "description": "'Q' for qualification or 'E' for elimination."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_SQL",
+                "safe_fetch",
+                "StrSafe_DB",
+                "DistanceInfoData"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::InsertSchedComment::404",
+            "name": "InsertSchedComment",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 404,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function InsertSchedComment($Request, $Type='Q', $Field='Options')",
+            "paramsRaw": "$Request, $Type='Q', $Field='Options'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Sets a qualification/elimination session-distance's free-text field (notes/options or targets), upserting the row and returning the refreshed distance-info block.",
+            "themes": [
+                "scheduler",
+                "qualification",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested session => distance => new text value request structure."
+                },
+                {
+                    "name": "Type",
+                    "type": "string",
+                    "description": "'Q' for qualification or 'E' for elimination."
+                },
+                {
+                    "name": "Field",
+                    "type": "string",
+                    "description": "Which DistanceInformation column to update (defaults to 'Options')."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_SQL",
+                "safe_fetch",
+                "StrSafe_DB",
+                "DistanceInfoData"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::DistanceInfoData::425",
+            "name": "DistanceInfoData",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 425,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function DistanceInfoData($r='', $delete=false, $TextScheduler=false)",
+            "paramsRaw": "$r='', $delete=false, $TextScheduler=false",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Normalizes a fetched DistanceInformation/FinSchedule/Scheduler row (or a delete signal) into the flat JSON response shape the client-side scheduler expects, converting zero-value dates/times to empty strings, and appends the freshly-rendered full schedule grid HTML (and, if requested, the free-text scheduler table HTML).",
+            "themes": [
+                "scheduler",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "r",
+                    "type": "object|string",
+                    "description": "The fetched row to normalize, or '' if nothing was found."
+                },
+                {
+                    "name": "delete",
+                    "type": "bool",
+                    "description": "When true, marks the response as a delete even without a row, and flags 'del' in the output."
+                },
+                {
+                    "name": "TextScheduler",
+                    "type": "bool",
+                    "description": "When true, also includes the rendered free-text scheduler table HTML in the response."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "A flat JSON-ready response object (error, day/start/duration/calltime/warmtime/etc., relocation keys if present, sch HTML, and optionally txt HTML)."
+            },
+            "dependencies": [
+                "Scheduler class (getScheduleHTML())",
+                "getScheduleTexts",
+                "$CFG"
+            ],
+            "notes": "The single shared response-building function called by every other write-helper in this file — since each caller's SQL SELECT can alias different source columns (DistanceInformation's Di* vs FinSchedule/FinWarmup's Fs*/Fw* vs Scheduler's Sch*) to the same Di-prefixed aliases, this one function can normalize all three table families uniformly."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::ChangeFinSchedDate::465",
+            "name": "ChangeFinSchedDate",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 465,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function ChangeFinSchedDate($Request, $Team='0')",
+            "paramsRaw": "$Request, $Team='0'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Moves an individual/team final phase's matches (and any associated warmup) to a new date (accepting a 'dN' relative-day shorthand), updating both FinSchedule and FinWarmup for every match in that phase sharing the old date/time, then returns the refreshed distance-info block for the new slot.",
+            "themes": [
+                "scheduler",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested phase => date => time => new date value request structure."
+                },
+                {
+                    "name": "Team",
+                    "type": "string",
+                    "description": "'0' for individual finals or '1' for team finals."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_sql",
+                "safe_fetch",
+                "CleanDate",
+                "DistanceInfoData"
+            ],
+            "notes": "A commented-out delete-on-empty branch is preserved above the active code, suggesting clearing a final's date was intentionally disabled rather than removed."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::ChangeFinSchedTime::537",
+            "name": "ChangeFinSchedTime",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 537,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function ChangeFinSchedTime($Request, $Team='0')",
+            "paramsRaw": "$Request, $Team='0'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Changes an individual/team final phase's match start time, shifting any associated warmup time by the same delta to keep it relatively positioned, updating both FinSchedule and FinWarmup, then returns the refreshed distance-info block for the new slot.",
+            "themes": [
+                "scheduler",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested phase => date => time => new time value request structure."
+                },
+                {
+                    "name": "Team",
+                    "type": "string",
+                    "description": "'0' for individual finals or '1' for team finals."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_sql",
+                "safe_fetch",
+                "DistanceInfoData"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::ChangeFinSchedWarmTime::611",
+            "name": "ChangeFinSchedWarmTime",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 611,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function ChangeFinSchedWarmTime($Request, $Team='0', $Warmup=false)",
+            "paramsRaw": "$Request, $Team='0', $Warmup=false",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Sets, moves, or deletes one warmup slot for an individual/team final phase's match: an empty value deletes the warmup row, an existing 5-character warmup key updates it in place (optionally recomputing its duration from a negative-minutes-before-start shortcut), and any other key inserts a brand-new warmup row for every match sharing the phase/date/time.",
+            "themes": [
+                "scheduler",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested phase => date => time => warmup-key => new value request structure."
+                },
+                {
+                    "name": "Team",
+                    "type": "string",
+                    "description": "'0' for individual finals or '1' for team finals."
+                },
+                {
+                    "name": "Warmup",
+                    "type": "bool",
+                    "description": "Accepted but unused parameter."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData(), including field-name relocation keys and a composite `newId` for client-side row tracking."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_sql",
+                "safe_fetch",
+                "AddMinutes",
+                "DistanceInfoData"
+            ],
+            "notes": "Unlike qualification sessions (which have exactly one warmup slot per distance), a final's match can have multiple independent warmup entries — hence the extra warmup-key level of nesting and the insert-vs-update-vs-delete branching based on the key's shape."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::ChangeFinSchedDuration::708",
+            "name": "ChangeFinSchedDuration",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 708,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function ChangeFinSchedDuration($Request, $Team='0')",
+            "paramsRaw": "$Request, $Team='0'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Changes an individual/team final phase's match scheduled length, then returns the refreshed distance-info block.",
+            "themes": [
+                "scheduler",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested phase => date => time => new duration value request structure."
+                },
+                {
+                    "name": "Team",
+                    "type": "string",
+                    "description": "'0' for individual finals or '1' for team finals."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_sql",
+                "safe_fetch",
+                "DistanceInfoData"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::ChangeFinSchedWarmDuration::746",
+            "name": "ChangeFinSchedWarmDuration",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 746,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function ChangeFinSchedWarmDuration($Request, $Team='0')",
+            "paramsRaw": "$Request, $Team='0'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Changes the duration of one existing warmup slot for an individual/team final phase's match, then returns the refreshed distance-info block.",
+            "themes": [
+                "scheduler",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested phase => date => time => warmup-key => new duration value request structure."
+                },
+                {
+                    "name": "Team",
+                    "type": "string",
+                    "description": "'0' for individual finals or '1' for team finals."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData(), including field-name relocation keys and a composite `newId`."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_sql",
+                "safe_fetch",
+                "DistanceInfoData"
+            ],
+            "notes": "Silently returns nothing if the warmup key isn't the expected 5-character 'HH:MM' shape — only handles updating an already-existing warmup slot, unlike ChangeFinSchedWarmTime() which also handles insert/delete."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::ChangeFinShift::792",
+            "name": "ChangeFinShift",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 792,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function ChangeFinShift($Request, $Team='0')",
+            "paramsRaw": "$Request, $Team='0'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Changes an individual/team final phase's match schedule shift/delay value, then returns the refreshed distance-info block.",
+            "themes": [
+                "scheduler",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested phase => date => time => new shift value request structure."
+                },
+                {
+                    "name": "Team",
+                    "type": "string",
+                    "description": "'0' for individual finals or '1' for team finals."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData()."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_sql",
+                "safe_fetch",
+                "StrSafe_DB",
+                "DistanceInfoData"
+            ],
+            "notes": ""
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::ChangeFinComment::834",
+            "name": "ChangeFinComment",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 834,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function ChangeFinComment($Request, $Team='0')",
+            "paramsRaw": "$Request, $Team='0'",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Saves the free-text options/notes for one existing warmup slot of an individual/team final phase's match, then returns the refreshed distance-info block.",
+            "themes": [
+                "scheduler",
+                "elimination",
+                "scheduling"
+            ],
+            "parameters": [
+                {
+                    "name": "Request",
+                    "type": "array",
+                    "description": "Nested phase => date => time => warmup-key => new notes value request structure."
+                },
+                {
+                    "name": "Team",
+                    "type": "string",
+                    "description": "'0' for individual finals or '1' for team finals."
+                }
+            ],
+            "returns": {
+                "type": "array",
+                "description": "Result from DistanceInfoData(), including field-name relocation keys and a composite `newId`."
+            },
+            "dependencies": [
+                "safe_w_sql",
+                "safe_r_sql",
+                "safe_fetch",
+                "StrSafe_DB",
+                "DistanceInfoData"
+            ],
+            "notes": "Returns an explicit error array (rather than falling through to the function's own default) if the warmup key isn't the expected 5-character shape."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::out::880",
+            "name": "out",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 880,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function out($Value=array('error' => 1))",
+            "paramsRaw": "$Value=array('error' => 1)",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Outputs a flat associative array as a minimal XML response (CDATA-wrapped field values) and terminates the request.",
+            "themes": [
+                "scheduler"
+            ],
+            "parameters": [
+                {
+                    "name": "Value",
+                    "type": "array",
+                    "description": "Field name => value pairs to output; defaults to a generic error response."
+                }
+            ],
+            "returns": {
+                "type": "void",
+                "description": "No return value; echoes XML and calls die()."
+            },
+            "dependencies": [
+                "header",
+                "die"
+            ],
+            "notes": "A legacy XML-response path used only by InsertTextDate()/InsertTextTime()/InsertTextDuration() on failure — every successful path in this file returns a plain array consumed as JSON by the caller instead."
+        },
+        {
+            "id": "Scheduler/LibScheduler.php::getScheduleTexts::891",
+            "name": "getScheduleTexts",
+            "class": null,
+            "side": "server",
+            "file": "Scheduler/LibScheduler.php",
+            "line": 891,
+            "fileModifiedAt": "2026-04-23T09:28:39+00:00",
+            "signatureRaw": "function getScheduleTexts()",
+            "paramsRaw": "",
+            "returnTypeRaw": null,
+            "modifiers": [],
+            "docComment": null,
+            "enriched": true,
+            "catalogedAt": "2026-09-15T15:32:41+00:00",
+            "description": "Renders the free-text scheduler ('Z' row) editing table: a blank 'add new entry' row plus one editable row per existing entry (date/time/order/duration/shift/title/subtitle/text/targets/location fields, each wired to save via AJAX on change, with delete and advanced-options icons).",
+            "themes": [
+                "scheduler",
+                "ui-behavior"
+            ],
+            "parameters": [],
+            "returns": {
+                "type": "string",
+                "description": "HTML table rows markup for the free-text scheduler editor."
+            },
+            "dependencies": [
+                "safe_r_sql",
+                "safe_fetch",
+                "get_text",
+                "htmlentities",
+                "$CFG"
+            ],
+            "notes": "Called by DistanceInfoData() when `TextScheduler` is requested, to refresh the free-text scheduler panel alongside the main distance-based schedule grid."
+        }
+    ]
+}

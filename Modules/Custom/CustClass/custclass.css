@@ -1,0 +1,27 @@
+.cc-list td { vertical-align: middle; }
+.cc-cats { max-width: 32em; }
+.cc-filter { font-family: monospace; font-size: .8em; color: #777; word-break: break-all; }
+.cc-nowrap { white-space: nowrap; }
+.cc-actions { margin: 8px 0; }
+.cc-box { border: 1px solid #99a; border-radius: 4px; padding: 10px; margin: 10px 0; }
+.cc-box[hidden] { display: none; }
+.cc-box h3 { margin: 0 0 8px; }
+.cc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 8px 0; }
+.cc-row fieldset { border: 1px solid #bbc; border-radius: 4px; }
+.cc-diam { width: 5em; }
+.cc-help { color: #555; margin: 8px 0 4px; }
+.cc-grid-wrap, .cc-scroll { overflow: auto; }
+.cc-scroll { max-height: 20em; margin-bottom: 8px; }
+.cc-grid { border-collapse: collapse; }
+.cc-grid th, .cc-grid td { border: 1px solid #ccd; padding: 2px 5px; text-align: center; }
+.cc-grid th { background: #eef; }
+.cc-grid .cc-col, .cc-grid .cc-rowh { cursor: pointer; user-select: none; }
+.cc-grid th:hover { background: #dde; }
+.cc-grid td.cc-on { background: #cdeccd; }
+.cc-grid td.cc-off { background: #ddd; }
+.cc-regexp { flex: 1 1 30em; }
+.cc-regexp input { display: block; width: 100%; font-family: monospace; box-sizing: border-box; }
+.cc-alert { background: #fff3cd; border: 1px solid #e0c36a; border-radius: 4px; padding: 6px 10px; margin: 6px 0; }
+.cc-alert ul { margin: 4px 0; max-height: 10em; overflow: auto; }
+.cc-ok { background: #e4f4e4; border: 1px solid #9c9; border-radius: 4px; padding: 6px 10px; margin: 6px 0; }
+.cc-error { color: #b00; font-weight: bold; }

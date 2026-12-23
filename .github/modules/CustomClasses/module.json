@@ -1,0 +1,5 @@
+{
+  "name": "CustomClasses",
+  "version": "1.0",
+  "paths": ["Modules/Custom/CustClass"]
+}

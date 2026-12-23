@@ -1,0 +1,5 @@
+{
+  "name": "DragDropTarget",
+  "version": "2.0",
+  "paths": ["Modules/DragDropTarget", "Common/Languages/*/DragDropTarget.php"]
+}

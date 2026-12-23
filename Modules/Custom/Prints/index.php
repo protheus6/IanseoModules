@@ -240,121 +240,233 @@ foreach ($_fstSessions as $_sk => $_s) {
 $_fstFilledParam = $_fstFilled ? '&amp;ScoreFilled=1' : '';
 $_fstQRParam     = ($_iskIsNgLite && !$_fstFilled) ? '&amp;QRCode[]=ISK-NG' : '';
 
+// ── Données pour « Résultats Finales » ─────────────────────────────────────────
+// Seules les épreuves principales (sans épreuve parente) sont listées. Le PDF
+// PrnBracketFull.php gère tout le reste : poules Round Robin s'il y en a, puis
+// le tableau complet avec toutes les sous-épreuves de classement.
+$_resRoots  = array(0 => array(), 1 => array());
+$_resEvents = array(0 => array(), 1 => array());
+$_resRs = safe_r_sql(
+	'SELECT EvCode, EvEventName, EvTeamEvent, EvCodeParent'
+	. ' FROM Events'
+	. ' WHERE EvTournament=' . StrSafe_DB($_SESSION['TourId'])
+	. '   AND (EvFinalFirstPhase!=0 OR EvElimType=5)'
+	. ' ORDER BY EvProgr, EvCode'
+);
+while ($_resRow = safe_fetch($_resRs)) {
+	$_resEvents[$_resRow->EvTeamEvent ? 1 : 0][$_resRow->EvCode] = $_resRow;
+}
+safe_free_result($_resRs);
+foreach ($_resEvents as $_resTeam => $_resList) {
+	foreach ($_resList as $_resCode => $_resEv) {
+		$_resParent = (string)$_resEv->EvCodeParent;
+		if ($_resParent === '' || $_resParent === (string)$_resCode || !isset($_resList[$_resParent])) {
+			$_resRoots[$_resTeam][$_resCode] = $_resEv;
+		}
+	}
+	// Parentés en boucle (données incohérentes) : tout afficher plutôt que rien
+	if (!$_resRoots[$_resTeam] && $_resList) $_resRoots[$_resTeam] = $_resList;
+}
+
+// ── Données pour les Poules (Round Robin) : feuilles de marque et tableaux croisés ──
+// Filtres : rri_* (individuels) et rrt_* (équipes), comme fsc_* / fst_* pour les finales
+require_once(__DIR__ . '/PrnPoolGrid.inc.php');
+$_rrFilters = array();
+$_rrGrids   = array();
+$_rrEvents  = array();
+$_rrQr      = pg_qrApis(); // QR code ISK : API disponibles + coché par défaut (comme l'écran ianseo)
+foreach (array(0 => 'rri', 1 => 'rrt') as $_rrTeam => $_rrSec) {
+	$_rrFilters[$_rrTeam] = array(
+		'today'      => !empty($_GET[$_rrSec . '_today']),
+		'unfinished' => !empty($_GET[$_rrSec . '_unfinished']),
+		'filled'     => !empty($_GET[$_rrSec . '_filled']),
+		'qr'         => pg_qrChecked($_rrSec, $_rrQr),
+		'qrApis'     => $_rrQr['apis'],
+	);
+	$_rrEvents[$_rrTeam] = pg_poolEvents($_SESSION['TourId'], $_rrTeam);
+	$_rrGrids[$_rrTeam]  = $_rrEvents[$_rrTeam]
+		? pg_buildScoreGrid(pg_fetchMatchRows($_SESSION['TourId'], $_rrTeam), array(
+			'today'      => $_rrFilters[$_rrTeam]['today'] ? date('Y-m-d') : '',
+			'unfinished' => $_rrFilters[$_rrTeam]['unfinished'],
+		))
+		: array('rows' => array(), 'rounds' => array(), 'cells' => array(), 'events' => array());
+}
+
+/**
+ * Liste « Résultats Finales » sur une seule ligne, comme les autres sections :
+ * « Toutes les épreuves », puis un lien par épreuve principale (nom complet en
+ * info-bulle). Le PDF contient Round Robin, tableau complet et sous-épreuves.
+ */
+function _prnResList($roots, $team, $pdfImg) {
+	if (empty($roots)) {
+		echo '<em class="pr-empty-msg">Aucune épreuve avec tableau ou Round Robin.</em>';
+		return;
+	}
+	$url = 'PrnBracketFull.php?Team=' . ($team ? 1 : 0);
+	echo '<div class="pr-list">';
+	echo '<a href="' . $url . '" class="pr-btn" target="PrintOut">' . $pdfImg . ' Toutes les épreuves</a>';
+	foreach ($roots as $code => $ev) {
+		
+		echo '	<a href="' . $url . '&amp;Event[]=' . rawurlencode($code) . '" class="pr-btn" target="PrintOut"'
+			. ' title="' . htmlspecialchars($code . ' - ' . get_text($ev->EvEventName, '', '', true)) . '">'
+			. $pdfImg . ' ' . htmlspecialchars($code) . '</a>';
+	}
+	echo '</div>';
+}
+
+// ── Affichage ────────────────────────────────────────────────────────────────
+
+$pdf_img   = '<span class="pr-pdf" aria-hidden="true">PDF</span>';
+$pdf_mini  = '<span class="pr-pdf pr-pdf-mini" aria-hidden="true">PDF</span>';
+$pdf_empty = '<span class="pr-pdf pr-pdf-mini pr-pdf-off" aria-hidden="true">PDF</span>';
+
+/**
+ * Ouvre un bloc dépliable : $class = 'pr-group' (grande section) ou 'pr-sub'.
+ * data-acc sert de clé pour conserver l'état replié (paramètre d'URL acc=).
+ */
+function _prnOpen($class, $title, $collapsed = false) {
+	$t = htmlspecialchars($title);
+	echo '<section class="' . $class . ($collapsed ? ' collapsed' : '') . '" data-acc="' . $t . '">'
+		. '<button type="button" class="pr-head" aria-expanded="' . ($collapsed ? 'false' : 'true') . '">'
+		. '<span class="pr-chevron" aria-hidden="true"></span>'
+		. '<span class="pr-title">' . $t . '</span>'
+		. '<span class="pr-toggle" aria-hidden="true"></span>'
+		. '</button>'
+		. '<div class="pr-body">';
+}
+
+function _prnClose() {
+	echo '</div></section>';
+}
+
+/** Bouton d'ouverture d'un PDF dans un nouvel onglet ($url déjà échappée). */
+function _prnLink($url, $label, $attrs = '') {
+	global $pdf_img;
+	echo '<a href="' . $url . '" class="pr-btn" target="PrintOut"' . $attrs . '>' . $pdf_img . ' ' . $label . '</a>';
+}
+
+/** En-tête du tableau des finales : une colonne par session (date puis heure). */
+function _prnGridHead($sessions, $firstLabel) {
+	echo '<tr><th>' . $firstLabel . '</th>';
+	foreach ($sessions as $ses) {
+		$parts = explode(' ', trim($ses['label']), 3);
+		$time = array_pop($parts);
+		echo '<th>' . htmlspecialchars(implode(' ', $parts)) . '<br>' . htmlspecialchars($time) . '</th>';
+	}
+	echo '</tr>';
+}
+
+/**
+ * Filtres + tableau des feuilles de marque de finales (individuel ou équipe).
+ * $c : section ('ind'|'team'), prefix ('fsc'|'fst'), formId, sessions, events,
+ *      today, unfinished, filled, keep (filtres de l'autre tableau à préserver),
+ *      baseUrl, qrParam, filledParam, bottomLabel.
+ */
+function _prnFinalsSheets($c) {
+	global $pdf_img, $pdf_mini, $pdf_empty;
+	$p = $c['prefix'];
+
+	echo '<form method="get" action="" id="' . $c['formId'] . '" class="pr-options">';
+	$filters = array(
+		'today'      => 'Programme du jour',
+		'unfinished' => 'Masquer les tours terminés',
+		'filled'     => 'Avec scores',
+	);
+	foreach ($filters as $key => $label) {
+		echo '<label><input type="checkbox" name="' . $p . '_' . $key . '" value="1"' . ($c[$key] ? ' checked' : '')
+			. ' onchange="accSaveAndSubmit(\'' . $c['formId'] . '\')">' . $label . '</label>';
+	}
+	foreach ($c['keep'] as $name => $active) {
+		if ($active) echo '<input type="hidden" name="' . $name . '" value="1">';
+	}
+	echo pg_hiddenFilters(array('rri_', 'rrt_')); // filtres des poules
+	echo '<button type="submit" class="pr-refresh">Actualiser</button>';
+	echo '</form>';
+
+	if (empty($c['sessions'])) {
+		echo '<p class="pr-empty-msg">Aucune session à afficher.</p>';
+		return;
+	}
+
+	echo '<div class="pr-legend">'
+		. '<span class="cell-done">&#10003;&nbsp;Terminé</span>'
+		. '<span class="cell-ongoing">&#9654;&nbsp;En cours</span>'
+		. '<span class="cell-waiting">&#9679;&nbsp;En attente</span>'
+		. '<span class="pr-note">' . $pdf_empty . ' Archers pas encore connus</span>'
+		. '</div>';
+
+	echo '<div class="pr-scroll"><table class="pr-grid">';
+	_prnGridHead($c['sessions'], 'Catégorie');
+
+	// Une ligne par catégorie
+	foreach ($c['events'] as $evCode) {
+		echo '<tr><td class="pr-cat">'
+			. '<a href="' . $c['baseUrl'] . '?Event=' . urlencode($evCode) . '&amp;ScoreFilled=1" target="PrintOut" title="' . htmlspecialchars($evCode) . '">'
+			. htmlspecialchars($evCode) . ' ' . $pdf_mini . '</a></td>';
+		foreach ($c['sessions'] as $sesKey => $ses) {
+			if (!isset($ses['cells'][$evCode])) {
+				echo '<td class="pr-empty">&mdash;</td>';
+				continue;
+			}
+			$cell = $ses['cells'][$evCode];
+			$phases = $cell['phases'];
+			$phPart = count($phases) === 1
+				? '&amp;Phase=' . $phases[0]
+				: '&amp;Phase[]=' . implode('&amp;Phase[]=', $phases);
+			// Phase(s) de cette cellule
+			$tip = implode('+', array_map(function($ph) {
+				return get_text(namePhase(max([32,$ph]), $ph) . '_Phase');
+			}, $phases));
+			$url = $c['baseUrl'] . '?Event=' . urlencode($evCode) . $phPart . '&amp;Barcode=1' . $c['qrParam'] . $c['filledParam'];
+			echo '<td class="cell-' . ($cell['status'] ?? 'waiting') . '" data-section="' . $c['section'] . '" data-ses="' . htmlspecialchars($sesKey) . '" data-ev="' . htmlspecialchars($evCode) . '">'
+				. '<a href="' . $url . '" target="PrintOut" title="' . htmlspecialchars($tip) . '">'
+				. ($cell['printable'] ? $pdf_img : $pdf_empty)
+				. '<small>' . htmlspecialchars($tip) . '</small>'
+				. '</a></td>';
+		}
+		echo '</tr>';
+	}
+
+	_prnGridHead($c['sessions'], $c['bottomLabel']);
+
+	// Ligne du bas : toutes catégories, par session (x_Session suffit à PDFScoreMatch)
+	echo '<tr class="pr-total"><td class="pr-cat">'
+		. '<a href="' . $c['baseUrl'] . '?ScoreFilled=1" target="PrintOut" title="Toutes catégories">Toutes catégories ' . $pdf_mini . '</a></td>';
+	foreach ($c['sessions'] as $sesKey => $ses) {
+		$url = $c['baseUrl'] . '?x_Session=' . urlencode($sesKey) . '&amp;Barcode=1' . $c['qrParam'] . $c['filledParam'];
+		echo '<td class="cell-' . ($ses['status'] ?? 'waiting') . '" data-section="' . $c['section'] . '" data-ses="' . htmlspecialchars($sesKey) . '" data-ses-total="1">'
+			. '<a href="' . $url . '" target="PrintOut">' . ($ses['printable'] ? $pdf_img : $pdf_empty) . '</a></td>';
+	}
+	echo '</tr></table></div>';
+}
+
 $IncludeJquery = true;
 include('Common/Templates/head.php');
 
-$pdf_img = '<img src="../../../Common/Images/pdf.gif" border="0">';
-
-// ── Styles et script accordéon ────────────────────────────────────────────────
-echo '<style>
-/* ── Accordéon grandes sections (Title) ── */
-.acc-title { cursor:pointer; user-select:none; }
-.acc-title th { position: relative; text-align: center; }
-.acc-title th::after {
-    content: "▲";
-    position: absolute;
-    right: 10px; top: 50%;
-    transform: translateY(-50%);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px; height: 22px;
-    background: rgba(255,255,255,0.25);
-    border-radius: 50%;
-    font-size: 0.7em;
-    transition: transform 0.25s ease;
-}
-.acc-title.collapsed th::after { transform: translateY(-50%) rotate(180deg); }
-
-/* ── Accordéon sous-sections (SubTitle) ── */
-.acc-header { cursor:pointer; user-select:none; }
-.acc-header th { position: relative; text-align: center; }
-.acc-header th::after {
-    content: "▲";
-    position: absolute;
-    right: 10px; top: 50%;
-    transform: translateY(-50%);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px; height: 20px;
-    background: rgba(255,255,255,0.2);
-    border-radius: 50%;
-    font-size: 0.65em;
-    transition: transform 0.25s ease;
-}
-.acc-header.collapsed th::after { transform: translateY(-50%) rotate(180deg); }
-
-.acc-body.collapsed { display: none; }
-
-/* ── Statut des cellules feuilles de marque ── */
-.cell-done    { background:#d4edda !important; outline:2px solid #28a745; border-radius:4px; transition: background 0.5s ease, outline-color 0.5s ease; }
-.cell-ongoing { background:#cce5ff !important; outline:2px solid #0066cc; border-radius:4px; transition: background 0.5s ease, outline-color 0.5s ease; }
-.cell-waiting { background:#fff3cd !important; outline:2px solid #d4a017; border-radius:4px; transition: background 0.5s ease, outline-color 0.5s ease; }
-</style>';
+echo '<link rel="stylesheet" type="text/css" href="prints.css?v=' . filemtime(__DIR__ . '/prints.css') . '">';
 echo '<script>
 $(function(){
 
-    // ── Lecture de l\'état accordéon depuis l\'URL ────────────────────────────
-    // Format : acc=titre1,titre2,... (titres des sections collapsed, encodés)
+    // ── État replié conservé dans l\'URL (acc=, liste des titres repliés) ────
     function getCollapsedFromUrl() {
-        var params = new URLSearchParams(window.location.search);
-        var raw = params.get("acc");
+        var raw = new URLSearchParams(window.location.search).get("acc");
         if (!raw) return [];
         try { return JSON.parse(decodeURIComponent(raw)); } catch(e) { return []; }
     }
 
-    function buildAccParam() {
-        var collapsed = [];
-        $(".acc-title, .acc-header").each(function(){
-            if ($(this).hasClass("collapsed")) {
-                collapsed.push($(this).find("th").first().text().trim());
-            }
-        });
-        return encodeURIComponent(JSON.stringify(collapsed));
+    function setCollapsed($block, state) {
+        $block.toggleClass("collapsed", state);
+        $block.children(".pr-head").attr("aria-expanded", state ? "false" : "true");
     }
 
-    // Injecter le paramètre acc= dans un formulaire avant submit
-    function injectAccParam(form) {
-        var existing = form.querySelector("input[name=\'acc\']");
-        if (existing) existing.parentNode.removeChild(existing);
-        var inp = document.createElement("input");
-        inp.type = "hidden";
-        inp.name = "acc";
-        inp.value = buildAccParam();
-        form.appendChild(inp);
-    }
-
-    // ── Restauration au chargement ───────────────────────────────────────────
     var collapsed = getCollapsedFromUrl();
-    if (collapsed.length > 0) {
-        // Passe 1 : grandes sections
-        $(".acc-title").each(function(){
-            var id = $(this).find("th").first().text().trim();
-            if (collapsed.indexOf(id) !== -1) {
-                $(this).addClass("collapsed");
-                $(this).nextUntil(".acc-title").addClass("collapsed");
-            }
-        });
-        // Passe 2 : sous-sections visibles uniquement
-        $(".acc-header").each(function(){
-            if ($(this).hasClass("collapsed")) return; // déjà caché par parent
-            var id = $(this).find("th").first().text().trim();
-            if (collapsed.indexOf(id) !== -1) {
-                $(this).addClass("collapsed");
-                $(this).nextUntil(".acc-header, .acc-title").addClass("collapsed");
-            }
-        });
-    }
-
-    // ── Clics accordéon ──────────────────────────────────────────────────────
-    $(".acc-header").on("click", function(){
-        $(this).toggleClass("collapsed");
-        $(this).nextUntil(".acc-header, .acc-title").toggleClass("collapsed");
+    $(".prn [data-acc]").each(function(){
+        if (collapsed.indexOf($(this).attr("data-acc")) !== -1) setCollapsed($(this), true);
     });
-    $(".acc-title").on("click", function(){
-        $(this).toggleClass("collapsed");
-        $(this).nextUntil(".acc-title").toggleClass("collapsed");
+
+    $(".prn .pr-head").on("click", function(){
+        var $block = $(this).parent();
+        setCollapsed($block, !$block.hasClass("collapsed"));
     });
 
     // ── Injection du paramètre acc= dans les formulaires de filtres ──────────
@@ -363,58 +475,46 @@ $(function(){
     });
 });
 
-// Appelé par onchange des checkboxes (inline) — injecte acc= puis soumet
-function accSaveAndSubmit(formId) {
-    var form = document.getElementById(formId);
-    // Construire la liste des collapsed
+function injectAccParam(form) {
     var collapsed = [];
-    document.querySelectorAll(".acc-title, .acc-header").forEach(function(el){
-        if (el.classList.contains("collapsed")) {
-            var th = el.querySelector("th");
-            if (th) collapsed.push(th.textContent.trim());
-        }
+    document.querySelectorAll(".prn [data-acc].collapsed").forEach(function(el){
+        collapsed.push(el.getAttribute("data-acc"));
     });
-    // Injecter dans le formulaire
     var existing = form.querySelector("input[name=\'acc\']");
     if (existing) existing.parentNode.removeChild(existing);
     var inp = document.createElement("input");
     inp.type = "hidden"; inp.name = "acc";
     inp.value = encodeURIComponent(JSON.stringify(collapsed));
     form.appendChild(inp);
+}
+
+// Appelé par onchange des checkboxes (inline) — injecte acc= puis soumet
+function accSaveAndSubmit(formId) {
+    var form = document.getElementById(formId);
+    injectAccParam(form);
     form.submit();
 }
 </script>';
 
-echo '<table class="Tabella">';
-echo '<tbody>';
+echo '<div class="prn">';
 
-// ── Titre ─────────────────────────────────────────────────────────────────────
-echo '<tr class="acc-title"><th class="Title">Impressions</th></tr>';
+// ═════════════════════════════════════════════════════════════════════════════
+_prnOpen('pr-group', 'Impressions');
 
 // ── Général ───────────────────────────────────────────────────────────────────
-echo '<tr class="acc-header"><th class="SubTitle">Général</th></tr>';
-echo '<tr class="acc-body"><td class="Center" style="padding:8px">';
-
-echo '	<a href="../../../Scheduler/PrnScheduler.php?PageBreaks=&Finalists=1" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Programme</a>';
-echo '	&nbsp;&nbsp;';
-echo '	<a href="../../../Partecipants/PrnStatClasses.php" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Statistiques Catégories</a>';
-echo '	&nbsp;&nbsp;';
-echo '	<a href="../../../Partecipants/PrnStatEvents.php" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Statistiques Épreuves</a>';
-echo '	&nbsp;&nbsp;';
-echo '	<a href="../../../Tournament/PrnStaffField.php" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Liste Arbitres</a>';
-echo '	&nbsp;&nbsp;';
-
-echo '	<a href="../../../Partecipants/PrnBirthday.php" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Anniversaires</a>';
-
-echo '	<br >';
-echo '	<a style="margin:5px" href="../../../Partecipants/PrnCategory.php" class="Link generalCatLink" id="generalCatLink" target="PrintOut">' . $pdf_img . '&nbsp;Liste Archers</a>';
-echo '	<br style="margin:6px 0 2px">';
-echo '	<label style="vertical-align:middle;font-size:0.9em">Région/Dépt :&nbsp;';
-echo '		<input type="text" id="generalCoFilter" maxlength="4" pattern="\d{2}(\d{2})?" style="width:5em;text-align:center" placeholder="ex:&nbsp;0893">';
-echo '	</label>'; 	
-
-
-echo '</td></tr>';
+_prnOpen('pr-sub', 'Général');
+echo '<div class="pr-list">';
+_prnLink('../../../Scheduler/PrnScheduler.php?PageBreaks=&Finalists=1', 'Programme');
+_prnLink('../../../Partecipants/PrnStatClasses.php', 'Statistiques Catégories');
+_prnLink('../../../Partecipants/PrnStatEvents.php', 'Statistiques Épreuves');
+_prnLink('../../../Tournament/PrnStaffField.php', 'Liste Arbitres');
+_prnLink('../../../Partecipants/PrnBirthday.php', 'Anniversaires');
+echo '</div>';
+echo '<div class="pr-options pr-gap">';
+_prnLink('../../../Partecipants/PrnCategory.php', 'Liste Archers', ' id="generalCatLink"');
+echo '<label>Région/Dépt : <input type="text" id="generalCoFilter" maxlength="4" pattern="\d{2}(\d{2})?" class="pr-code" placeholder="ex:&nbsp;0893"></label>';
+echo '</div>';
+_prnClose();
 echo '<script>
 (function(){
     function _updateCatLink() {
@@ -432,42 +532,43 @@ echo '<script>
 })();
 </script>';
 
-// ── Greffe ─────────────────────────────────────────────────────────────────────
-echo '<tr class="acc-header"><th class="SubTitle">Greffe</th></tr>';
-echo '<tr class="acc-body"><td class="Center" style="padding:8px">';
-echo '	<a href="../../../Partecipants/PrnAlphabetical.php?tf=1" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Tous les départs</a>';
+// ── Greffe ────────────────────────────────────────────────────────────────────
+_prnOpen('pr-sub', 'Greffe');
+echo '<div class="pr-list">';
+_prnLink('../../../Partecipants/PrnAlphabetical.php?tf=1', 'Tous les départs');
 foreach ($_sessions as $s) {
-	echo '	&nbsp;&nbsp;';
-	echo '	<a href="../../../Partecipants/PrnAlphabetical.php?Session=' . $s->SesOrder . '&amp;tf=1" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;' . htmlspecialchars($s->Descr) . '</a>';
+	_prnLink('../../../Partecipants/PrnAlphabetical.php?Session=' . $s->SesOrder . '&amp;tf=1', htmlspecialchars($s->Descr));
 }
-echo '</td></tr>';
+echo '</div>';
+_prnClose();
 
-// ── Paiements ─────────────────────────────────────────────────────────────────────
-echo '<tr class="acc-header  collapsed"><th class="SubTitle">Status Paiements</th></tr>';
-echo '<tr class="acc-body collapsed"><td class="Center" style="padding:8px">';
-echo '	<a href="../../../Accreditation/PrnAlphabetical.php?OperationType=Payments&Submit=Ok" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Tous les départs</a>';
+// ── Paiements ─────────────────────────────────────────────────────────────────
+_prnOpen('pr-sub', 'Status Paiements', true);
+echo '<div class="pr-list">';
+_prnLink('../../../Accreditation/PrnAlphabetical.php?OperationType=Payments&Submit=Ok', 'Tous les départs');
 foreach ($_sessions as $s) {
-	echo '	&nbsp;&nbsp;';
-	echo '	<a href="../../../Accreditation/PrnAlphabetical.php?OperationType=Payments&Submit=Ok&Session=' . $s->SesOrder . '" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;' . htmlspecialchars($s->Descr) . '</a>';
+	_prnLink('../../../Accreditation/PrnAlphabetical.php?OperationType=Payments&Submit=Ok&Session=' . $s->SesOrder, htmlspecialchars($s->Descr));
 }
-echo '</td></tr>';
+echo '</div>';
+_prnClose();
 
-
-// ── Control materiel ─────────────────────────────────────────────────────────────────────
-echo '<tr class="acc-header collapsed"><th class="SubTitle">Control matériel</th></tr>';
-echo '<tr class="acc-body collapsed"><td class="Center" style="padding:8px">';
-echo '	<a href="../../../Accreditation/PrnSession.php?OperationType=ControlMaterial&Submit=Ok" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Tous les départs</a>';
+// ── Contrôle matériel ─────────────────────────────────────────────────────────
+_prnOpen('pr-sub', 'Control matériel', true);
+echo '<div class="pr-list">';
+_prnLink('../../../Accreditation/PrnSession.php?OperationType=ControlMaterial&Submit=Ok', 'Tous les départs');
 foreach ($_sessions as $s) {
-	echo '	&nbsp;&nbsp;';
-	echo '	<a href="../../../Accreditation/PrnSession.php?OperationType=ControlMaterial&Submit=Ok&Session=' . $s->SesOrder . '" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;' . htmlspecialchars($s->Descr) . '</a>';
+	_prnLink('../../../Accreditation/PrnSession.php?OperationType=ControlMaterial&Submit=Ok&Session=' . $s->SesOrder, htmlspecialchars($s->Descr));
 }
-echo '</td></tr>';
+echo '</div>';
+_prnClose();
 
-// ── TAE DI / DN (section conditionnelle ToType=3) ─────────────────────────────
+_prnClose(); // Impressions
+
+// ═════ TAE DI / DN (section conditionnelle ToType=3) ═════════════════════════
 if ($_isTae) {
-	echo '<tr class="acc-title"><th class="Title">TAE DI / DN</th></tr>';
-	echo '<tr class="acc-header"><th class="SubTitle">Listes &amp; Résultats</th></tr>';
-	echo '<tr class="acc-body"><td class="Center" style="padding:8px">';
+	_prnOpen('pr-group', 'TAE DI / DN');
+	_prnOpen('pr-sub', 'Listes & Résultats');
+	echo '<div class="pr-list">';
 	foreach ($_taeClsIds as $_taeKey => $_taeClsList) {
 		if (empty($_taeClsList)) continue;
 		$_taeParts = array();
@@ -475,19 +576,19 @@ if ($_isTae) {
 			$_taeParts[] = 'Classes[]=' . rawurlencode($_taeClsId);
 		}
 		$_taeQStr = implode('&amp;', $_taeParts);
-		echo '	<a href="PrnAlphabeticalTAE.php?' . $_taeQStr . '" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Liste Archers ' . htmlspecialchars($_taeKey) . '</a>';
-		echo '	&nbsp;&nbsp;';
-		echo '	<a href="../../../Qualification/PrnComplete.php?' . $_taeQStr . '" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Résultat ' . htmlspecialchars($_taeKey) . '</a>';
-		echo '	&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;';
+		_prnLink('PrnAlphabeticalTAE.php?' . $_taeQStr, 'Liste Archers ' . htmlspecialchars($_taeKey));
+		_prnLink('../../../Qualification/PrnComplete.php?' . $_taeQStr, 'Résultat ' . htmlspecialchars($_taeKey));
 	}
-	echo '</td></tr>';
+	echo '</div>';
+	_prnClose();
+	_prnClose();
 }
 
-echo '<tr class="acc-title"><th class="Title">Qualification</th></tr>';
+// ═════ Qualification ═════════════════════════════════════════════════════════
+_prnOpen('pr-group', 'Qualification');
 
 // ── Feuilles de marque ────────────────────────────────────────────────────────
-echo '<tr class="acc-header"><th class="SubTitle">Feuilles de marque</th></tr>';
-echo '<tr class="acc-body"><td class="Center" style="padding:10px">';
+_prnOpen('pr-sub', 'Feuilles de marque');
 
 // Script AJAX : remplissage auto des cibles au changement de départ
 echo '<script type="text/javascript">';
@@ -519,64 +620,52 @@ echo '<input type="hidden" name="chk_BlockAutoSave" value="1">';
 echo '<input type="hidden" name="ScorePageHeaderFooter" value="1">';
 echo '<input type="hidden" name="ScoreFlags" value="1">';
 
-// Ligne 1 : Départ + Cibles de/à
-echo '<div style="margin-bottom:6px">';
-echo '  <label>Départ&nbsp;';
-echo '    <select name="x_Session" onchange="scSelectSession(this)">';
-echo '      <option value="-1">---</option>';
+// Ligne 1 : Départ + Cibles de/à, distances, sans cibles vides
+echo '<div class="pr-options">';
+echo '<label>Départ <select name="x_Session" onchange="scSelectSession(this)">';
+echo '<option value="-1">---</option>';
 foreach ($_sessions as $s) {
 	echo '<option value="' . $s->SesOrder . '">' . htmlspecialchars($s->Descr) . '</option>';
 }
-echo '    </select>';
-echo '  </label>';
-echo '  &nbsp;&nbsp;&nbsp;';
-echo '  <label>Cible de&nbsp;<input type="number" name="x_From" id="scFrom" min="1" max="9999" style="width:4em;text-align:center"></label>';
-echo '  &nbsp;&nbsp;';
-echo '  <label>à&nbsp;<input type="number" name="x_To" id="scTo" min="1" max="9999" style="width:4em;text-align:center"></label>';
-echo '</div>';
-
-// Ligne 2 : Distances + Sans cibles vides
-echo '<div style="margin-bottom:8px">';
+echo '</select></label>';
+echo '<label>Cible de <input type="number" name="x_From" id="scFrom" min="1" max="9999" class="pr-num"></label>';
+echo '<label>à <input type="number" name="x_To" id="scTo" min="1" max="9999" class="pr-num"></label>';
 for ($i = 1; $i <= $_numDist; $i++) {
-	echo '  <label><input type="checkbox" name="ScoreDist[]" value="' . $i . '" checked>&nbsp;Distance&nbsp;' . $i . '</label>&nbsp;&nbsp;';
+	echo '<label><input type="checkbox" name="ScoreDist[]" value="' . $i . '" checked>Distance&nbsp;' . $i . '</label>';
 }
-echo '  &nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;';
-echo '  <label><input type="checkbox" name="noEmpty" value="1" checked>&nbsp;Sans cibles vides</label>';
+echo '<label><input type="checkbox" name="noEmpty" value="1" checked>Sans cibles vides</label>';
 echo '</div>';
 
-// Ligne 3 : Boutons
-$btn = 'background:none;border:none;cursor:pointer;padding:4px 8px;vertical-align:middle';
-
-
+// Ligne 2 : Boutons
+echo '<div class="pr-list pr-gap">';
 
 // Bouton 1 : Standard — ScoreDraw=Complete, barcode=1
-echo '<button type="submit" class="Link" style="' . $btn . '" onclick="';
+echo '<button type="submit" class="pr-btn" onclick="';
 echo "document.getElementById('hScoreDraw').value='Complete';";
 echo "document.getElementById('hScoreBarcode').value='1';";
 echo "document.getElementById('hPersonalScore').value='';";
 echo "document.getElementById('hScoreFilled').value='';";
 echo "var _q=document.getElementById('hQRCode');if(_q)_q.disabled=false;";
-echo '">' . $pdf_img . '&nbsp;Marque</button>';
-echo '&nbsp;&nbsp;';
+echo '">' . $pdf_img . ' Marque</button>';
 
 // Bouton 2 : Vierge — ScoreDraw=Draw, pas de barcode
-echo '<button type="submit" class="Link" style="' . $btn . '" onclick="';
+echo '<button type="submit" class="pr-btn" onclick="';
 echo "document.getElementById('hScoreDraw').value='Draw';";
 echo "document.getElementById('hScoreBarcode').value='';";
 echo "document.getElementById('hPersonalScore').value='';";
 echo "document.getElementById('hScoreFilled').value='';";
 echo "var _q=document.getElementById('hQRCode');if(_q)_q.disabled=true;";
-echo '">' . $pdf_img . '&nbsp;Feuille Vierge</button>';
-echo '&nbsp;&nbsp;';
+echo '">' . $pdf_img . ' Feuille Vierge</button>';
 
 // Bouton 3 : Complète — ScoreDraw=CompleteTotals, PersonalScore=1, ScoreFilled=1, pas de barcode
-echo '<button type="submit" class="Link" style="' . $btn . '" onclick="';
+echo '<button type="submit" class="pr-btn" onclick="';
 echo "document.getElementById('hScoreDraw').value='CompleteTotals';";
 echo "document.getElementById('hScoreBarcode').value='';";
 echo "document.getElementById('hPersonalScore').value='1';";
 echo "document.getElementById('hScoreFilled').value='1';";
 echo "var _q=document.getElementById('hQRCode');if(_q)_q.disabled=true;";
-echo '">' . $pdf_img . '&nbsp;Marque + scores</button>';
+echo '">' . $pdf_img . ' Marque + scores</button>';
+echo '</div>';
 
 // Champs cachés dynamiques
 echo '<input type="hidden" name="ScoreDraw"    id="hScoreDraw"    value="Complete">';
@@ -588,34 +677,23 @@ if ($_iskIsNgLite) {
 }
 
 echo '</form>';
-echo '</td></tr>';
+_prnClose();
 
-
-// ── Qualifications ────────────────────────────────────────────────────────────
-echo '<tr class="acc-header"><th class="SubTitle">Résultats Qualification</th></tr>';
-echo '<tr class="acc-body"><td class="Center" style="padding:8px">';
-echo '	<a href="../../../Qualification/PrnShootoff.php" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Shoot-Off/PF</a>';
-echo '	&nbsp;&nbsp;';
-echo '	<a href="../../../Qualification/PrnIndividualAbs.php" class="Link" target="PrintOut" id="qualIndLink">' . $pdf_img . '&nbsp;Individuel</a>';
-echo '	&nbsp;&nbsp;';
-echo '	<a href="../../../Qualification/PrnIndividual.php" class="Link" target="PrintOut" id="qualDivClsLink">' . $pdf_img . '&nbsp;Tous (avec tirs multiples)</a>';
-echo '	&nbsp;&nbsp;';
-echo '	<a href="../../../Qualification/PrnTeamAbs.php" class="Link" target="PrintOut" id="qualTeamLink">' . $pdf_img . '&nbsp;Équipe</a>';
-echo '	<br style="margin:6px 0 2px">';
-
-echo '	<label style="vertical-align:middle;font-size:0.9em">Nb places :&nbsp;';
-echo '		<input type="number" id="qualCutRank" min="1" style="width:4em;text-align:center" placeholder="tout">';
-echo '	</label>';
-echo '	&nbsp;&nbsp;';
-echo '	<label style="vertical-align:middle;font-size:0.9em">Région/Dépt :&nbsp;';
-echo '		<input type="text" id="qualCoFilter" maxlength="4" pattern="\d{2}(\d{2})?" style="width:5em;text-align:center" placeholder="ex:&nbsp;0893">';
-echo '	</label>';
-echo '	&nbsp;&nbsp;';
-echo '	<label style="vertical-align:middle;cursor:pointer;font-size:0.9em">';
-echo '		<input type="checkbox" id="qualReRank" value="1">&nbsp;Refaire le classement';
-echo '	</label>';
-
-echo '</td></tr>';
+// ── Résultats Qualification ───────────────────────────────────────────────────
+_prnOpen('pr-sub', 'Résultats Qualification');
+echo '<div class="pr-list">';
+_prnLink('../../../Qualification/PrnShootoff.php', 'Shoot-Off/PF');
+_prnLink('../../../Qualification/PrnIndividualAbs.php', 'Individuel', ' id="qualIndLink"');
+_prnLink('PrnQualMultiShootsRegion.php', 'Tirs Multiples', ' id="qualMultiLink"');
+_prnLink('../../../Qualification/PrnIndividual.php', 'Tous (avec tirs multiples)', ' id="qualDivClsLink"');
+_prnLink('../../../Qualification/PrnTeamAbs.php', 'Équipe', ' id="qualTeamLink"');
+echo '</div>';
+echo '<div class="pr-options pr-gap">';
+echo '<label>Nb places : <input type="number" id="qualCutRank" min="1" class="pr-num" placeholder="tout"></label>';
+echo '<label>Région/Dépt : <input type="text" id="qualCoFilter" maxlength="4" pattern="\d{2}(\d{2})?" class="pr-code" placeholder="ex:&nbsp;0893"></label>';
+echo '<label><input type="checkbox" id="qualReRank" value="1">Refaire le classement</label>';
+echo '</div>';
+_prnClose();
 echo '<script>
 (function(){
     function _updateQualLinks() {
@@ -624,7 +702,8 @@ echo '<script>
         var cr = (document.getElementById("qualCutRank")   || {}).value   || "";
         var lnkI = document.getElementById("qualIndLink");
         var lnkT = document.getElementById("qualTeamLink");
-		var lnkC = document.getElementById("qualDivClsLink");
+        var lnkC = document.getElementById("qualDivClsLink");
+        var lnkM = document.getElementById("qualMultiLink");
         if (!lnkI || !lnkT || !lnkC) return;
         if (cf.trim() || rr || cr.trim()) {
             var qs = [];
@@ -634,11 +713,15 @@ echo '<script>
             var qstr = qs.join("&");
             lnkI.href = "PrnQualIndRegion.php?"  + qstr;
             lnkT.href = "PrnQualTeamRegion.php?" + qstr;
-			lnkC.href = "PrnQualDivClasseRegion.php?" + qstr;
+            lnkC.href = "PrnQualDivClasseRegion.php?" + qstr;
         } else {
             lnkI.href = "../../../Qualification/PrnIndividualAbs.php";
             lnkT.href = "../../../Qualification/PrnTeamAbs.php";
-			lnkC.href = "../../../Qualification/PrnIndividual.php";
+            lnkC.href = "../../../Qualification/PrnIndividual.php";
+        }
+        // Tirs Multiples : ni classement ni ReRank/CutRank (pas de rang officiel), seul le filtre région a un sens
+        if (lnkM) {
+            lnkM.href = "PrnQualMultiShootsRegion.php" + (cf.trim() ? ("?CoFilter=" + encodeURIComponent(cf.trim())) : "");
         }
     }
     ["qualCoFilter","qualCutRank"].forEach(function(id){
@@ -650,355 +733,92 @@ echo '<script>
 })();
 </script>';
 
+_prnClose(); // Qualification
 
-if ($_SESSION['MenuFinIDo'] ) {
-	
-	// ── Finales Individuelles ────────────────────────────────────────────────────────────
-	echo '<tr class="acc-title"><th class="Title">Finales Individuelles</th></tr>';
+// ═════ Finales Individuelles ═════════════════════════════════════════════════
+// Section affichée aussi pour les épreuves 100 % Round Robin (sans phase finale)
+if (!empty($_SESSION['MenuFinIDo']) || !empty($_resRoots[0])) {
+	_prnOpen('pr-group', 'Finales Individuelles');
 
-	// ── Feuilles de marque Finales ────────────────────────────────────────────────
 	if (!empty($_fscSessions) || $_fscOnlyToday || $_fscUnfinished) {
-		echo '<tr class="acc-header"><th class="SubTitle">Feuilles de marque Finales Individuelles</th></tr>';
-		echo '<tr class="acc-body"><td style="padding:10px;overflow-x:auto">';
-
-		// Barre de filtres
-		echo '<form method="get" action="" id="frmFscFilters" style="margin-bottom:10px;display:inline-flex;gap:16px;align-items:center;flex-wrap:wrap">';
-		echo '<label style="cursor:pointer">'
-			. '<input type="checkbox" name="fsc_today" value="1"' . ($_fscOnlyToday ? ' checked' : '') . ' onchange="accSaveAndSubmit(\'frmFscFilters\')">'
-			. '&nbsp;Programme du jour'
-			. '</label>';
-		echo '<label style="cursor:pointer">'
-			. '<input type="checkbox" name="fsc_unfinished" value="1"' . ($_fscUnfinished ? ' checked' : '') . ' onchange="accSaveAndSubmit(\'frmFscFilters\')">'
-			. '&nbsp;Masquer les tours terminés'
-			. '</label>';
-		echo '<label style="cursor:pointer">'
-			. '<input type="checkbox" name="fsc_filled" value="1"' . ($_fscFilled ? ' checked' : '') . ' onchange="accSaveAndSubmit(\'frmFscFilters\')">'
-			. '&nbsp;Avec scores'
-			. '</label>';
-		// Préserver les filtres équipe actifs
-		if ($_fstOnlyToday)  echo '<input type="hidden" name="fst_today" value="1">';
-		if ($_fstUnfinished) echo '<input type="hidden" name="fst_unfinished" value="1">';
-		if ($_fstFilled)     echo '<input type="hidden" name="fst_filled" value="1">';
-		echo '<button type="submit" class="button" style="padding:2px 10px">Actualiser</button>';
-		echo '</form>';
-
-		$_fscPdfImgSmall = '<img src="../../../Common/Images/pdf_small.gif" border="0">';
-		$_fscPdfImgLarge = '<img src="../../../Common/Images/pdf.gif" border="0">';
-		$_fscBaseUrl     = '../../../Final/Individual/PDFScoreMatch.php';
-
-		if (empty($_fscSessions)) {
-			echo '<p style="color:#888;font-style:italic">Aucune session à afficher.</p>';
-		} else {
-
-		// Légende statuts
-		echo '<div style="margin-left:10px;display:inline-flex;gap:10px;align-items:center;font-size:0.82em">';
-		echo '<span style="background:#d4edda;outline:2px solid #28a745;border-radius:3px;padding:2px 8px">&#10003;&nbsp;Terminé</span>';
-		echo '<span style="background:#cce5ff;outline:2px solid #0066cc;border-radius:3px;padding:2px 8px">&#9654;&nbsp;En cours</span>';
-		echo '<span style="background:#fff3cd;outline:2px solid #d4a017;border-radius:3px;padding:2px 8px">&#9679;&nbsp;En attente</span>';
-		echo '</div>';
-
-		echo '<table class="Tabella" style="width:100%;border-collapse:collapse">';
-
-		// ── En-tête : une colonne par session du programme ───────────────────────
-		// Le label indique date+heure seulement (les phases varient par catégorie)
-		echo '<tr>';
-		echo '<th class="SubTitle">Catégorie</th>';
-		foreach ($_fscSessions as $_fscSesKey => $_fscSes) {
-			// Séparer date et heure : "26 Feb" et "10:00"
-			$_fscLabelParts = explode(' ', trim($_fscSes['label']), 3);
-			// _fscLabelParts = ['26', 'Feb', '10:00'] ou ['26', 'Feb']
-			$_fscTime = array_pop($_fscLabelParts); // dernière partie = heure
-			$_fscDate = implode(' ', $_fscLabelParts); // reste = date
-			echo '<th class="SubTitle" style="white-space:nowrap">'
-				. htmlspecialchars($_fscDate)
-				. '<br>'
-				. htmlspecialchars($_fscTime)
-				. '</th>';
-		}
-		echo '</tr>';
-
-		// ── Une ligne par catégorie ───────────────────────────────────────────────
-		foreach ($_fscAllEvents as $_fscEvCode) {
-			$_fscCatUrl = $_fscBaseUrl. '?Event=' . urlencode($_fscEvCode).'&amp;ScoreFilled=1';
-			echo '<tr>';
-			echo '<td class="Center" style="padding:4px 8px;font-weight:bold">';
-			echo '<a href="' . $_fscCatUrl . '" class="Link" target="PrintOut" title="' . htmlspecialchars($_fscEvCode) .'">'
-						. htmlspecialchars($_fscEvCode) . ' '. $_fscPdfImgSmall
-						. '</a>';
-			echo ' </td>';
-			foreach ($_fscSessions as $_fscSesKey => $_fscSes) {
-				if (isset($_fscSes['cells'][$_fscEvCode])) {
-					$_fscCell      = $_fscSes['cells'][$_fscEvCode];
-					$_fscCellClass = 'cell-' . ($_fscCell['status'] ?? 'waiting');
-					echo '<td class="Center ' . $_fscCellClass . '" style="padding:4px 4px" data-section="ind" data-ses="' . htmlspecialchars($_fscSesKey) . '" data-ev="' . htmlspecialchars($_fscEvCode) . '">';
-					$_fscEvPhases = $_fscCell['phases'];
-					$_fscCellIcon = $_fscCell['printable'] ? $_fscPdfImgLarge : $_fscPdfImgSmall;
-					if (count($_fscEvPhases) === 1) {
-						$_fscPhPart = '&amp;Phase=' . $_fscEvPhases[0];
-					} else {
-						$_fscPhPart = '&amp;Phase[]=' . implode('&amp;Phase[]=', $_fscEvPhases);
-					}
-					// Info-bulle : phase(s) de cette cellule
-					$_fscPhTip = implode('+', array_map(function($p) {
-						return get_text(namePhase(max([32,$p]), $p) . '_Phase');
-					}, $_fscEvPhases));
-					$_fscUrl = $_fscBaseUrl
-						. '?Event=' . urlencode($_fscEvCode)
-						. $_fscPhPart
-						. '&amp;Barcode=1' . $_fscQRParam . $_fscFilledParam;
-					echo '<a href="' . $_fscUrl . '" class="Link" target="PrintOut" title="' . htmlspecialchars($_fscPhTip) .'">'
-						. $_fscCellIcon
-						. '<br><small>' . htmlspecialchars($_fscPhTip) . '</small>'
-						. '</a>';
-					echo '</td>';
-				} else {
-					echo '<td class="Center" style="padding:4px 4px">&mdash;</td>';
-				}
-			}
-			echo '</tr>';
-		}
-		
-				echo '<tr>';
-		echo '<th class="SubTitle"></th>';
-		foreach ($_fscSessions as $_fscSesKey => $_fscSes) {
-			// Séparer date et heure : "26 Feb" et "10:00"
-			$_fscLabelParts = explode(' ', trim($_fscSes['label']), 3);
-			// _fscLabelParts = ['26', 'Feb', '10:00'] ou ['26', 'Feb']
-			$_fscTime = array_pop($_fscLabelParts); // dernière partie = heure
-			$_fscDate = implode(' ', $_fscLabelParts); // reste = date
-			echo '<th class="SubTitle" style="white-space:nowrap">'
-				. htmlspecialchars($_fscDate)
-				. '<br>'
-				. htmlspecialchars($_fscTime)
-				. '</th>';
-		}
-		echo '</tr>';
-
-
-		// ── Ligne du bas : toutes catégories par session (via x_Session) ──────────
-		$_fscAllCatUrl = $_fscBaseUrl. '?ScoreFilled=1';
-		echo '<tr>';
-		echo '<td class="Center" style="padding:4px 8px;font-weight:bold;font-style:italic">';
-		echo '<a href="' . $_fscAllCatUrl . '" class="Link" target="PrintOut" title="Toutes catégories">'
-					.'Toutes catégories '. $_fscPdfImgSmall
-					. '</a>';
-		echo ' </td>';
-		
-		
-		foreach ($_fscSessions as $_fscSesKey => $_fscSes) {
-			// x_Session seul suffit : PDFScoreMatch filtre tous les matchs de la session
-			$_fscUrl = $_fscBaseUrl
-				. '?x_Session=' . urlencode($_fscSesKey)
-				. '&amp;Barcode=1' . $_fscQRParam . $_fscFilledParam;
-			$_fscSesIcon  = $_fscSes['printable'] ? $_fscPdfImgLarge : $_fscPdfImgSmall;
-			$_fscSesClass = 'cell-' . ($_fscSes['status'] ?? 'waiting');
-			echo '<td class="Center ' . $_fscSesClass . '" style="padding:4px 4px" data-section="ind" data-ses="' . htmlspecialchars($_fscSesKey) . '" data-ses-total="1">';
-			echo '<a href="' . $_fscUrl . '" class="Link" target="PrintOut">'
-				. $_fscSesIcon
-				. '</a>';
-			echo '</td>';
-		}
-		echo '</tr>';
-
-		echo '</table>';
-		} // end if !empty($_fscSessions)
-		echo '</td></tr>';
+		_prnOpen('pr-sub', 'Feuilles de marque Finales Individuelles');
+		_prnFinalsSheets(array(
+			'section'     => 'ind',
+			'prefix'      => 'fsc',
+			'formId'      => 'frmFscFilters',
+			'sessions'    => $_fscSessions,
+			'events'      => $_fscAllEvents,
+			'today'       => $_fscOnlyToday,
+			'unfinished'  => $_fscUnfinished,
+			'filled'      => $_fscFilled,
+			'keep'        => array('fst_today' => $_fstOnlyToday, 'fst_unfinished' => $_fstUnfinished, 'fst_filled' => $_fstFilled),
+			'baseUrl'     => '../../../Final/Individual/PDFScoreMatch.php',
+			'qrParam'     => $_fscQRParam,
+			'filledParam' => $_fscFilledParam,
+			'bottomLabel' => '',
+		));
+		_prnClose();
 	}
 
-	// ── Résultats Finales ─────────────────────────────────────────────────────────
-	echo '<tr class="acc-header"><th class="SubTitle">Résultats Finales</th></tr>';
-	echo '<tr class="acc-body"><td class="Center" style="padding:8px">';
-	echo '	<a href="PrnRankingNoBrk.php" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Individuel</a>';
-	echo '</td></tr>';
+	// Résultats : une ligne par épreuve principale → PDF complet (Round Robin + tableau)
+	// ── Poules (Round Robin) : feuilles de marque par poule et par tour, tableaux croisés ──
+	pg_renderSections(0, $_rrGrids[0], $_rrEvents[0], $_rrFilters[0]);
 
+	_prnOpen('pr-sub', 'Résultats Finales Individuelles');
+	_prnResList($_resRoots[0], 0, $pdf_img);
+	_prnClose();
+
+	_prnClose();
 }
 
+// ═════ Finales par Équipes ═══════════════════════════════════════════════════
+if (!empty($_SESSION['MenuFinTDo']) || !empty($_resRoots[1])) {
+	_prnOpen('pr-group', 'Finales par Équipes');
 
-if ($_SESSION['MenuFinTDo'] ) {
-
-	// ── Finales par Équipes ────────────────────────────────────────────────────────────
-	echo '<tr class="acc-title"><th class="Title">Finales par Équipes</th></tr>';
-
-	// ── Feuilles de marque Finales PAR ÉQUIPE ────────────────────────────────────
 	if (!empty($_fstSessions) || $_fstOnlyToday || $_fstUnfinished) {
-		echo '<tr class="acc-header"><th class="SubTitle">Feuilles de marque Finales par Équipes</th></tr>';
-		echo '<tr class="acc-body"><td style="padding:10px;overflow-x:auto">';
-
-		echo '<form method="get" action="" id="frmFstFilters" style="margin-bottom:10px;display:inline-flex;gap:16px;align-items:center;flex-wrap:wrap">';
-		echo '<label style="cursor:pointer">'
-			. '<input type="checkbox" name="fst_today" value="1"' . ($_fstOnlyToday ? ' checked' : '') . ' onchange="accSaveAndSubmit(\'frmFstFilters\')">'
-			. '&nbsp;Programme du jour'
-			. '</label>';
-		echo '<label style="cursor:pointer">'
-			. '<input type="checkbox" name="fst_unfinished" value="1"' . ($_fstUnfinished ? ' checked' : '') . ' onchange="accSaveAndSubmit(\'frmFstFilters\')">'
-			. '&nbsp;Masquer les tours terminés'
-			. '</label>';
-		echo '<label style="cursor:pointer">'
-			. '<input type="checkbox" name="fst_filled" value="1"' . ($_fstFilled ? ' checked' : '') . ' onchange="accSaveAndSubmit(\'frmFstFilters\')">'
-			. '&nbsp;Avec scores'
-			. '</label>';
-		// Préserver les filtres individuels actifs
-		if ($_fscOnlyToday)  echo '<input type="hidden" name="fsc_today" value="1">';
-		if ($_fscUnfinished) echo '<input type="hidden" name="fsc_unfinished" value="1">';
-		if ($_fscFilled)     echo '<input type="hidden" name="fsc_filled" value="1">';
-		echo '<button type="submit" class="button" style="padding:2px 10px">Actualiser</button>';
-		echo '</form>';
-
-		$_fstPdfImgSmall = '<img src="../../../Common/Images/pdf_small.gif" border="0">';
-		$_fstPdfImgLarge = '<img src="../../../Common/Images/pdf.gif" border="0">';
-		$_fstBaseUrl     = '../../../Final/Team/PDFScoreMatch.php';
-
-		if (empty($_fstSessions)) {
-			echo '<p style="color:#888;font-style:italic">Aucune session à afficher.</p>';
-		} else {
-
-		// Légende statuts
-		echo '<div style="margin-left:8px;display:inline-flex;gap:10px;align-items:center;font-size:0.82em">';
-		echo '<span style="background:#d4edda;outline:2px solid #28a745;border-radius:3px;padding:2px 8px">&#10003;&nbsp;Terminé</span>';
-		echo '<span style="background:#cce5ff;outline:2px solid #0066cc;border-radius:3px;padding:2px 8px">&#9654;&nbsp;En cours</span>';
-		echo '<span style="background:#fff3cd;outline:2px solid #d4a017;border-radius:3px;padding:2px 8px">&#9679;&nbsp;En attente</span>';
-		echo '</div>';
-
-		echo '<table class="Tabella" style="width:100%;border-collapse:collapse">';
-
-		// En-tête
-		echo '<tr>';
-		echo '<th class="SubTitle">Catégorie</th>';
-		foreach ($_fstSessions as $_fstSesKey => $_fstSes) {
-			$_fstLabelParts = explode(' ', trim($_fstSes['label']), 3);
-			$_fstTime = array_pop($_fstLabelParts);
-			$_fstDate = implode(' ', $_fstLabelParts);
-			echo '<th class="SubTitle" style="white-space:nowrap">'
-				. htmlspecialchars($_fstDate)
-				. '<br>'
-				. htmlspecialchars($_fstTime)
-				. '</th>';
-		}
-		echo '</tr>';
-
-		// Lignes par catégorie
-		foreach ($_fstAllEvents as $_fstEvCode) {
-			$_fstCatUrl = $_fstBaseUrl. '?Event=' . urlencode($_fstEvCode).'&amp;ScoreFilled=1';
-			echo '<tr>';
-			echo '<td class="Center" style="padding:4px 8px;font-weight:bold">';
-			echo '<a href="' . $_fstCatUrl . '" class="Link" target="PrintOut" title="' . htmlspecialchars($_fstEvCode) .'">'
-						. htmlspecialchars($_fstEvCode) . ' '. $_fstPdfImgSmall
-						. '</a>';
-			echo ' </td>';
-			
-			
-			
-			
-			foreach ($_fstSessions as $_fstSesKey => $_fstSes) {
-				if (isset($_fstSes['cells'][$_fstEvCode])) {
-					$_fstCell      = $_fstSes['cells'][$_fstEvCode];
-					$_fstCellClass = 'cell-' . ($_fstCell['status'] ?? 'waiting');
-					echo '<td class="Center ' . $_fstCellClass . '" style="padding:4px 4px" data-section="team" data-ses="' . htmlspecialchars($_fstSesKey) . '" data-ev="' . htmlspecialchars($_fstEvCode) . '">';
-					$_fstEvPhases = $_fstCell['phases'];
-					$_fstCellIcon = $_fstCell['printable'] ? $_fstPdfImgLarge : $_fstPdfImgSmall;
-					if (count($_fstEvPhases) === 1) {
-						$_fstPhPart = '&amp;Phase=' . $_fstEvPhases[0];
-					} else {
-						$_fstPhPart = '&amp;Phase[]=' . implode('&amp;Phase[]=', $_fstEvPhases);
-					}
-					$_fstPhTip = implode('+', array_map(function($p) {
-						return get_text(namePhase(max([32,$p]), $p) . '_Phase');
-					}, $_fstEvPhases));
-					$_fstUrl = $_fstBaseUrl
-						. '?Event=' . urlencode($_fstEvCode)
-						. $_fstPhPart
-						. '&amp;Barcode=1' . $_fstQRParam . $_fstFilledParam;
-					echo '<a href="' . $_fstUrl . '" class="Link" target="PrintOut" title="' . htmlspecialchars($_fstPhTip) . '">'
-						. $_fstCellIcon
-						. '<br><small>' . htmlspecialchars($_fstPhTip) . '</small>'
-						. '</a>';
-					echo '</td>';
-				} else {
-					echo '<td class="Center" style="padding:4px 4px">&mdash;</td>';
-				}
-			}
-			echo '</tr>';
-		}
-		echo '<tr>';
-		echo '<th class="SubTitle">Catégorie</th>';
-		foreach ($_fstSessions as $_fstSesKey => $_fstSes) {
-			$_fstLabelParts = explode(' ', trim($_fstSes['label']), 3);
-			$_fstTime = array_pop($_fstLabelParts);
-			$_fstDate = implode(' ', $_fstLabelParts);
-			echo '<th class="SubTitle" style="white-space:nowrap">'
-				. htmlspecialchars($_fstDate)
-				. '<br>'
-				. htmlspecialchars($_fstTime)
-				. '</th>';
-		}
-		echo '</tr>';
-
-		// Ligne toutes catégories
-		$_fstAllCatUrl = $_fstBaseUrl. '?ScoreFilled=1';
-		
-		echo '<tr>';
-		echo '<td class="Center" style="padding:4px 8px;font-weight:bold;font-style:italic">';
-		echo '<a href="' . $_fstAllCatUrl . '" class="Link" target="PrintOut" title="Toutes catégories">'
-					.'Toutes catégories '. $_fstPdfImgSmall
-					. '</a>';
-		echo ' </td>';
-		
-		
-		foreach ($_fstSessions as $_fstSesKey => $_fstSes) {
-			$_fstUrl = $_fstBaseUrl
-				. '?x_Session=' . urlencode($_fstSesKey)
-				. '&amp;Barcode=1' . $_fstQRParam . $_fstFilledParam;
-			$_fstSesIcon  = $_fstSes['printable'] ? $_fstPdfImgLarge : $_fstPdfImgSmall;
-			$_fstSesClass = 'cell-' . ($_fstSes['status'] ?? 'waiting');
-			echo '<td class="Center ' . $_fstSesClass . '" style="padding:4px 4px" data-section="team" data-ses="' . htmlspecialchars($_fstSesKey) . '" data-ses-total="1">';
-			echo '<a href="' . $_fstUrl . '" class="Link" target="PrintOut">'
-				. $_fstSesIcon
-				. '</a>';
-			echo '</td>';
-		}
-		echo '</tr>';
-
-		echo '</table>';
-		} // end if !empty($_fstSessions)
-		echo '</td></tr>';
+		_prnOpen('pr-sub', 'Feuilles de marque Finales par Équipes');
+		_prnFinalsSheets(array(
+			'section'     => 'team',
+			'prefix'      => 'fst',
+			'formId'      => 'frmFstFilters',
+			'sessions'    => $_fstSessions,
+			'events'      => $_fstAllEvents,
+			'today'       => $_fstOnlyToday,
+			'unfinished'  => $_fstUnfinished,
+			'filled'      => $_fstFilled,
+			'keep'        => array('fsc_today' => $_fscOnlyToday, 'fsc_unfinished' => $_fscUnfinished, 'fsc_filled' => $_fscFilled),
+			'baseUrl'     => '../../../Final/Team/PDFScoreMatch.php',
+			'qrParam'     => $_fstQRParam,
+			'filledParam' => $_fstFilledParam,
+			'bottomLabel' => 'Catégorie',
+		));
+		_prnClose();
 	}
 
-	// ── Résultats Finales ─────────────────────────────────────────────────────────
-	echo '<tr class="acc-header"><th class="SubTitle">Résultats Finales</th></tr>';
-	echo '<tr class="acc-body"><td class="Center" style="padding:8px">';
-	echo '	<a href="PrnRankingTeamNoBrk.php" class="Link" target="PrintOut">' . $pdf_img . '&nbsp;Équipe</a>';
-	echo '</td></tr>';
+	// ── Poules (Round Robin) : feuilles de marque par poule et par tour, tableaux croisés ──
+	pg_renderSections(1, $_rrGrids[1], $_rrEvents[1], $_rrFilters[1]);
 
+	_prnOpen('pr-sub', 'Résultats Finales par Équipes');
+	_prnResList($_resRoots[1], 1, $pdf_img);
+	_prnClose();
+
+	_prnClose();
 }
 
-
-
-echo '<tr class="acc-title"><th class="Title">Fin du concours</th></tr>';
-// ── Résultats Finaux ──────────────────────────────────────────────────────────
-echo '<tr class="acc-header"><th class="SubTitle">Résultats Finaux</th></tr>';
-echo '<tr class="acc-body"><td class="Center" style="padding:10px">';
-echo '	<form method="get" action="PrintFcn.php" target="PrintOut" style="display:inline">';
-echo '		<button type="submit" class="Link" style="background:none;border:none;cursor:pointer;padding:0;vertical-align:middle">';
-echo '			' . $pdf_img . '&nbsp;Livret des résultats';
-echo '		</button>';
-echo '		&nbsp;&nbsp;';
-echo '		<label style="vertical-align:middle">Nb de places :&nbsp;';
-echo '			<input type="number" name="CutRank" id="finCutRank" min="1" style="width:4em;text-align:center" placeholder="tout">';
-echo '		</label>';
-echo '		&nbsp;&nbsp;';
-echo '		<label style="vertical-align:middle">Région/Dépt :&nbsp;';
-echo '			<input type="text" name="CoFilter" id="finCoFilter" maxlength="4" pattern="\d{2}(\d{2})?" style="width:5em;text-align:center" placeholder="ex:&nbsp;0893">';
-echo '		</label>';
-echo '		&nbsp;&nbsp;';
-echo '		<label style="vertical-align:middle;cursor:pointer">';
-echo '			<input type="checkbox" name="ReRank" id="finReRank" value="1">';
-echo '			&nbsp;Refaire le classement';
-echo '		</label>';
-echo '	</form>';
-echo '</td></tr>';
-echo '<tr class="acc-body"><td class="Center" style="padding:6px 10px">';
-echo '	<a href="PrintFcn.php?CutRank=3" class="Link" target="PrintOut" id="finLinkMedailles">' . $pdf_img . '&nbsp;Liste des médailles</a>';
-echo '</td></tr>';
+// ═════ Fin du concours ═══════════════════════════════════════════════════════
+_prnOpen('pr-group', 'Fin du concours');
+_prnOpen('pr-sub', 'Résultats Finaux');
+echo '<form method="get" action="PrintFcn.php" target="PrintOut" class="pr-options">';
+echo '<button type="submit" class="pr-btn">' . $pdf_img . ' Livret des résultats</button>';
+echo '<label>Nb de places : <input type="number" name="CutRank" id="finCutRank" min="1" class="pr-num" placeholder="tout"></label>';
+echo '<label>Région/Dépt : <input type="text" name="CoFilter" id="finCoFilter" maxlength="4" pattern="\d{2}(\d{2})?" class="pr-code" placeholder="ex:&nbsp;0893"></label>';
+echo '<label><input type="checkbox" name="ReRank" id="finReRank" value="1">Refaire le classement</label>';
+echo '</form>';
+echo '<div class="pr-list pr-gap">';
+_prnLink('PrintFcn.php?CutRank=3', 'Liste des médailles', ' id="finLinkMedailles"');
+echo '</div>';
+_prnClose();
+_prnClose();
 echo '<script>
 (function(){
     function _updateMedailles() {
@@ -1018,8 +838,7 @@ echo '<script>
 })();
 </script>';
 
-echo '</tbody>';
-echo '</table>';
+echo '</div>'; // .prn
 
 echo '<script>
 (function(){
@@ -1030,6 +849,10 @@ echo '<script>
     if (document.querySelector("input[name=fsc_unfinished]:checked")) qs.push("fsc_unfinished=1");
     if (document.querySelector("input[name=fst_today]:checked"))      qs.push("fst_today=1");
     if (document.querySelector("input[name=fst_unfinished]:checked")) qs.push("fst_unfinished=1");
+    if (document.querySelector("input[name=rri_today]:checked"))      qs.push("rri_today=1");
+    if (document.querySelector("input[name=rri_unfinished]:checked")) qs.push("rri_unfinished=1");
+    if (document.querySelector("input[name=rrt_today]:checked"))      qs.push("rrt_today=1");
+    if (document.querySelector("input[name=rrt_unfinished]:checked")) qs.push("rrt_unfinished=1");
     var ajaxUrl = "AjaxFinStatus.php" + (qs.length ? "?" + qs.join("&") : "");
 
     function updateCellClass(td, newStatus) {
@@ -1078,6 +901,24 @@ echo '<script>
                     if (td) updateCellClass(td, data.teamSes[ses]);
                 }
             }
+            // Poules (Round Robin) : individuelles (rri) et équipes (rrt)
+            ["rri", "rrt"].forEach(function(sec) {
+                var cells = data[sec], cols = data[sec + "Ses"];
+                if (cells) {
+                    for (var rs in cells) {
+                        for (var rk in cells[rs]) {
+                            var tdc = document.querySelector("td[data-section=" + sec + "][data-ses=\"" + rs + "\"][data-ev=\"" + rk + "\"]");
+                            if (tdc) updateCellClass(tdc, cells[rs][rk]);
+                        }
+                    }
+                }
+                if (cols) {
+                    for (var cs in cols) {
+                        var tdt = document.querySelector("td[data-section=" + sec + "][data-ses=\"" + cs + "\"][data-ses-total]");
+                        if (tdt) updateCellClass(tdt, cols[cs]);
+                    }
+                }
+            });
         };
         xhr.send();
     }

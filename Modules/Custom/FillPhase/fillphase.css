@@ -1,0 +1,264 @@
+.fp-warning {
+    background: #fff3cd;
+    border: 1px solid #e0b000;
+    color: #6b5200;
+    padding: 8px 12px;
+    margin: 10px 0;
+    border-radius: 4px;
+    font-size: .9em;
+}
+
+.fp-section {
+    margin: 18px 0;
+}
+
+.fp-section-title {
+    font-weight: bold;
+    font-size: 1.05em;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.fp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-weight: normal;
+}
+
+.fp-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.fp-table th, .fp-table td {
+    border: 1px solid #ccc;
+    padding: 4px 8px;
+    text-align: left;
+    font-size: .9em;
+}
+
+.fp-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: .8em;
+    color: #fff;
+}
+
+.fp-badge-done    { background: #4a8a3a; }
+.fp-badge-ongoing { background: #c98a1b; }
+.fp-badge-waiting { background: #999; }
+
+/* Code couleur des boutons : vert = action à faire, gris = déjà fait / rien à faire,
+   orange = fait mais réversible (dévalider), rouge = destructif/irréversible. */
+.fp-btn-go {
+    background: #4a8a3a;
+    border-color: #2f5c25 !important;
+    border-top-color: #5da84c !important;
+    border-left-color: #5da84c !important;
+    color: #fff;
+}
+.fp-btn-go:hover { background: #3f7832; }
+
+.fp-btn-undo {
+    background: #c98a1b;
+    border-color: #92650f !important;
+    border-top-color: #e0a73c !important;
+    border-left-color: #e0a73c !important;
+    color: #fff;
+}
+.fp-btn-undo:hover { background: #ad7616; }
+
+.fp-btn-danger {
+    background: #b23b3b;
+    border-color: #7e2828 !important;
+    border-top-color: #cc5a5a !important;
+    border-left-color: #cc5a5a !important;
+    color: #fff;
+}
+.fp-btn-danger:hover { background: #99302f; }
+
+.fp-btn-done {
+    background: #e4e4e4;
+    border-color: #bbb !important;
+    border-top-color: #ddd !important;
+    border-left-color: #ddd !important;
+    color: #777;
+}
+
+.fp-tool-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .9em;
+}
+
+.fp-tool-label {
+    flex: 1;
+}
+
+.fp-row-session td {
+    font-weight: bold;
+    background: #eef3f8;
+}
+
+.fp-row-dist td {
+    color: #444;
+}
+
+.fp-row-dist td:nth-child(2) {
+    padding-left: 24px;
+}
+
+.fp-status {
+    margin-top: 10px;
+    font-size: .9em;
+    color: #333;
+    min-height: 1.2em;
+}
+
+.fp-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    transition: opacity .15s ease;
+}
+
+.fp-overlay.fp-hidden {
+    display: none;
+}
+
+.fp-overlay-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    background: rgba(255, 255, 255, .08);
+    padding: 28px 36px;
+    border-radius: 10px;
+}
+
+.fp-spinner {
+    width: 48px;
+    height: 48px;
+    border: 5px solid rgba(255, 255, 255, .25);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: fp-spin .8s linear infinite;
+}
+
+.fp-overlay-text {
+    color: #fff;
+    font-size: 1.05em;
+    text-align: center;
+    max-width: 320px;
+}
+
+.fp-overlay-error .fp-spinner {
+    display: none;
+}
+
+.fp-overlay-error .fp-overlay-text {
+    color: #ffb3b3;
+}
+
+@keyframes fp-spin {
+    to { transform: rotate(360deg); }
+}
+
+.fp-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9998;
+}
+
+.fp-modal.fp-hidden {
+    display: none;
+}
+
+.fp-modal-box {
+    background: #fff;
+    color: #222;
+    padding: 20px 24px;
+    border-radius: 8px;
+    min-width: 320px;
+    max-width: 420px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .3);
+}
+
+.fp-modal-title {
+    font-weight: bold;
+    font-size: 1.05em;
+    margin-bottom: 14px;
+}
+
+.fp-modal-hint {
+    margin: -4px 0 10px;
+    font-size: .85em;
+    color: #555;
+}
+
+.fp-modal-field {
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.fp-modal-field label {
+    font-size: .85em;
+    color: #555;
+}
+
+.fp-modal-field select,
+.fp-modal-field input[type="number"],
+.fp-modal-field input[type="text"] {
+    padding: 4px 6px;
+    font-size: .95em;
+}
+
+.fp-checklist {
+    max-height: 140px;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: .9em;
+}
+
+.fp-checklist label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: normal;
+    color: #222;
+}
+
+.fp-modal-actions {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Round robin : grille poule x tour (même structure que Prints) */
+.fp-rr-cell { text-align:center; white-space:nowrap; font-size:.85em; }
+.fp-rr-done { background:#d9f2d9; color:#1d5c1d; }
+.fp-rr-ongoing { background:#ffe6bf; color:#7a4a00; cursor:pointer; }
+.fp-rr-ongoing:hover { background:#ffd28a; }
+.fp-rr-waiting { background:#e6e6e6; color:#777; }
+.fp-rr-none { color:#bbb; }
