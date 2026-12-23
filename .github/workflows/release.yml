@@ -55,10 +55,23 @@ jobs:
       - name: Publier la release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.build.outputs.tag }}
+          ZIP: ${{ steps.build.outputs.zip }}
+          VERSION: ${{ steps.build.outputs.version }}
+          EXISTS: ${{ steps.build.outputs.exists }}
+          MODULE: ${{ matrix.module }}
+          BRANCH: ${{ github.ref_name }}
         run: |
-          PRE=""
-          if [ "${{ github.ref_name }}" != "main" ]; then PRE="--prerelease"; fi
-          gh release create "${{ steps.build.outputs.tag }}" "${{ steps.build.outputs.zip }}" \
-            --target "${{ github.sha }}" $PRE \
-            --title "${{ matrix.module }} ${{ steps.build.outputs.version }} (${{ github.ref_name }})" \
-            --notes "Module ${{ matrix.module }} version ${{ steps.build.outputs.version }}, branche ${{ github.ref_name }}, commit ${{ github.sha }}. Extraire le zip à la racine d'iAnseo (htdocs)."
+          NOTES="Module $MODULE version $VERSION. Extraire le zip a la racine d'iAnseo (htdocs)."
+          if [ "$EXISTS" = "true" ]; then
+            # Promotion : meme contenu qu'une release existante -> on y ajoute le zip de cette branche
+            gh release upload "$TAG" "$ZIP" --clobber
+            if [ "$BRANCH" = "main" ]; then
+              gh release edit "$TAG" --prerelease=false --title "$MODULE $VERSION" --notes "$NOTES"
+            fi
+          else
+            PRE=""
+            if [ "$BRANCH" != "main" ]; then PRE="--prerelease"; fi
+            gh release create "$TAG" "$ZIP" --target "${{ github.sha }}" $PRE \
+              --title "$MODULE $VERSION ($BRANCH)" --notes "$NOTES (branche $BRANCH, commit ${{ github.sha }})"
+          fi
