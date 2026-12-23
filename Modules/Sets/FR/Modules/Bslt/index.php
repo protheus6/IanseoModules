@@ -275,5 +275,6 @@ if (isset($_REQUEST['Command']) AND $_REQUEST['Command']=='OK' AND $_REQUEST['x_
 	?>
 <div id="idOutput"></div>
 <?php
+	include(__DIR__ . '/module_footer.php');
 	include('Common/Templates/tail.php');
 ?>

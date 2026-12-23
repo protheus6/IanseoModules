@@ -307,4 +307,5 @@ include('Common/Templates/head.php');
 <?php include(dirname(__DIR__) . '/lib/order_modal.php'); ?>
 <?php include(dirname(__DIR__) . '/lib/autoplan_modal.php'); ?>
 
+<?php include(dirname(__DIR__) . '/module_footer.php'); ?>
 <?php include('Common/Templates/tail.php'); ?>

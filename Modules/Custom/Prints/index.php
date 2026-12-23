@@ -927,4 +927,5 @@ echo '<script>
 })();
 </script>';
 
+include(__DIR__ . '/module_footer.php');
 include('Common/Templates/tail.php');

@@ -235,4 +235,5 @@ include('Common/Templates/head.php');
   </div>
 </div>
 
+<?php include(dirname(__DIR__) . '/module_footer.php'); ?>
 <?php include('Common/Templates/tail.php'); ?>
