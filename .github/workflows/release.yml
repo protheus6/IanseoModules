@@ -1,0 +1,64 @@
+name: Release des modules
+
+# Une release par module modifié, à chaque merge (push) sur Test ou main.
+# Ajouter un module : voir .github/modules/README.md
+
+on:
+  push:
+    branches: [Test, main]
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "Publier tous les modules, même non modifiés"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      modules: ${{ steps.detect.outputs.modules }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: detect
+        run: |
+          ALL=""
+          if [ "${{ inputs.all }}" = "true" ]; then ALL="--all"; fi
+          MODULES=$(python3 .github/scripts/release.py detect --before "${{ github.event.before }}" --sha "${{ github.sha }}" $ALL)
+          echo "Modules à publier : $MODULES"
+          echo "modules=$MODULES" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: detect
+    if: needs.detect.outputs.modules != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        module: ${{ fromJson(needs.detect.outputs.modules) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: build
+        run: python3 .github/scripts/release.py build --module "${{ matrix.module }}" --branch "${{ github.ref_name }}"
+      - name: Publier la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""
+          if [ "${{ github.ref_name }}" != "main" ]; then PRE="--prerelease"; fi
+          gh release create "${{ steps.build.outputs.tag }}" "${{ steps.build.outputs.zip }}" \
+            --target "${{ github.sha }}" $PRE \
+            --title "${{ matrix.module }} ${{ steps.build.outputs.version }} (${{ github.ref_name }})" \
+            --notes "Module ${{ matrix.module }} version ${{ steps.build.outputs.version }}, branche ${{ github.ref_name }}, commit ${{ github.sha }}. Extraire le zip à la racine d'iAnseo (htdocs)."
