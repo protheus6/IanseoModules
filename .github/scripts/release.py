@@ -3,11 +3,15 @@
 
 Chaque module est décrit par .github/modules/<Nom>/module.json :
     {"name": "<Nom>", "version": "<MAJEUR.MINEUR>", "paths": ["dossier/ou/fichier", ...]}
+"versionDir" (facultatif, 1er chemin de "paths" par défaut) : dossier où le zip reçoit
+un fichier version.json, lu par le module pour afficher sa version en bas de page.
 Un chemin peut contenir des jokers (* ? [..]) : "Common/Languages/*/MonModule.php".
 
 Version : MAJEUR.MINEUR est écrit à la main dans module.json ; le PATCH est
 automatique (dernier tag "<Nom>-vMAJEUR.MINEUR.N" + 1, ou 0). La numérotation est
-commune à toutes les branches. Le zip est nommé [Branche]_[Module]_[Version].zip et
+commune à toutes les branches. Promotion : si le contenu du module est identique à celui
+d'un tag existant (ex. Test -> main), la version de ce tag est reprise et le zip est
+ajouté à la release existante. Le zip est nommé [Branche]_[Module]_[Version].zip et
 garde les chemins relatifs à la racine d'iAnseo (à extraire dans htdocs).
 
 Commandes :
@@ -66,12 +70,33 @@ def touches(module, files):
     return any(matches(f, p) for f in files for p in paths)
 
 
-def next_version(module):
+def signature(module, ref):
+    """Empreinte du contenu du module (chemins + blobs git) à une révision donnée."""
+    import hashlib
+    h = hashlib.sha1()
+    for line in git('ls-tree', '-r', ref).splitlines():
+        meta, path = line.split('\t', 1)
+        if any(matches(path, p) for p in module['paths']):
+            h.update(f'{path} {meta.split()[2]}\n'.encode())
+    return h.hexdigest()
+
+
+def resolve_version(module):
+    """Retourne (version, existe).
+
+    Promotion : si le contenu du module est identique à celui d'un tag existant de la même
+    version MAJEUR.MINEUR (ex. Test -> main), on reprend cette version (existe=True).
+    Sinon, nouveau PATCH = plus grand PATCH existant + 1 (existe=False).
+    """
     name, mm = module['name'], module['version']
-    tags = git('tag', '--list', f'{name}-v{mm}.*').split()
     pat = re.compile(rf'^{re.escape(name)}-v{re.escape(mm)}\.(\d+)$')
-    patches = [int(m.group(1)) for t in tags if (m := pat.match(t))]
-    return f'{mm}.{max(patches) + 1 if patches else 0}'
+    found = sorted(((int(m.group(1)), t) for t in git('tag', '--list', f'{name}-v{mm}.*').split()
+                    if (m := pat.match(t))), reverse=True)
+    current = signature(module, 'HEAD')
+    for patch, tag in found:
+        if signature(module, f'refs/tags/{tag}^{{commit}}') == current:
+            return f'{mm}.{patch}', True
+    return f'{mm}.{found[0][0] + 1 if found else 0}', False
 
 
 def cmd_detect(a):
@@ -83,7 +108,7 @@ def cmd_detect(a):
 
 def cmd_build(a):
     mod = load_modules()[a.module]
-    version = next_version(mod)
+    version, exists = resolve_version(mod)
     branch = re.sub(r'[^A-Za-z0-9._-]', '-', a.branch)
     zip_name = f'{branch}_{mod["name"]}_{version}.zip'
     tracked = git('ls-files').splitlines()
@@ -97,7 +122,13 @@ def cmd_build(a):
     with zipfile.ZipFile(os.path.join(ROOT, 'dist', zip_name), 'w', zipfile.ZIP_DEFLATED) as z:
         for f in sorted(set(files)):
             z.write(os.path.join(ROOT, f), f)
-    result = {'tag': f'{mod["name"]}-v{version}', 'zip': f'dist/{zip_name}', 'version': version}
+        vdir = mod.get('versionDir', mod['paths'][0]).rstrip('/')
+        z.writestr(vdir + '/version.json', json.dumps({
+            'module': mod['name'], 'version': version, 'branch': a.branch,
+            'commit': git('rev-parse', 'HEAD').strip(),
+        }, indent=2) + '\n')
+    result = {'tag': f'{mod["name"]}-v{version}', 'zip': f'dist/{zip_name}', 'version': version,
+              'exists': 'true' if exists else 'false'}
     print(json.dumps(result))
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as o:
