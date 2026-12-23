@@ -927,4 +927,5 @@ echo '<script>
 })();
 </script>';
 
+$moduleVersionFile = __DIR__ . '/version.json'; $moduleVersionInfo = is_file($moduleVersionFile) ? json_decode(file_get_contents($moduleVersionFile), true) : null; echo '<div style="text-align:right;font-size:.75em;color:#888;margin:8px 12px">Prints ' . htmlspecialchars(isset($moduleVersionInfo['version']) ? 'v' . $moduleVersionInfo['version'] : 'dev') . '</div>';
 include('Common/Templates/tail.php');
