@@ -1,6 +1,6 @@
 
-# TargetPlan
-TargetPlan est un plugin pour I@nseo, le système de gestion des compétitions de Tir à l'Arc. Retrouver ce projet ici.  
+# DragDropTarget
+DragDropTarget est un plugin pour I@nseo, le système de gestion des compétitions de Tir à l'Arc. Retrouver ce projet ici.  
 - https://www.ianseo.net/
 - https://www.facebook.com/ianseoarchery 
 
@@ -32,7 +32,7 @@ Télécharger le fichier Zip depuis ce site (dépôt Git)
 ![Étape 2: Extraire le fichier](/Docs/Install/etape2.3.png)  
 
 ![Etape 2: Extraire le fichier](/Docs/Install/etape2.3.png)  
-&rarr; Ensuite vous allez ouvrir le fichier IanseoModules-main, ainsi que les sous menu pour arriver au dossier TargetPlan et menu.php 
+&rarr; Ensuite vous allez ouvrir le fichier IanseoModules-main, ainsi que les sous menu pour arriver au dossier DragDropTarget et menu.php 
 
 ![Étape 2: Extraire le fichier](/Docs/Install/etape2.4.png)  
 &rarr; puis  
@@ -51,12 +51,12 @@ Télécharger le fichier Zip depuis ce site (dépôt Git)
 
 ### Redémarrer le serveur Apache
 ![Etape 4 : Redémarrer Apache](/Docs/Install/etape4.png)  
-Enfin, profiter pleinement de ce module TargetPlan ! 
+Enfin, profiter pleinement de ce module DragDropTarget ! 
 
-## Mise à jour de TargetPlan 
+## Mise à jour de DragDropTarget 
 Pour le moment, il n'existe pas de mise à jour automatique de ce module.  
 Lorsque vous mettez à jour I@nseo, ce module n'est pas effacé mais n'est pas non plus mis à jour. 
-Il est necessaire de répéter les étapes d'installation afin de mettre à jour TargetPlan.  
+Il est necessaire de répéter les étapes d'installation afin de mettre à jour DragDropTarget.  
 
 ## Erreur à l'installation possible Linux / Mac
 Sur ces deux systemes d'exploitation, il est possible d'avoir quelques erreur lors du lancement du module.  
@@ -69,13 +69,13 @@ Il faudra donc suivre les éléments suivants afin d'autoriser la redirection re
 
 
 # Accès au module
-Dans I@nseo, vous retrouverez TargetPlan depuis le menu **Module > TargetPlan > Qualifications**  
-![Accès à TargetPlan](Docs/image-0.png)  
+Dans I@nseo, vous retrouverez DragDropTarget depuis le menu **Module > DragDropTarget > Qualifications**  
+![Accès à DragDropTarget](../../Docs/image-0.png)  
 
 
 
 # Qualifications
-![Accueil TargetPlan](Docs/TargetPlan_home.png)
+![Accueil DragDropTarget](../../Docs/TargetPlan_home.png)
 ### Informations sur le départ
 Dans la partie haute, on retrouve la compétition sélectionnée ainsi que le choix des départs issus de la compétition
 
@@ -88,28 +88,28 @@ Dans la barre latérale gauche, vous pouvez retrouver les archers de votre dépa
 
 ### Zone d'affectation (cibles)
 Il est également possible de personnaliser cet affichage.On peut afficher/masquer le detail des cibles.  
-![Afficher le détail](Docs/Qualifs/image-10.png)
+![Afficher le détail](../../Docs/Qualifs/image-10.png)
 
 Enfin, il est possible de faire un filtre sur les archers restant à affecter, en décochant la case "Afficher les archers affectés".  
-![Archers déjà affectés](Docs/Qualifs/image-9.png)  
+![Archers déjà affectés](../../Docs/Qualifs/image-9.png)  
 Par defaut ce bouton est activé.
 
 ### Affectation des archers aux cibles
 Pour affecter un particpant à une cible, il convient de faire glisser le nom de l'archer sur la lettre de la cible souhaitée.
 Le blason s'affichera alors sur la cible, indiquant que la modification est bien prise en compte. 
 
-Si vous affectez un archer sur une place déjà occupée par un autre acher, TargetPlan désaffectera le premier archer déjà affecté pour le remplacer par l'archer en cours d'affectation.  
-![Remplacement d'archer](Docs/Qualifs/image-8.png)
+Si vous affectez un archer sur une place déjà occupée par un autre acher, DragDropTarget désaffectera le premier archer déjà affecté pour le remplacer par l'archer en cours d'affectation.  
+![Remplacement d'archer](../../Docs/Qualifs/image-8.png)
 
 ### Désaffectation d'un archer
 Pour supprimer l'affectation d'un archer, il suffit simplement de faire un glisser déposer de l'archer en dehors du cadre de la cible pour désaffecter l'archer.
 
 ### Désaffectation en masse
 Il est également possible de supprimer l'affectation d'une cible entière. Pour cela, il vous suffit de cliquer en haut à droite de la cible pour supprimer ces archers affectés.  
-![Suppression Affectation](Docs/Qualifs/image-7.png)
+![Suppression Affectation](../../Docs/Qualifs/image-7.png)
 
 ### Visualisation des structures
-Lors de chaque ouverture de TargetPlan, le module affectera une couleur differentes à chaque structure. Cette couleur est générée aléatoirement. C'est à dire qu'elle varie à chaque ouverture de TargetPlan.
+Lors de chaque ouverture de DragDropTarget, le module affectera une couleur differentes à chaque structure. Cette couleur est générée aléatoirement. C'est à dire qu'elle varie à chaque ouverture de DragDropTarget.
 
 ### Survol au-dessus des archers
 En survolant la somme des blasons nécessaires, vous pouvez voir l'ensemble des archers nécessitant ce type de blasons.
@@ -128,21 +128,21 @@ Lors de l'affectation des archers aux cibles plusieurs contrôles sont effectué
 |Nombre d'archers par cible | Nombre d'archers par cible |
 | :----: | :----: |
 | Un seul archer par cible |Une seule structure est présente sur la cible
-| ![Un seul archer par cible](Docs/Qualifs/image-1.png) |![Plusieurs archer de la même structure sur la cible](Docs/Qualifs/image-5.png) |
+| ![Un seul archer par cible](../../Docs/Qualifs/image-1.png) |![Plusieurs archer de la même structure sur la cible](../../Docs/Qualifs/image-5.png) |
 
 |Nombre d'archers par cible |
 | :----: |
 | Une majorité d'archers sur une même cible d'une même structure |
-| ![Une structure est majoritaire sur la cible](Docs/Qualifs/image-3.png) |
+| ![Une structure est majoritaire sur la cible](../../Docs/Qualifs/image-3.png) |
 
 | Distances incohérentes sur la même cible | 
 | :----: |
 | Plusieurs archers avec des distances de tir différentes. | 
-| ![Melanges de distances sur une cible](Docs/Qualifs/image-4.png) |
+| ![Melanges de distances sur une cible](../../Docs/Qualifs/image-4.png) |
 
 ### Répartition des archers par blasons
-En fonction de l'affectation, TargetPlan vous informe de la répartition des archers par type de blasons. 
-![Recap Blasons](Docs/Qualifs/image-6.png)
+En fonction de l'affectation, DragDropTarget vous informe de la répartition des archers par type de blasons. 
+![Recap Blasons](../../Docs/Qualifs/image-6.png)
 
 # Retour à I@nseo
 Une fois votre mur de plan de cible réalisé, vous disposez de la flèche en haut à gauche pour retourner sur votre compétition I@nseo.
@@ -155,7 +155,7 @@ Il reste néamoins necessaire de paramétrer les finales (Individuelles ou/et É
 
 ## Accès au module
 Comme la partie des qualification, il vous faut vous rendre dans le menu Modules de I@nseo  
-![Accès à TargetPlan](Docs/image-0f.png)
+![Accès à DragDropTarget](../../Docs/image-0f.png)
 
 Vous retrouver sur la gauche dans le bandeau lateral, l'ensemble des épreuves déclarée dans I@nseo comme étant une phase éliminatoire/finales
 
@@ -163,12 +163,12 @@ Vous retrouver sur la gauche dans le bandeau lateral, l'ensemble des épreuves d
 Les temps indiqué dans ces paramétrages sont en minutes
 
 ### Individuel
-Il est possible depuis l'interface de TargetPlan de définir la durée d'un duel et le temps d'échauffement necessaire avant ce dernier.  
-![Finales individuels 1](Docs/Finales/finale1.png)
+Il est possible depuis l'interface de DragDropTarget de définir la durée d'un duel et le temps d'échauffement necessaire avant ce dernier.  
+![Finales individuels 1](../../Docs/Finales/finale1.png)
 
 ### Équipe
-Il est possible depuis l'interface de TargetPlan de définir la durée d'un match et le temps d'échauffement necessaire avant ce dernier.  
-![Finales equipe 1](Docs/Finales/finale-e1.png)
+Il est possible depuis l'interface de DragDropTarget de définir la durée d'un match et le temps d'échauffement necessaire avant ce dernier.  
+![Finales equipe 1](../../Docs/Finales/finale-e1.png)
 
 # Contributeurs
 Ce projet existe grâçe à:  
@@ -179,7 +179,7 @@ Ce projet existe grâçe à:
 ## Message d'erreur lors de l'accès au module
 ### Redirection d'URL
 
-Lorsque vous cliquez sur Modules > TargetPlan > Qualifications, vous arrivez sur une page avec ce message d'erreur:
+Lorsque vous cliquez sur Modules > DragDropTarget > Qualifications, vous arrivez sur une page avec ce message d'erreur:
 ![rewrite](/Docs/FAQ/rewrite.png)  
 
 Une source probable du probleme est la réécriture d'URL
