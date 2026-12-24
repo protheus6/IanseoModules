@@ -722,11 +722,15 @@ col.pf-col-add    { width: var(--pf-col-add);     }
     color: #222;
     line-height: 1;
 }
-.pf-tile-seg { bottom: 2px; left: 3px; }
-/* Toggle button 1/2 archers per target */
-.pf-tile-two { bottom: 2px; left: 3px; }
-/* Both buttons present: side by side (anchored at the bottom of the tile, away from the category title) */
-.pf-tile-seg ~ .pf-tile-two { bottom: 2px; left: 26px; }
+.pf-tile-seg,
+.pf-tile-two { top: 2px; left: 3px; }
+/* Top left corner, shown only while the tile is hovered (always on touch screens,
+   which have no hover); both buttons present: side by side */
+@media (hover: hover) {
+    .pf-tile-seg, .pf-tile-two { visibility: hidden; }
+    .pf-tile:hover .pf-tile-seg, .pf-tile:hover .pf-tile-two { visibility: visible; }
+}
+.pf-tile-seg ~ .pf-tile-two { left: 26px; }
 .pf-tile-seg svg, .pf-tile-two svg { display: block; }
 .pf-tile-seg:hover, .pf-tile-two:hover {
     background: #fff;

@@ -9,7 +9,7 @@ checkACL(AclCompetition, AclReadOnly);
 
 // Tournament info
 $tourId = intval($_SESSION['TourId']);
-$rsTour = safe_r_sql("SELECT ToName, ToCode FROM Tournament WHERE ToId=" . $tourId);
+$rsTour = safe_r_sql("SELECT ToName, ToCode, ToWhenFrom FROM Tournament WHERE ToId=" . $tourId);
 $tour   = safe_fetch($rsTour);
 $tourName = $tour ? htmlspecialchars($tour->ToName) : '';
 $tourCode = $tour ? htmlspecialchars($tour->ToCode) : '';
@@ -48,13 +48,14 @@ $pfRoot  = $CFG->ROOT_DIR . 'Modules/DragDropTarget/Final/';
 
 $JS_SCRIPT = [
     '<link rel="stylesheet" href="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/dragula.min.css">',
-    '<link rel="stylesheet" href="' . $pfRoot . 'final.css">',
+    '<link rel="stylesheet" href="' . $pfRoot . 'final.css?v=' . @filemtime(__DIR__ . '/final.css') . '">',
     '<link rel="stylesheet" href="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/autoplan.css?v=' . @filemtime(dirname(__DIR__) . '/lib/autoplan.css') . '">',
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/dragula.min.js"></script>',
     phpVars2js([
         'PF_ROOT' => $pfRoot,
         'PF_SVG' => $svgBase,
         'PF_AJAX' => $pfRoot . 'ajax.php',
+        'PF_TOUR_DATE' => $tour ? $tour->ToWhenFrom : '',
     ]),
 	phpVars2js([
 		'Lng_CmdOk' => get_text('CmdOk'),
