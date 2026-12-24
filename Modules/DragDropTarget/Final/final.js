@@ -326,14 +326,6 @@ function pfRender() {
    Order conflict detection (child phase before parent phase)
    ============================================================ */
 
-/** Returns the prerequisite phase number for a given phase.
- *  Hierarchy: 1/16(16) → 1/8(8) → 1/4(4) → 1/2(2) → Gold(0) + Bronze(1) */
-function pfGetPrereqPhase(phase) {
-    if (phase === 0 || phase === 1) return 2;   // Or / Bronze ← demi-finale
-    if (phase >= 2) return phase * 2;            // 1/2 ← 1/4, 1/4 ← 1/8, etc.
-    return null;
-}
-
 /** Start timestamp (ms) of a time slot. */
 function pfSlotStartMs(slot) {
     return new Date(slot.date + 'T' + slot.time + ':00').getTime();
@@ -348,50 +340,50 @@ function pfSlotEndMs(slot) {
 
 /** Rebuilds pfConflictIds from pfData.
  *  Key: "event|phase|teamEvent" → conflict message.
- *  A block is in conflict if its slot starts before the end of its parent-phase slot
- *  for the same event. */
+ *  Within an event, a phase must be over before any later one starts, adjacent
+ *  or not (1/4 → 1/2 → Bronze and Gold, which may be shot together). Both tiles
+ *  of a faulty pair are flagged. Round Robin rounds are not concerned. */
 function pfComputeConflicts() {
     pfConflictIds = {};
     if (!pfData || !pfData.slots) return;
 
-    // Collect all placed blocks (phase type only)
+    // Collect all placed blocks (bracket phases only)
     var placed = [];
     pfData.slots.forEach(function (slot) {
         (slot.blocks || []).forEach(function (blk) {
-            if (blk.type === 'phase') {
+            if (blk.type === 'phase' && !blk.rr) {
                 placed.push({ block: blk, slot: slot });
             }
         });
     });
 
-    placed.forEach(function (item) {
-        var blk  = item.block;
-        var slot = item.slot;
-        var phase = parseInt(blk.phase, 10);
-        var prereqPhase = pfGetPrereqPhase(phase);
-        if (prereqPhase === null || isNaN(prereqPhase)) return;
+    function keyOf(blk) { return blk.event + '|' + blk.phase + '|' + blk.teamEvent; }
+    function flag(blk, msg) {
+        var key = keyOf(blk);
+        if (!pfConflictIds[key]) pfConflictIds[key] = msg;
+        else if (pfConflictIds[key].indexOf(msg) === -1) pfConflictIds[key] += ' — ' + msg;
+    }
 
-        var childStart = pfSlotStartMs(slot);
+    placed.forEach(function (later) {
+        var blk   = later.block;
+        var level = Math.max(parseInt(blk.phase, 10), 1);   // Gold (0) ranks with Bronze (1)
+        var start = pfSlotStartMs(later.slot);
 
-        placed.forEach(function (prereqItem) {
-            var pb = prereqItem.block;
-            var ps = prereqItem.slot;
-            if (pb === blk) return;
+        placed.forEach(function (earlier) {
+            var pb = earlier.block;
             if (pb.event !== blk.event) return;
             if (String(pb.teamEvent) !== String(blk.teamEvent)) return;
-            if (parseInt(pb.phase, 10) !== prereqPhase) return;
+            if (!(Math.max(parseInt(pb.phase, 10), 1) > level)) return;
+            if (pfSlotEndMs(earlier.slot) <= start) return;
 
-            var prereqEnd = pfSlotEndMs(ps);
-            if (prereqEnd > childStart) {
-                var key = blk.event + '|' + blk.phase + '|' + blk.teamEvent;
-                pfConflictIds[key] = (pb.phaseName || ('Phase ' + prereqPhase))
+            var msg = (pb.phaseName || ('Phase ' + pb.phase))
                     + ' doit se terminer avant '
-                    + (blk.phaseName || ('Phase ' + phase));
-            }
+                    + (blk.phaseName || ('Phase ' + blk.phase));
+            flag(blk, msg);
+            flag(pb, msg);
         });
     });
 }
-
 function pfUniCellWidth() {
 	var $table = $('#pfGrid table').first();
 	if(!$table.length) return;
@@ -1105,10 +1097,15 @@ function pfMoveBlock(blockId, oldSlotIdx, segIdx, newSlotIdx, newColIdx, newWave
                 segMatches[mi].target = (newTargets[0] || 2) - 1;
             } else {
                 var tgtIdx = (blk.twoPerTarget === false && !isTeamBlk) ? (mi * 2) : (mi % newTargets.length);
-                segMatches[mi].target = newTargets[tgtIdx % newTargets.length] || newTargets[0];
+                var single = (blk.twoPerTarget === false && !isTeamBlk);
+                var at     = tgtIdx % newTargets.length;
+                // A half-tile is one archer: nothing to keep swapped
+                if (single && !blk._canonOnly) {
+                    pfPlaceMatch(segMatches[mi], newTargets, at, true);
+                    continue;
+                }
+                segMatches[mi].target = newTargets[at] || newTargets[0];
             }
-            // Reset mirrorTarget: after a move, the standard convention
-            // (mirror = canonical+1) applies — the old value would be stale.
             segMatches[mi].mirrorTarget = 0;
         }
 
@@ -1769,6 +1766,21 @@ function pfMergeTile(blockId, slotIdx, e) {
     tl.sort(function (a, b) { return pfData.targets.indexOf(a) - pfData.targets.indexOf(b); });
     merged.targetList = tl;
 
+    // Halves of a ×1 match (one tile per archer) may have been moved apart or
+    // swapped: each half's own tile tells where its archer is now.
+    merged.matches.forEach(function (m) {
+        function halfTarget(flag) {
+            var half = segs.filter(function (sg) {
+                return sg[flag] && sg.matches[0].matchNo === m.matchNo;
+            })[0];
+            return (half && half.targetList && half.targetList[0]) || 0;
+        }
+        var canon = halfTarget('_canonOnly'), mirror = halfTarget('_mirrorOnly');
+        if (!canon || !mirror) return;
+        m.target       = canon;
+        m.mirrorTarget = pfIsSwapped(canon, mirror) ? mirror : 0;
+    });
+
     // Non-adjacent segments: try to pack the merged block on contiguous targets
     // so that it really becomes one tile. Other blocks are never moved.
     var allT = pfData.targets, nT = tl.length;
@@ -1799,7 +1811,9 @@ function pfMergeTile(blockId, slotIdx, e) {
                 return allT.indexOf(a.target) - allT.indexOf(b.target);
             });
             merged.matches.forEach(function (m, k) {
-                if (m.target > 0 && win[k * step] !== undefined) m.target = win[k * step];
+                if (m.target > 0 && win[k * step] !== undefined) {
+                    pfPlaceMatch(m, win, k * step, step === 2);
+                }
             });
             merged.targetList = win;
             packed = true;
@@ -1861,7 +1875,7 @@ function pfToggleTwoPerTarget(blockId, slotIdx, e) {
                     tSet[m.target] = true;
                     tl.push(m.target);
                     if (!newVal) {                      // ×1: add the mirror column
-                        var mirror = m.target + 1;
+                        var mirror = m.mirrorTarget || (m.target + 1);
                         if (!tSet[mirror]) { tSet[mirror] = true; tl.push(mirror); }
                     }
                 }
@@ -1965,9 +1979,46 @@ function pfToggleUnschedGroup(evCode) {
     pfRefreshDragula();
 }
 
+/** ×1 match whose 2nd archer stands left of the 1st one (tiles swapped by hand). */
+function pfIsSwapped(target, mirrorTarget) {
+    return mirrorTarget > 0 && pfData.targets.indexOf(mirrorTarget) < pfData.targets.indexOf(target);
+}
+
+/** Puts a match on targets[idx] (and idx+1 for ×1), keeping a swapped pair swapped. */
+function pfPlaceMatch(m, targets, idx, isSingle) {
+    var swapped = isSingle && targets[idx + 1] !== undefined && pfIsSwapped(m.target, m.mirrorTarget);
+    m.target       = targets[swapped ? idx + 1 : idx];
+    m.mirrorTarget = swapped ? targets[idx] : 0;
+}
+
+/** Unscheduled blocks in reading order, whatever the order they came back in:
+ *  events as in the competition, then warm-ups, then the phases as played
+ *  (… 1/4, 1/2, Bronze, Gold; Round Robin rounds 1, 2, 3…), then by match. */
+function pfSortedUnscheduled() {
+    var rank = {};
+    (pfData.events || []).forEach(function (ev, i) {
+        if (rank[ev.code] === undefined) rank[ev.code] = i;
+    });
+    function order(b) {
+        if (b.type !== 'phase') return -Infinity;
+        var phase = parseInt(b.phase, 10);
+        return b.rr ? phase : -phase;
+    }
+    function firstMatch(b) {
+        return (b.matches && b.matches.length) ? b.matches[0].matchNo : 0;
+    }
+    return pfData.unscheduled.slice().sort(function (a, b) {
+        var ra = rank[a.event], rb = rank[b.event];
+        if (ra !== rb) return (ra === undefined ? 1e9 : ra) - (rb === undefined ? 1e9 : rb);
+        if (a.event !== b.event) return String(a.event).localeCompare(String(b.event));
+        var oa = order(a), ob = order(b);
+        if (oa !== ob) return oa < ob ? -1 : 1;
+        return firstMatch(a) - firstMatch(b);
+    });
+}
 function pfLoadUnscheduled() {
     pfMergeUnscheduledSegments();   // regroup if all segments are unscheduled
-    var list = pfData.unscheduled;
+    var list = pfSortedUnscheduled();
     var html = '';
 
     if (!list.length) {

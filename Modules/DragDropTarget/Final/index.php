@@ -48,7 +48,7 @@ $pfRoot  = $CFG->ROOT_DIR . 'Modules/DragDropTarget/Final/';
 
 $JS_SCRIPT = [
     '<link rel="stylesheet" href="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/dragula.min.css">',
-    '<link rel="stylesheet" href="' . $pfRoot . 'final.css">',
+    '<link rel="stylesheet" href="' . $pfRoot . 'final.css?v=' . @filemtime(__DIR__ . '/final.css') . '">',
     '<link rel="stylesheet" href="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/autoplan.css?v=' . @filemtime(dirname(__DIR__) . '/lib/autoplan.css') . '">',
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/dragula.min.js"></script>',
     phpVars2js([

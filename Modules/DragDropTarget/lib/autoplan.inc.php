@@ -127,6 +127,30 @@ class PF_AutoPlanner
         return ['group' => $code, 'cohort' => $young ? 'jeunes' : 'adultes'];
     }
 
+    /**
+     * Matches that do not exist: one of the two places of the grid is nobody's.
+     * Brackets that are not a power of two (1/12, 1/24, 1/48...) are drawn on the
+     * next power of two, so the directly qualified archers "meet" empty places in
+     * the early rounds. A match is the pair (even matchNo, even + 1).
+     * $rows = [[matchNo, phase, GrPosition, GrPosition2], ...] of one event.
+     * Returns [matchNo => true] for both sides of each such match.
+     */
+    public static function byeMatchNos(int $startPhase, array $rows): array
+    {
+        require_once('Common/Lib/Fun_Phases.inc.php');
+        $byes = [];
+        foreach ($rows as [$matchNo, $phase, $pos, $pos2]) {
+            $exists = useGrPostion2($startPhase, $phase)
+                ? $pos2 > 0
+                : $pos <= numQualifiedByPhase($startPhase);
+            if (!$exists) {
+                $byes[$matchNo & ~1] = true;
+                $byes[$matchNo | 1]  = true;
+            }
+        }
+        return $byes;
+    }
+
     public function loadEvents(): void
     {
         $rs = safe_r_sql("SELECT EvCode, EvEventName, EvTeamEvent, EvFinalFirstPhase, EvProgr
@@ -147,15 +171,22 @@ class PF_AutoPlanner
         foreach ([0 => ['Finals', 'FinEvent', 'FinMatchNo', 'FinTournament'],
                   1 => ['TeamFinals', 'TFEvent', 'TFMatchNo', 'TFTournament']] as $team => $t) {
             [$tab, $fe, $fm, $ft] = $t;
-            $rs = safe_r_sql("SELECT DISTINCT $fe ev, g.GrPhase ph, g.GrMatchNo mn
+            $rs = safe_r_sql("SELECT DISTINCT $fe ev, g.GrPhase ph, g.GrMatchNo mn,
+                                     g.GrPosition pos, g.GrPosition2 pos2
                               FROM $tab x INNER JOIN Grids g ON g.GrMatchNo=x.$fm
                               WHERE x.$ft=" . $this->tId . " ORDER BY ev, ph DESC, mn");
+            $rows = [];
             while ($r = safe_fetch($rs)) {
                 $k = $team . '|' . $r->ev;
                 if (!isset($this->events[$k])) continue;
-                $mn = intval($r->mn);
-                if ($mn % 2 !== 0) continue;           // canonical = even number
-                $this->events[$k]['phases'][intval($r->ph)][] = $mn;
+                $rows[$k][] = [intval($r->mn), intval($r->ph), intval($r->pos), intval($r->pos2)];
+            }
+            foreach ($rows as $k => $list) {
+                $byes = self::byeMatchNos($this->events[$k]['fp'], $list);
+                foreach ($list as [$mn, $ph]) {
+                    if ($mn % 2 !== 0 || isset($byes[$mn])) continue;   // canonical = even number
+                    $this->events[$k]['phases'][$ph][] = $mn;
+                }
             }
         }
         // events without a usable bracket
