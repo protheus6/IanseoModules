@@ -19,6 +19,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+}
+
+.fp-collapse-arrow {
+    display: inline-block;
+    width: 1em;
+    transition: transform .15s ease;
+}
+
+.fp-section.fp-collapsed .fp-collapse-arrow {
+    transform: rotate(-90deg);
+}
+
+.fp-section.fp-collapsed > *:not(.fp-section-title) {
+    display: none;
 }
 
 .fp-actions {
@@ -38,6 +54,12 @@
     padding: 4px 8px;
     text-align: left;
     font-size: .9em;
+}
+
+.fp-th-btn {
+    font-weight: normal;
+    font-size: .85em;
+    margin-top: 4px;
 }
 
 .fp-badge {
@@ -90,14 +112,17 @@
 }
 
 .fp-tool-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
     font-size: .9em;
 }
 
 .fp-tool-label {
-    flex: 1;
+    margin-bottom: 4px;
+}
+
+.fp-tool-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .fp-row-session td {

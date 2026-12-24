@@ -38,11 +38,15 @@ include('Common/Templates/head.php');
      Outils (indépendants du tournoi)
      ===================================================================== -->
 <div class="fp-section">
-  <div class="fp-section-title">Outils</div>
+  <div class="fp-section-title" onclick="fpToggleSection(this, event)">
+    <span class="fp-title-label"><span class="fp-collapse-arrow">▾</span>Outils</span>
+  </div>
   <div class="fp-tool-row">
-    <span class="fp-tool-label">Blason « Vegas FR » (tri-spot 6-10 avec le visuel triangulaire du Vegas)</span>
-    <span id="fpVegasFRBadge" class="fp-badge fp-badge-waiting">...</span>
-    <input type="button" class="Button fp-btn-go" id="fpVegasFRBtn" value="Installer le blason Vegas FR" onclick="fpInstallVegasFRTarget()">
+    <div class="fp-tool-label">Blason « Vegas FR » (tri-spot 6-10 avec le visuel triangulaire du Vegas)</div>
+    <div class="fp-tool-action">
+      <span id="fpVegasFRBadge" class="fp-badge fp-badge-waiting">...</span>
+      <input type="button" class="Button fp-btn-go" id="fpVegasFRBtn" value="Installer le blason Vegas FR" onclick="fpInstallVegasFRTarget()">
+    </div>
   </div>
 </div>
 
@@ -50,9 +54,8 @@ include('Common/Templates/head.php');
      Qualifications
      ===================================================================== -->
 <div class="fp-section">
-  <div class="fp-section-title">
-    Qualification
-    <input type="button" class="Button fp-btn-go" value="Remplir tous les départs restants" onclick="fpFillQualAll()">
+  <div class="fp-section-title" onclick="fpToggleSection(this, event)">
+    <span class="fp-title-label"><span class="fp-collapse-arrow">▾</span>Qualification</span>
   </div>
   <table class="Tabella fp-table" id="fpQualTable">
     <thead>
@@ -60,13 +63,17 @@ include('Common/Templates/head.php');
         <th>Départ</th>
         <th>Série</th>
         <th>Archers</th>
-        <th>Remplis</th>
+        <th>Score Saisi</th>
         <th>Validés</th>
-        <th>Action</th>
+        <th>
+          Score / Validation<br>
+          <input type="button" class="Button fp-btn-go fp-th-btn" value="Saisir tous les départs restants" onclick="fpFillQualAll()">
+        </th>
+        <th>Gestion archers</th>
       </tr>
     </thead>
     <tbody id="fpQualBody">
-      <tr><td colspan="6"><em>Chargement...</em></td></tr>
+      <tr><td colspan="7"><em>Chargement...</em></td></tr>
     </tbody>
   </table>
 </div>
@@ -75,8 +82,8 @@ include('Common/Templates/head.php');
      Round robin (poules toutes rondes)
      ===================================================================== -->
 <div class="fp-section" id="fpRRSection" style="display:none">
-  <div class="fp-section-title">
-    Round robin
+  <div class="fp-section-title" onclick="fpToggleSection(this, event)">
+    <span class="fp-title-label"><span class="fp-collapse-arrow">▾</span>Round robin</span>
     <span class="fp-actions">
       <input type="button" class="Button fp-btn-go" value="Tout faire avancer jusqu'au bout" onclick="fpRRRunAll()">
       <input type="button" class="Button fp-btn-danger" value="Réinitialiser tous les round robin" onclick="fpRRReset('')">
@@ -99,30 +106,53 @@ include('Common/Templates/head.php');
 </div>
 
 <!-- =====================================================================
-     Finales
+     Finales par équipes
      ===================================================================== -->
 <div class="fp-section">
-  <div class="fp-section-title">
-    Finales
-    <span class="fp-actions">
-      <input type="button" class="Button fp-btn-go" value="Initialiser les phases individuelles" onclick="fpInitFinalPhases(0)">
-      <input type="button" class="Button fp-btn-go" value="Initialiser les phases par équipes" onclick="fpInitFinalPhases(1)">
-      <input type="button" class="Button fp-btn-danger" value="Réinitialiser les finales individuelles" onclick="fpResetFinalsAll(0)">
-      <input type="button" class="Button fp-btn-danger" value="Réinitialiser les finales par équipes" onclick="fpResetFinalsAll(1)">
-    </span>
+  <div class="fp-section-title" onclick="fpToggleSection(this, event)">
+    <span class="fp-title-label"><span class="fp-collapse-arrow">▾</span>Finales par Équipes</span>
   </div>
-  <table class="Tabella fp-table" id="fpFinalTable">
+  <table class="Tabella fp-table" id="fpFinalTeamTable">
     <thead>
       <tr>
         <th>Catégorie</th>
-        <th>Type</th>
         <th>Phase en cours</th>
         <th>Statut</th>
-        <th>Action</th>
+        <th>
+          Action<br>
+          <input type="button" class="Button fp-btn-go fp-th-btn" value="Initialiser les phases par équipes" onclick="fpInitFinalPhases(1)">
+          <input type="button" class="Button fp-btn-danger fp-th-btn" value="Réinitialiser les finales par équipes" onclick="fpResetFinalsAll(1)">
+        </th>
       </tr>
     </thead>
-    <tbody id="fpFinalBody">
-      <tr><td colspan="5"><em>Chargement...</em></td></tr>
+    <tbody id="fpFinalTeamBody">
+      <tr><td colspan="4"><em>Chargement...</em></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- =====================================================================
+     Finales individuelles
+     ===================================================================== -->
+<div class="fp-section">
+  <div class="fp-section-title" onclick="fpToggleSection(this, event)">
+    <span class="fp-title-label"><span class="fp-collapse-arrow">▾</span>Finales Individuelles</span>
+  </div>
+  <table class="Tabella fp-table" id="fpFinalIndTable">
+    <thead>
+      <tr>
+        <th>Catégorie</th>
+        <th>Phase en cours</th>
+        <th>Statut</th>
+        <th>
+          Action<br>
+          <input type="button" class="Button fp-btn-go fp-th-btn" value="Initialiser les phases individuelles" onclick="fpInitFinalPhases(0)">
+          <input type="button" class="Button fp-btn-danger fp-th-btn" value="Réinitialiser les finales individuelles" onclick="fpResetFinalsAll(0)">
+        </th>
+      </tr>
+    </thead>
+    <tbody id="fpFinalIndBody">
+      <tr><td colspan="4"><em>Chargement...</em></td></tr>
     </tbody>
   </table>
 </div>
@@ -131,7 +161,7 @@ include('Common/Templates/head.php');
 
 <div id="fpCompleteModal" class="fp-modal fp-hidden">
   <div class="fp-modal-box">
-    <div class="fp-modal-title">Compléter le départ <span id="fpCompleteModalSession"></span></div>
+    <div class="fp-modal-title">Inscrire des archers sur le départ <span id="fpCompleteModalSession"></span></div>
     <p class="fp-modal-hint">Les archers sont inscrits sur ce départ mais ne reçoivent pas de cible ici — utilisez ensuite le bouton « Affecter les cibles » pour les placer.</p>
     <div class="fp-modal-field">
       <label>Catégorie d'âge</label>
@@ -158,7 +188,7 @@ include('Common/Templates/head.php');
     </div>
     <div class="fp-modal-actions">
       <input type="button" class="Button" value="Annuler" onclick="fpCloseCompleteModal()">
-      <input type="button" class="Button fp-btn-go" value="Compléter" onclick="fpSubmitCompleteModal()">
+      <input type="button" class="Button fp-btn-go" value="Inscrire" onclick="fpSubmitCompleteModal()">
     </div>
   </div>
 </div>
