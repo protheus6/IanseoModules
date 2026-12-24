@@ -163,7 +163,7 @@ include('Common/Templates/head.php');
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('TargetFacesOrder', 'Tournament')) ?>" onclick="openOrder()">
   <input type="button" class="Button" value="+ <?= htmlspecialchars(get_text('AddParticipant', 'Tournament')) ?>" onclick="openPopEdit(0, 0)" style="font-weight:bold;">
   <input type="button" class="Button" value="<?= htmlspecialchars(get_text('AutoPlacement', 'DragDropTarget')) ?>" onclick="openAutoPlacement()" style="font-weight:bold;">
-  <input type="button" class="Button" value="<?= htmlspecialchars(get_text('TargetAssErase', 'Tournament')) ?>" onclick="clearAllCibles()" style="color:#c00; font-weight:bold;">
+  <input type="button" class="Button qp-btn-danger" value="<?= htmlspecialchars(get_text('TargetAssErase', 'Tournament')) ?>" onclick="clearAllCibles()">
 </div>
 
 <!-- Print header -->
@@ -184,7 +184,7 @@ include('Common/Templates/head.php');
   <!-- Left column: picking list -->
   <div class="qp-picking-col">
       <label style="font-size:.85em; display:block; margin-bottom: 4px;">
-        <input type="checkbox" id="toggleAffected" checked onchange="hideAffectedSwitch()">
+        <input type="checkbox" id="toggleAffected" autocomplete="off" onchange="hideAffectedSwitch()">
         <?= get_text('ShowAssignedParticipants', 'Tournament') ?>
       </label>
     <div class="qp-search-wrap">
