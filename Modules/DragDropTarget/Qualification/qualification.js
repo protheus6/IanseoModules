@@ -635,7 +635,7 @@ function loadDragula() {
 function blasonOrderItems(done) {
     // All faces of the tournament, whatever the current session
     $.getJSON(QP_ROOT + 'ajax.php', { action: 'blasonOrder' }, function (data) {
-        done((data && data.items) || []);
+        done((data && data.items) || [], (data && data.sessions) || []);
     });
 }
 

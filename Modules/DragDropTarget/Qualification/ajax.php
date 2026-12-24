@@ -27,12 +27,13 @@ switch ($action) {
     // Faces order : all faces of the tournament (all sessions)
     // ---------------------------------------------------------------
     case 'blasonOrder':
-        list($matrix) = qp_blason_matrix($tourId);
+        list($matrix, $sessLabels) = qp_blason_matrix($tourId);
         $items = [];
         foreach ($matrix as $alias => $row) {
             $key = $row['blason']->targetName . '-' . $row['blason']->diameter;
             $items[$alias] = ['face'  => $alias,
                               'count' => array_sum($row['sessions']),
+                              'sessions' => array_map(fn($s) => $row['sessions'][$s] ?? 0, array_keys($sessLabels)),
                               'coeff' => QP_Blason::orderCoeffForKey($key)];
         }
         // Faces defined in the tournament but used by no archer → quantity 0
@@ -50,11 +51,13 @@ switch ($action) {
             if (!isset($items[$alias])) {
                 $items[$alias] = ['face'  => $alias,
                                   'count' => 0,
+                                  'sessions' => array_fill(0, count($sessLabels), 0),
                                   'coeff' => QP_Blason::orderCoeffForKey($key)];
             }
         }
         $JSON['error'] = 0;
         $JSON['items'] = array_values($items);
+        $JSON['sessions'] = array_values($sessLabels);
         JsonOut($JSON);
         break;
 
