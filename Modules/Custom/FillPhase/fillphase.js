@@ -20,6 +20,14 @@
         if (overlay) overlay.classList.add('fp-hidden');
     }
 
+    // Replie/déplie un bloc ".fp-section" au clic sur son titre — ignore les clics sur un bouton
+    // d'action qui vivrait dans ce même titre (ex: la section Round robin).
+    window.fpToggleSection = function (titleEl, evt) {
+        if (evt && evt.target && evt.target.tagName === 'INPUT') return;
+        var section = titleEl.closest('.fp-section');
+        if (section) section.classList.toggle('fp-collapsed');
+    };
+
     function el(tag, opts) {
         var e = document.createElement(tag);
         opts = opts || {};
@@ -76,7 +84,7 @@
             if (data && data.error) {
                 showFetchError(data);
             } else {
-                setStatus('OK.');
+                setStatus('');
                 showOverlay('Mise à jour de l’affichage...');
             }
             if (onDone) onDone(data);
@@ -119,7 +127,7 @@
 
     function runQualValidateQueue(todo, idx, validate) {
         if (idx >= todo.length) {
-            setStatus('OK.');
+            setStatus('');
             showOverlay('Mise à jour de l’affichage...');
             fpLoadStatus(function () { hideOverlay(); });
             return;
@@ -156,7 +164,7 @@
 
     function runQualQueue(todo, idx) {
         if (idx >= todo.length) {
-            setStatus('OK.');
+            setStatus('');
             showOverlay('Mise à jour de l’affichage...');
             fpLoadStatus(function () { hideOverlay(); });
             return;
@@ -249,7 +257,7 @@
                 runFinalQueue(event, team, round + 1, firstLabel);
                 return;
             }
-            setStatus('OK.');
+            setStatus('');
             showOverlay('Mise à jour de l’affichage...');
             fpLoadStatus(function () { hideOverlay(); });
         }).catch(function (e) {
@@ -405,7 +413,7 @@
 
         window.fpCloseCompleteModal();
         setStatus('Traitement...');
-        showOverlay('Complétion du départ ' + session + '...');
+        showOverlay('Inscription des archers sur le départ ' + session + '...');
         doFetch('completeQualSession', {
             session: session, class: classIds, sex: sexList, division: divIds,
             clubPrefix: clubPrefix, count: count
@@ -435,13 +443,13 @@
     };
 
     window.fpEmptyQualSession = function (session) {
-        if (!window.confirm('Vider le départ ' + session + ' ? Tous les archers qui y sont affectés ' +
+        if (!window.confirm('Supprimer les archers du départ ' + session + ' ? Tous les archers qui y sont affectés ' +
             'seront entièrement supprimés du tournoi (inscription et scores compris), pas seulement ' +
             'retirés de ce départ. Action irréversible.')) {
             return;
         }
         setStatus('Traitement...');
-        showOverlay('Vidage du départ ' + session + '...');
+        showOverlay('Suppression des archers du départ ' + session + '...');
         doFetch('emptyQualSession', { session: session }).then(function (data) {
             if (data && data.error) {
                 showFetchError(data);
@@ -544,7 +552,7 @@
         if (!rows.length) {
             var tr = el('tr');
             var td = el('td', { text: 'Aucun départ de qualification.' });
-            td.colSpan = 6;
+            td.colSpan = 7;
             tr.appendChild(td);
             body.appendChild(tr);
             return;
@@ -554,11 +562,14 @@
 
             trHead.appendChild(el('td', { text: String(ses.label) }));
             trHead.appendChild(el('td', { text: '' }));
-            trHead.appendChild(el('td', { text: String(ses.total) }));
+            trHead.appendChild(el('td', { text: ses.total + ' / ' + ses.capacity }));
             trHead.appendChild(el('td', { text: ses.filled + ' / ' + ses.total }));
             trHead.appendChild(el('td', { text: ses.confirmed + ' / ' + ses.total }));
 
-            var tdAction = el('td');
+            // Deux colonnes bien séparées : "Score / Validation" (saisie + validation des feuilles)
+            // et "Gestion archers" (qui est sur le départ, et sur quelle cible), pour ne pas
+            // mélanger deux familles d'actions très différentes dans une même colonne.
+            var tdScore = el('td');
             // une fois toute la saisie faite, "Saisir tout le départ" devient "Supprimer les
             // scores" (l'inverse) plutôt qu'un bouton "Déjà saisi" désactivé : les archers restent
             // affectés, seuls les scores et validations sont effacés.
@@ -566,8 +577,8 @@
             var btnFill = filledDone
                 ? button('Supprimer les scores', function () { window.fpClearQual(ses.session); }, 'fp-btn-danger')
                 : button('Saisir tout le départ', function () { window.fpFillQual(ses.session); }, 'fp-btn-go');
-            tdAction.appendChild(btnFill);
-            tdAction.appendChild(document.createTextNode(' '));
+            tdScore.appendChild(btnFill);
+            tdScore.appendChild(document.createTextNode(' '));
 
             // bouton à 3 états : rien à valider (désactivé, gris) / valider (vert) / dévalider (orange)
             var anyFilledSes      = (ses.distances || []).some(function (d) { return d.filled > 0; });
@@ -582,26 +593,34 @@
                 validateSesClass
             );
             if (!anyFilledSes) btnValidate.disabled = true;
-            tdAction.appendChild(btnValidate);
-            tdAction.appendChild(document.createTextNode(' '));
+            tdScore.appendChild(btnValidate);
+            trHead.appendChild(tdScore);
 
+            var tdArchers = el('td');
             // "Compléter"/"Vider" sont le même bouton : une fois le départ complet (plus de place
             // libre, et au moins une cible physique), il sert à le vider plutôt qu'à le compléter.
-            // Un départ sans aucune cible configurée (capacity=0) reste "Départ complet" désactivé,
-            // comme avant — il n'y a jamais rien à compléter ni à vider.
+            // Un départ sans aucune cible configurée (capacity=0) reste "Départ complet" désactivé.
+            // "Inscrire"/"Supprimer" sont deux boutons distincts (plus une bascule) : il doit être
+            // possible de supprimer des archers d'un départ même s'il n'est pas complet, dès qu'il
+            // y en a au moins un.
             var emptySlots = ses.emptySlots || 0;
-            var noCapacity = !ses.capacity;
-            var isFull     = !noCapacity && emptySlots <= 0;
-            var btnComplete = button(
-                isFull ? 'Vider le départ' : (emptySlots > 0 ? 'Compléter le départ' : 'Départ complet'),
-                isFull
-                    ? function () { window.fpEmptyQualSession(ses.session); }
-                    : function () { window.fpOpenCompleteModal(ses.session, emptySlots); },
-                isFull ? 'fp-btn-danger' : (emptySlots > 0 ? 'fp-btn-go' : 'fp-btn-done')
+            var btnInscrire = button(
+                emptySlots > 0 ? 'Inscrire des archers' : 'Départ complet',
+                function () { window.fpOpenCompleteModal(ses.session, emptySlots); },
+                emptySlots > 0 ? 'fp-btn-go' : 'fp-btn-done'
             );
-            if (noCapacity) btnComplete.disabled = true;
-            tdAction.appendChild(btnComplete);
-            tdAction.appendChild(document.createTextNode(' '));
+            if (!(emptySlots > 0)) btnInscrire.disabled = true;
+            tdArchers.appendChild(btnInscrire);
+            tdArchers.appendChild(document.createTextNode(' '));
+
+            var btnSupprimer = button(
+                ses.total > 0 ? 'Supprimer les archers' : 'Aucun archer',
+                function () { window.fpEmptyQualSession(ses.session); },
+                ses.total > 0 ? 'fp-btn-danger' : 'fp-btn-done'
+            );
+            if (!(ses.total > 0)) btnSupprimer.disabled = true;
+            tdArchers.appendChild(btnSupprimer);
+            tdArchers.appendChild(document.createTextNode(' '));
 
             // "Affecter les cibles" : étape séparée de "Compléter le départ" (qui n'inscrit plus
             // que sur le départ, sans cible) — place sur un emplacement libre les archers présents
@@ -617,19 +636,19 @@
                     unassigned > 0 ? 'fp-btn-go' : 'fp-btn-done'
                 );
             if (!allAssigned && !(unassigned > 0)) btnAssign.disabled = true;
-            tdAction.appendChild(btnAssign);
+            tdArchers.appendChild(btnAssign);
 
             // archers inscrits au tournoi mais sans départ : bouton pour les affecter à ce départ
             // (dans la limite des places libres ; la cible se pose ensuite avec "Affecter les cibles").
             if ((ses.noSession || 0) > 0) {
-                tdAction.appendChild(document.createTextNode(' '));
+                tdArchers.appendChild(document.createTextNode(' '));
                 var btnNoSes = button('Affecter les archers sans départ (' + ses.noSession + ')',
                     function () { window.fpAssignUnsessioned(ses.session); },
                     emptySlots > 0 ? 'fp-btn-go' : 'fp-btn-done');
                 if (!(emptySlots > 0)) btnNoSes.disabled = true;
-                tdAction.appendChild(btnNoSes);
+                tdArchers.appendChild(btnNoSes);
             }
-            trHead.appendChild(tdAction);
+            trHead.appendChild(tdArchers);
 
             body.appendChild(trHead);
 
@@ -638,18 +657,18 @@
 
                 trDist.appendChild(el('td', { text: '' }));
                 trDist.appendChild(el('td', { text: 'Série ' + d.dist }));
-                trDist.appendChild(el('td', { text: String(d.total) }));
+                trDist.appendChild(el('td', { text: '' }));
                 trDist.appendChild(el('td', { text: d.filled + ' / ' + d.total }));
                 trDist.appendChild(el('td', { text: d.confirmed + ' / ' + d.total }));
 
-                var tdDistAction = el('td');
+                var tdDistScore = el('td');
                 // même bascule que pour le départ entier, au niveau d'une seule série.
                 var distFilledDone = d.total > 0 && d.filled >= d.total;
                 var btnDistFill = distFilledDone
                     ? button('Supprimer les scores', function () { window.fpClearQualDist(ses.session, d.dist); }, 'fp-btn-danger')
                     : button('Saisir cette série', function () { window.fpFillQualDist(ses.session, d.dist); }, 'fp-btn-go');
-                tdDistAction.appendChild(btnDistFill);
-                tdDistAction.appendChild(document.createTextNode(' '));
+                tdDistScore.appendChild(btnDistFill);
+                tdDistScore.appendChild(document.createTextNode(' '));
 
                 // bouton à 3 états : rien à valider (désactivé, gris) / valider (vert) / dévalider (orange)
                 var distConfirmedDone = d.filled > 0 && d.confirmed >= d.filled;
@@ -662,21 +681,27 @@
                     distValidateClass
                 );
                 if (d.filled === 0) btnDistValidate.disabled = true;
-                tdDistAction.appendChild(btnDistValidate);
-                trDist.appendChild(tdDistAction);
+                tdDistScore.appendChild(btnDistValidate);
+                trDist.appendChild(tdDistScore);
+
+                // pas de gestion d'archers au niveau d'une série (cible/lettre = tout le départ) —
+                // cellule vide pour garder l'alignement avec la colonne du départ.
+                trDist.appendChild(el('td', { text: '' }));
 
                 body.appendChild(trDist);
             });
         });
     }
 
-    function renderFinal(rows) {
-        var body = document.getElementById('fpFinalBody');
+    // Table séparée par type (ind./équipe) — plus de colonne "Type" puisque chaque table n'affiche
+    // déjà qu'un seul des deux.
+    function renderFinalTable(rows, bodyId) {
+        var body = document.getElementById(bodyId);
         body.innerHTML = '';
         if (!rows.length) {
             var tr = el('tr');
             var td = el('td', { text: 'Aucune catégorie en finale.' });
-            td.colSpan = 5;
+            td.colSpan = 4;
             tr.appendChild(td);
             body.appendChild(tr);
             return;
@@ -685,7 +710,6 @@
             var tr = el('tr');
 
             tr.appendChild(el('td', { text: String(ev.name || ev.event) }));
-            tr.appendChild(el('td', { text: ev.team ? 'Équipe' : 'Individuel' }));
             tr.appendChild(el('td', { text: ev.phaseName !== null && ev.phaseName !== undefined ? String(ev.phaseName) : '—' }));
 
             var tdStatus = el('td');
@@ -710,9 +734,9 @@
                 // il n'y a rien à jouer ici, et réinitialiser le tableau seul le désynchroniserait du
                 // round robin : le bouton remet donc à zéro le round robin de l'épreuve ET son tableau.
                 if (ev.rrOnly) {
-                    tr.children[2].textContent = 'Poules seulement (pas de tableau)';
+                    tr.children[1].textContent = 'Poules seulement (pas de tableau)';
                 } else if (ev.status === 'waiting') {
-                    tr.children[2].textContent = 'En attente du round robin';
+                    tr.children[1].textContent = 'En attente du round robin';
                 }
                 btn3.value = 'Réinitialiser (round robin + tableau)';
                 btn3.onclick = function () { window.fpRRReset(ev.event, ev.name || ev.event); };
@@ -726,6 +750,11 @@
 
             body.appendChild(tr);
         });
+    }
+
+    function renderFinal(rows) {
+        renderFinalTable(rows.filter(function (ev) { return !ev.team; }), 'fpFinalIndBody');
+        renderFinalTable(rows.filter(function (ev) { return ev.team; }), 'fpFinalTeamBody');
     }
 
 

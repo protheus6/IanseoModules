@@ -20,8 +20,9 @@ métier, juste un outil de test.
 
 ## Fonctionnement
 
-La page a deux sections, rafraîchies automatiquement après chaque action (pas de rechargement de
-page).
+La page a plusieurs sections, rafraîchies automatiquement après chaque action (pas de rechargement
+de page). Chaque section est repliable : cliquer sur son titre la replie/déplie (la flèche ▾/▸
+indique l'état).
 
 ### 1. Qualification
 
@@ -36,15 +37,15 @@ Pour chaque départ/série non remplie :
   Une fois la série/le départ entièrement saisi, ce même bouton devient **"Supprimer les
   scores"** (rouge) : il efface les scores (et les validations associées) de cette série ou de
   tout le départ puis relance le même recalcul de classement, sans désaffecter les archers de
-  leur cible — contrairement à "Vider le départ" plus bas, personne n'est supprimé du tournoi.
-  Action irréversible.
+  leur cible — contrairement à "Supprimer les archers" plus bas, personne n'est supprimé du
+  tournoi. Action irréversible.
 - **Valider cette série / tout le départ** : valide les feuilles déjà remplies (pose le bit
   `QuConfirm`), comme le fait l'écran standard de scan de code-barres
   (`Modules/Barcodes/GetScoreBarCode.php`). Une fois tout validé, le bouton devient **Dévalider**
   (bascule dans les deux sens).
-- **Remplir tous les départs restants** : enchaîne le remplissage sur tout ce qui n'est pas encore
+- **Saisir tous les départs restants** : enchaîne le remplissage sur tout ce qui n'est pas encore
   fait.
-- **Compléter le départ** : ouvre un formulaire pour **inscrire** au hasard des archers sur le
+- **Inscrire des archers** : ouvre un formulaire pour **inscrire** au hasard des archers sur le
   départ (places encore libres en nombre, pas en cible précise — voir "Affecter les cibles"
   ci-dessous pour l'étape suivante). Le vivier combine deux sources :
   - les archers déjà inscrits au tournoi (import/saisie des participants) mais pas encore affectés
@@ -71,20 +72,21 @@ Pour chaque départ/série non remplie :
   le vivier filtré est plus petit que demandé, l'action ajoute ce qu'elle peut et l'indique dans le
   message de statut.
 
-  Une fois le départ complet (plus aucune place disponible), ce même bouton devient **"Vider le
-  départ"** (rouge) : il **supprime entièrement** tous les archers de ce départ (inscription et
-  scores compris), pas seulement leur affectation cible/lettre — qu'ils aient été ajoutés via
-  "Compléter" ou qu'ils soient là depuis l'import/saisie initial des participants. Action
-  irréversible. Un départ sans aucune cible configurée reste affiché "Départ complet" (grisé, rien
-  à faire).
+  Grisé ("Départ complet") quand il n'y a plus de place disponible.
+- **Supprimer les archers** (rouge) : bouton séparé, disponible dès qu'il y a au moins un archer
+  sur le départ (pas besoin qu'il soit complet) : il **supprime entièrement** tous les archers de
+  ce départ (inscription et scores compris), pas seulement leur affectation cible/lettre — qu'ils
+  aient été ajoutés via "Inscrire des archers" ou qu'ils soient là depuis l'import/saisie initial
+  des participants. Action irréversible. Grisé ("Aucun archer") quand le départ est vide.
 - **Affecter les cibles (N)** : place sur un emplacement libre (cible+lettre) les N archers
   présents sur le départ mais pas encore affectés physiquement — en pratique ceux tout juste
-  ajoutés par "Compléter le départ". Étape volontairement séparée de l'ajout, pour permettre de
+  ajoutés par "Inscrire des archers". Étape volontairement séparée de l'ajout, pour permettre de
   choisir qui est sur le départ avant de décider comment la salle est occupée. Grisé
   ("Cibles affectées") quand tout le monde a déjà une cible ; une fois tout le départ placé, ce
   même bouton devient **"Désaffecter les cibles"** (orange) : retire la cible/lettre de tout le
   monde (remet à l'état "inscrit mais pas placé") sans désinscrire personne ni toucher aux
-  scores — contrairement à "Vider le départ", réversible en recliquant sur "Affecter les cibles".
+  scores — contrairement à "Supprimer les archers", réversible en recliquant sur "Affecter les
+  cibles".
 
 Remplir et valider sont deux actions séparées exprès : dans le vrai flux, les scores sont saisis
 (sur tablette ISK ou sur papier) puis validés séparément en scannant la feuille. Le module respecte
@@ -92,7 +94,8 @@ cette séparation pour que les tests ressemblent au déroulement réel.
 
 ### 2. Finales
 
-Pour chaque catégorie (individuelle et équipe), un badge indique l'état :
+Deux tableaux séparés, **"Finales par Équipes"** et **"Finales Individuelles"**, chacun avec ses
+propres boutons globaux. Pour chaque catégorie, un badge indique l'état :
 - **En attente** (gris) — le tableau n'a pas encore été tiré (étape "Initialiser les duels" pas
   encore faite sur l'écran standard).
 - **En cours** (orange) — le tableau est tiré, au moins un tour reste à décider.
