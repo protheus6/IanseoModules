@@ -22,13 +22,16 @@
              oninput="applyGlobalCoeff(this.value)">
       <input type="button" class="Button" value="<?= get_text('CmdRefresh') ?>" onclick="refreshFromRecap()">
       <input type="button" class="Button" value="<?= get_text('AddRow', 'DragDropTarget') ?>"    onclick="addOrderRow()">
+      <!-- Shows/hides the per-session columns: only there when the screen provides them -->
+      <input type="button" class="Button" id="orderDetailBtn" style="display:none;" aria-pressed="true"
+             value="<?= htmlspecialchars(get_text('WaitDetail', 'DragDropTarget')) ?>" onclick="toggleOrderDetail()">
     </div>
 
     <table class="Tabella" id="orderTable">
       <thead>
         <tr class="Main">
           <th><?= get_text('FaceType', 'DragDropTarget') ?></th>
-          <th><?= get_text('Quantity', 'DragDropTarget') ?></th>
+          <th class="ord-qty-head" data-total-label="<?= htmlspecialchars(get_text('Total') . ' ' . get_text('Session')) ?>"><?= get_text('Quantity', 'DragDropTarget') ?></th>
           <th><?= get_text('Coeff', 'DragDropTarget') ?></th>
           <th><?= get_text('Total') ?></th>
         </tr>
@@ -36,7 +39,7 @@
       <tbody></tbody>
       <tfoot>
         <tr>
-          <td colspan="3" class="Bold Right"><?= get_text('GrandTotal', 'DragDropTarget') ?></td>
+          <td colspan="3" class="Bold Right" id="orderGrandLabel"><?= get_text('GrandTotal', 'DragDropTarget') ?></td>
           <td class="Bold" id="orderGrandTotal">0</td>
         </tr>
       </tfoot>

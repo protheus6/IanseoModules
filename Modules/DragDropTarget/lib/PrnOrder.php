@@ -1,7 +1,8 @@
 <?php
 /**
- * PDF of the target face order (POST rows = JSON [{face, qty, coeff}]), as typed
- * in the order modal shared by the Qualification and Final pages.
+ * PDF of the target face order, as typed in the order modal shared by the
+ * Qualification and Final pages. POST rows = JSON [{face, qty, coeff, sessions}],
+ * sessions = JSON [label, ...] (Qualification only: quantity per session).
  */
 require_once(dirname(__FILE__, 4) . '/config.php');
 require_once('Common/Fun_Sessions.inc.php');
@@ -19,6 +20,9 @@ require_once(dirname(__DIR__) . '/Qualification/pdf.inc.php');
 
 $rows = json_decode($_POST['rows'] ?? '', true);
 if (!is_array($rows)) $rows = [];
+$sessions = json_decode($_POST['sessions'] ?? '', true);
+$sessions = is_array($sessions) ? array_values($sessions) : [];
+$nbSess   = count($sessions);
 
 // Picture of each face, by the label shown in the modal. Qualification labels come
 // from the tournament's target faces, Final labels from the finals events
@@ -59,21 +63,32 @@ while ($r = safe_fetch($rs)) {
 $scope = ($_GET['scope'] ?? '') === 'final' ? get_text('Finals', 'Tournament') : get_text('QualRound');
 $title = qp_pdf_text(get_text('OrderFaces', 'DragDropTarget') . ' — ' . $scope);
 
-$pdf = new IanseoPdf($title);
+$pdf = new IanseoPdf($title, $nbSess <= 4);   // landscape beyond 4 sessions
 $pdf->setDocUpdate(date('Y-m-d H:i:s'));
 $pdf->SetAutoPageBreak(false);
 // The ianseo footer numbers pages within a page group
 $pdf->startPageGroup();
 
-$widths = [26, 89, 25, 25, 25];
+// Columns: picture, face, [sessions, their total], quantity, coeff, total.
+// The face name takes what the other columns leave.
+$numbers = $nbSess ? [18, 14, 18] : [25, 25, 25];
+if ($nbSess) {
+    $sessW = min(20, (($nbSess <= 4 ? 190 : 277) - 20 - 40 - 20 - array_sum($numbers)) / $nbSess);
+    $numbers = array_merge(array_fill(0, $nbSess, $sessW), [20], $numbers);
+}
+$picW   = $nbSess ? 20 : 26;
+$nameW  = $pdf->getPageWidth() - 2 * IanseoPdf::sideMargin - $picW - array_sum($numbers);
+$widths = array_merge([$picW, $nameW], $numbers);
 
 // New page with the title and the table header
 $newPage = function () use ($pdf, $title, $widths) {
     $pdf->AddPage();
     qp_pdf_title($pdf, $title);
     $pdf->SetFont($pdf->FontStd, 'B', 9);
-    $heads = [get_text('TargetFace'), get_text('FaceType', 'DragDropTarget'),
-              get_text('Quantity', 'DragDropTarget'), get_text('Coeff', 'DragDropTarget'), get_text('Total')];
+    global $sessions;
+    $heads = array_merge([get_text('TargetFace'), get_text('FaceType', 'DragDropTarget')],
+        $sessions ? array_merge($sessions, [get_text('Total') . ' ' . get_text('Session')]) : [],
+        [get_text('Quantity', 'DragDropTarget'), get_text('Coeff', 'DragDropTarget'), get_text('Total')]);
     foreach ($heads as $i => $head) {
         $pdf->Cell($widths[$i], 8, qp_pdf_text($head), 1, 0, 'C', 1);
     }
@@ -110,17 +125,29 @@ foreach ($rows as $row) {
     if ($blason && $blason->isCO()) $pdf->SetTextColor(204, 0, 0);
     $pdf->Cell($widths[1], $rowH, $name, 1);
     $pdf->SetDefaultColor();
-    $pdf->Cell($widths[2], $rowH, $qty, 1, 0, 'C');
-    $pdf->Cell($widths[3], $rowH, $coeff, 1, 0, 'C');
+    $col = 2;
+    if ($nbSess) {
+        // "—" for a row added by hand in the modal
+        $values = array_values((array)($row['sessions'] ?? []));
+        for ($i = 0; $i < $nbSess; $i++) {
+            $pdf->Cell($widths[$col++], $rowH, qp_pdf_text((string)($values[$i] ?? '—')), 1, 0, 'C');
+        }
+        $pdf->SetFont($pdf->FontStd, 'B', 9);
+        $pdf->Cell($widths[$col++], $rowH, is_numeric($values[0] ?? null) ? array_sum(array_map('intval', $values)) : '—', 1, 0, 'C');
+        $pdf->SetFont($pdf->FontStd, '', 9);
+    }
+    $pdf->Cell($widths[$col++], $rowH, $qty, 1, 0, 'C');
+    $pdf->Cell($widths[$col++], $rowH, $coeff, 1, 0, 'C');
     $pdf->SetFont($pdf->FontStd, 'B', 9);
-    $pdf->Cell($widths[4], $rowH, $total, 1, 1, 'C', 1);
+    $pdf->Cell($widths[$col], $rowH, $total, 1, 1, 'C', 1);
 }
 
 // Grand total row
 if ($pdf->GetY() + 8 > $pdf->getPageHeight() - 20) $newPage();
 $pdf->SetX(IanseoPdf::sideMargin);
 $pdf->SetFont($pdf->FontStd, 'B', 9);
-$pdf->Cell(array_sum($widths) - $widths[4], 8, qp_pdf_text(get_text('GrandTotal', 'DragDropTarget')), 1, 0, 'R', 1);
-$pdf->Cell($widths[4], 8, $grandTotal, 1, 1, 'C', 1);
+$lastW = $widths[count($widths) - 1];
+$pdf->Cell(array_sum($widths) - $lastW, 8, qp_pdf_text(get_text('GrandTotal', 'DragDropTarget')), 1, 0, 'R', 1);
+$pdf->Cell($lastW, 8, $grandTotal, 1, 1, 'C', 1);
 
 $pdf->Output('TargetFacesOrder.pdf', 'I');

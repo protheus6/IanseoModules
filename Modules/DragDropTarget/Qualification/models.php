@@ -264,6 +264,13 @@ class QP_Vague
     public $label   = '';
     public $overlay = false;
     public $participant = null; // QP_Participant|null
+    public $duplicates  = [];   // other archers wrongly set on the same letter
+
+    /** Everyone standing on this position (more than one = conflict). */
+    public function archers(): array
+    {
+        return $this->participant ? array_merge([$this->participant], $this->duplicates) : [];
+    }
     public $blason      = null; // QP_Blason|null
 }
 
@@ -818,9 +825,12 @@ class QP_Cible
             $v->label   = self::$labels[$i] ?? (string)$i;
             foreach ($this->participants as $p) {
                 if ($p->target == $this->num && $p->letter === $v->label) {
+                    if ($v->participant) {
+                        $v->duplicates[] = $p;
+                        continue;
+                    }
                     $v->participant = $p;
                     $v->blason      = $p->blason;
-                    break;
                 }
             }
             $this->vagues[$i] = $v;
@@ -1486,6 +1496,12 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
       <?php
       $layout = $cible->faceLayout();
       $isU11  = $layout['isU11'];
+      // Positions holding several archers, and the class marking the faces they use
+      $dupOrders = [];
+      foreach ($cible->vagues as $_v) {
+          if ($_v->duplicates) $dupOrders[] = (string)$_v->order;
+      }
+      $dupClass = fn($orders) => array_intersect(explode(',', (string)$orders), $dupOrders) ? ' qp-dup' : '';
       ?>
       <!-- Target face display: fixed CSS height (see .qp-blasons-row) -->
       <div class="qp-blasons-row" style="<?= $isU11 ? 'align-items:flex-end;' : '' ?>">
@@ -1493,7 +1509,7 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
           <!-- Special 3-archer face layout ABC: B top-center, A bottom-left, C bottom-right -->
           <div style="display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(2,1fr); width:100%; height:100%;">
             <?php foreach ($layout['slots'] as $slot): $sbl = $slot['blason']; ?>
-            <div class="pq-halo-blason"
+            <div class="pq-halo-blason<?= $dupClass($slot['order']) ?>"
                  data-pq-blason="<?= $sbl->id ?>"
                  data-pq-blason-alias="<?= htmlspecialchars($sbl->displayName(), ENT_QUOTES) ?>"
                  data-pq-distance="<?= $slot['distance'] ?>"
@@ -1511,7 +1527,7 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
           </div>
         <?php elseif ($layout['type'] === 'full'): $full = $layout['blason']; ?>
             <!-- Full-width target face (imgV>=4) -->
-            <div class="pq-halo-blason" style="flex:1; display:flex; flex-direction:column; align-items:center; <?= $layout['overlay'] ? 'opacity:.35;' : '' ?>"
+            <div class="pq-halo-blason<?= $dupClass($layout['orders']) ?>" style="flex:1; display:flex; flex-direction:column; align-items:center; <?= $layout['overlay'] ? 'opacity:.35;' : '' ?>"
 			data-pq-blason="<?= $full->id ?>"
 			data-pq-blason-alias="<?= htmlspecialchars($full->displayName(), ENT_QUOTES) ?>"
 			data-pq-distance="<?= $layout['distance'] ?>"
@@ -1536,7 +1552,7 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
               <div style="flex:1; display:flex; flex-direction:<?= $column['direction'] ?>; align-items:center; justify-content:center; gap:2px;">
                 <?php foreach ($column['entries'] as $entry): $blason = $entry['blason']; ?>
                   <?php if ($svgBase): ?>
-                    <div class="pq-halo-blason" style="<?= $entry['overlay'] ? 'opacity:.35;' : '' ?>display:flex; flex-direction:column; align-items:center;"
+                    <div class="pq-halo-blason<?= $dupClass($entry['orders']) ?>" style="<?= $entry['overlay'] ? 'opacity:.35;' : '' ?>display:flex; flex-direction:column; align-items:center;"
 					data-pq-blason="<?= $blason->id ?>"
 					data-pq-blason-alias="<?= htmlspecialchars($blason->displayName(), ENT_QUOTES) ?>"
 					data-pq-distance="<?= $entry['distance'] ?>"
@@ -1584,7 +1600,6 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
         ?>
         <?php foreach ($slots3dd as $vague):
           if (!$vague) continue;
-          $bgcol      = isset($vague->participant) ? 'bgstru' . $vague->participant->structId : '';
           $blasonType = isset($vague->blason) ? 'acc-' . $vague->blason->imgH . '-' . $vague->blason->imgV : $refBTfor3;
           $catClass   = isset($vague->participant) ? 'tcat-' . htmlspecialchars($vague->participant->getCategory()) : '';
         ?>
@@ -1593,24 +1608,24 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
             <input type="hidden" class="cibleLetter" value="<?= $vague->order ?>">
             <div class="qp-vague-slot-label"><?= $vague->label ?></div>
             <div class="dragula-container ddtrg <?= $blasonType ?>" style="min-height:50px;" data-wchair-block="<?= $cible->isBackRowOrder($vague->order) ? 1 : 0 ?>">
-              <?php if (isset($vague->participant)): ?>
-                <div class="pq-halo-archer qp-picker-item" id="archer-container"
-                     data-pq-struct="<?= $vague->participant->structId ?>"
-                     data-pq-category="<?= $vague->participant->getCategory() ?>"
-                     data-pq-blason="<?= isset($vague->blason) ? $vague->blason->id : 0 ?>"
-                     data-pq-blason-alias="<?= htmlspecialchars($vague->blason ? $vague->blason->displayName() : '', ENT_QUOTES) ?>"
-                     data-pq-distance="<?= $vague->participant->distance ?>"
-                     data-pq-wchair="<?= $vague->participant->wheelchair ? 1 : 0 ?>">
+              <?php foreach ($vague->archers() as $arch): ?>
+                <div class="pq-halo-archer qp-picker-item<?= $vague->duplicates ? ' qp-dup' : '' ?>" id="archer-container"
+                     data-pq-struct="<?= $arch->structId ?>"
+                     data-pq-category="<?= $arch->getCategory() ?>"
+                     data-pq-blason="<?= isset($vague->blason) ? ($arch->blason->id ?? 0) : 0 ?>"
+                     data-pq-blason-alias="<?= htmlspecialchars($arch->blason ? $arch->blason->displayName() : '', ENT_QUOTES) ?>"
+                     data-pq-distance="<?= $arch->distance ?>"
+                     data-pq-wchair="<?= $arch->wheelchair ? 1 : 0 ?>">
                   <input type="hidden" class="blasonType" value="<?= $blasonType ?>">
-                  <input type="hidden" class="archerId"   value="<?= $vague->participant->id ?>">
-                  <input type="hidden" class="cibleNum"   value="<?= $vague->participant->target ?>">
-                  <div class="<?= $bgcol ?> disptrg" data-struct="<?= $vague->participant->structId ?>">
+                  <input type="hidden" class="archerId"   value="<?= $arch->id ?>">
+                  <input type="hidden" class="cibleNum"   value="<?= $arch->target ?>">
+                  <div class="bgstru<?= $arch->structId ?> disptrg" data-struct="<?= $arch->structId ?>">
                     <span class="archers">
-                      <?= qp_wchair_icon($vague->participant->wheelchair) ?><?= htmlspecialchars($vague->participant->getCategory() . ' — ' . $vague->participant->getNomCourt()) ?>
+                      <?= qp_wchair_icon($arch->wheelchair) ?><?= htmlspecialchars($arch->getCategory() . ' — ' . $arch->getNomCourt()) ?>
                     </span>
                   </div>
                 </div>
-              <?php endif; ?>
+              <?php endforeach; ?>
             </div>
           </div>
         <?php endforeach; ?>
@@ -1618,7 +1633,6 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
         <?php foreach ([$cible->vagues] as $vaguesOrder):   // foreach ($cible->getVaguesOrdered() as $vaguesOrder):?>
           <?php foreach ($vaguesOrder as $vague): ?>
             <?php
-              $bgcol      = isset($vague->participant) ? 'bgstru' . $vague->participant->structId : '';
               $blasonType = isset($vague->blason) ? 'acc-' . $vague->blason->imgH . '-' . $vague->blason->imgV : '';
               $catClass   = isset($vague->participant) ? 'tcat-' . htmlspecialchars($vague->participant->getCategory()) : '';
             ?>
@@ -1630,25 +1644,26 @@ function qp_render_cible(QP_Cible $cible, string $svgBase = '')
                    data-wchair-block="<?= $cible->isBackRowOrder($vague->order) ? 1 : 0 ?>"
                    data-wchair-paired-block="<?= $cible->isPairedWheelchairBlock($vague->order) ? 1 : 0 ?>"
                    data-wchair-front-block="<?= $cible->isPairedOccupiedBlock($vague->order) ? 1 : 0 ?>">
-                <?php if (isset($vague->participant)): ?>
-                  <div class="pq-halo-archer qp-picker-item" id="archer-container"
-                       data-pq-struct="<?= $vague->participant->structId ?>"
-                       data-pq-category="<?= $vague->participant->getCategory() ?>"
-                       data-pq-blason="<?= $vague->blason->id ?>"
-                       data-pq-blason-alias="<?= htmlspecialchars($vague->blason ? $vague->blason->displayName() : '', ENT_QUOTES) ?>"
-                       data-pq-distance="<?= $vague->participant->distance ?>"
-                       data-pq-wchair="<?= $vague->participant->wheelchair ? 1 : 0 ?>">
+                <?php foreach ($vague->archers() as $arch): ?>
+                  <div class="pq-halo-archer qp-picker-item<?= $vague->duplicates ? ' qp-dup' : '' ?>" id="archer-container"
+                       data-pq-struct="<?= $arch->structId ?>"
+                       data-pq-category="<?= $arch->getCategory() ?>"
+                       data-pq-blason="<?= ($arch->blason->id ?? 0) ?>"
+                       data-pq-blason-alias="<?= htmlspecialchars($arch->blason ? $arch->blason->displayName() : '', ENT_QUOTES) ?>"
+                       data-pq-distance="<?= $arch->distance ?>"
+                       data-pq-wchair="<?= $arch->wheelchair ? 1 : 0 ?>">
                     <input type="hidden" class="blasonType" value="<?= $blasonType ?>">
-                    <input type="hidden" class="archerId"   value="<?= $vague->participant->id ?>">
-                    <input type="hidden" class="cibleNum"   value="<?= $vague->participant->target ?>">
-                    <div class="<?= $bgcol ?> disptrg"
-                         data-struct="<?= $vague->participant->structId ?>">
+                    <input type="hidden" class="archerId"   value="<?= $arch->id ?>">
+                    <input type="hidden" class="cibleNum"   value="<?= $arch->target ?>">
+                    <div class="bgstru<?= $arch->structId ?> disptrg"
+                         data-struct="<?= $arch->structId ?>">
                       <span class="archers">
-                        <?= qp_wchair_icon($vague->participant->wheelchair) ?><?= htmlspecialchars($vague->participant->getCategory() . ' — ' . $vague->participant->getNomCourt()) ?>
+                        <?= qp_wchair_icon($arch->wheelchair) ?><?= htmlspecialchars($arch->getCategory() . ' — ' . $arch->getNomCourt()) ?>
                       </span>
                     </div>
                   </div>
-                <?php elseif ($cible->isPairedWheelchairBlock($vague->order)): ?>
+                <?php endforeach; ?>
+                <?php if (!$vague->participant && $cible->isPairedWheelchairBlock($vague->order)): ?>
                   <div class="disptrg wchair-reserved" title="<?= htmlspecialchars(get_text('TargetWChairBackRow', 'DragDropTarget'), ENT_QUOTES) ?>">
                     <span class="archers"><?= qp_wchair_icon(true) ?></span>
                   </div>

@@ -643,3 +643,26 @@
     /* Hide archer names when printing */
     .nameArcher { display: none !important; }
 }
+
+/* Several archers on the same letter: the archers and the faces they use */
+.qp-cible-card .pq-halo-blason.qp-dup,
+.qp-cible-names .pq-halo-archer.qp-dup {
+    outline: 3px solid #d00;
+    outline-offset: 0;
+    border-radius: 4px;
+}
+.qp-cible-names .pq-halo-archer.qp-dup + .pq-halo-archer.qp-dup {
+    margin-top: 5px;
+}
+
+/* Destructive action: white on red, readable whatever the theme button colour */
+.Button.qp-btn-danger {
+    background: #b3261e !important;
+    border-color: #b3261e !important;
+    color: #fff !important;
+    font-weight: bold;
+}
+.Button.qp-btn-danger:hover {
+    background: #8c1d18 !important;
+    border-color: #8c1d18 !important;
+}
