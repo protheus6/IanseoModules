@@ -9,7 +9,7 @@ checkACL(AclCompetition, AclReadOnly);
 
 // Tournament info
 $tourId = intval($_SESSION['TourId']);
-$rsTour = safe_r_sql("SELECT ToName, ToCode FROM Tournament WHERE ToId=" . $tourId);
+$rsTour = safe_r_sql("SELECT ToName, ToCode, ToWhenFrom FROM Tournament WHERE ToId=" . $tourId);
 $tour   = safe_fetch($rsTour);
 $tourName = $tour ? htmlspecialchars($tour->ToName) : '';
 $tourCode = $tour ? htmlspecialchars($tour->ToCode) : '';
@@ -55,6 +55,7 @@ $JS_SCRIPT = [
         'PF_ROOT' => $pfRoot,
         'PF_SVG' => $svgBase,
         'PF_AJAX' => $pfRoot . 'ajax.php',
+        'PF_TOUR_DATE' => $tour ? $tour->ToWhenFrom : '',
     ]),
 	phpVars2js([
 		'Lng_CmdOk' => get_text('CmdOk'),

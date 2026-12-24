@@ -1168,7 +1168,7 @@ function pfMoveBlock(blockId, oldSlotIdx, segIdx, newSlotIdx, newColIdx, newWave
    ============================================================ */
 function pfAddSlot() {
     var lastSlot = pfData.slots[pfData.slots.length - 1];
-    var date = lastSlot ? lastSlot.date : pfTodayStr();
+    var date = lastSlot ? lastSlot.date : pfDefaultDate();
     var time = lastSlot ? pfAddMinutes(lastSlot.time, lastSlot.duration * pfSlotWaveCount(lastSlot)) : '09:00';
 
     var newSlot = {
@@ -1186,7 +1186,7 @@ function pfAddSlot() {
 
 function pfInsertSlot(slotIdx) {
     var currentSlot = pfData.slots[slotIdx];
-    var date = currentSlot ? currentSlot.date : pfTodayStr();
+    var date = currentSlot ? currentSlot.date : pfDefaultDate();
     var time = currentSlot ? pfAddMinutes(currentSlot.time, currentSlot.duration * pfSlotWaveCount(currentSlot)) : '09:00';
 	
 	var curDate=currentSlot.date;
@@ -2231,7 +2231,9 @@ function pfAddMinutes(time, min) {
 
 function pfPad2(n) { return n < 10 ? '0' + n : '' + n; }
 
-function pfTodayStr() {
+/* Date of a first slot: the competition start date, today if it has none */
+function pfDefaultDate() {
+    if (PF_TOUR_DATE && PF_TOUR_DATE !== '0000-00-00') return PF_TOUR_DATE;
     var d = new Date();
     return d.getFullYear() + '-' + pfPad2(d.getMonth()+1) + '-' + pfPad2(d.getDate());
 }
