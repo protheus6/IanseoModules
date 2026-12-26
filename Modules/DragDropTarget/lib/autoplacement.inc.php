@@ -15,6 +15,8 @@
  *   CibleExclusions                   -> deliberately not ported (no exclusion rules in DragDropTarget)
  */
 
+require_once __DIR__ . '/ffta_ranking.inc.php';
+
 /**
  * Physical column of a letter. On a 4-position target, A/C share the left column
  * and B/D the right one (same logic as QP_Cible::makeVagues()). Beyond 4 positions,
@@ -111,6 +113,9 @@ function ap_struct_key(string $s): string
  *   order   : 'default' big faces first, then the largest clubs (original behaviour)
  *             'alpha'   alphabetical order (last name, first name)
  *             'random'  random order (reproducible thanks to 'seed')
+ *             'ranking' FFTA national ranking: highest average first, archers without a
+ *                       ranking last (alphabetical); needs 'avg' and 'best' on each archer
+ *                       (ddt_rk_annotate)
  *   clubMode: 'spread'  spread the clubs over the targets (original behaviour)
  *             'free'    fill in order, with no club constraint
  *             'grouped' group the archers of the same club on consecutive targets
@@ -132,7 +137,7 @@ function ap_opts(array $src): array
     if ($from > 0 && $to > 0 && $from > $to) [$from, $to] = [$to, $from];
     return [
         'catMode'      => in_array($cat, ['mixed', 'grouped'], true) ? $cat : 'mixed',
-        'order'        => in_array($order, ['default', 'alpha', 'random'], true) ? $order : 'default',
+        'order'        => in_array($order, ['default', 'alpha', 'random', 'ranking'], true) ? $order : 'default',
         'clubMode'     => in_array($club, ['spread', 'free', 'grouped'], true) ? $club : 'spread',
         'faceMode'     => in_array($face, ['mixed', 'identical'], true) ? $face : 'mixed',
         'keep'         => in_array($keep, [true, 1, '1', 'true', 'yes'], true),
@@ -150,6 +155,7 @@ function ap_opts(array $src): array
  *        id, name, sortName, cat, structId, structName, distance(int), wheelchair(bool),
  *        faceKey(string), imgV(int), nbArcher(int), diameter(int), blasonName(string),
  *        curTarget(int), curLetter(string)
+ *        + for the 'ranking' order: avg(float|null, null = not ranked), best(int)
  * @param int[]    $targets  Available target numbers, in order
  * @param string[] $letters  Letters available on each target (A,B,C,D...)
  * @param array    $opts     See ap_opts()
@@ -195,7 +201,7 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
                 $seat($p, $t, $l);
                 $placements[] = [
                     'id' => $p['id'], 'name' => $p['name'], 'structName' => $p['structName'], 'cat' => $p['cat'],
-                    'blason' => $p['blasonName'], 'distance' => $p['distance'],
+                    'blason' => $p['blasonName'], 'distance' => $p['distance'], 'avg' => $p['avg'] ?? null,
                     'target' => $t, 'letter' => $l, 'curTarget' => $t, 'curLetter' => $l, 'changed' => false,
                 ];
             } else {
@@ -231,11 +237,16 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
     // we do NOT sort by face, otherwise the chosen order would only apply inside each block and we would
     // never get any mixing. Then, depending on the options: category (if grouped), club (if grouped), then
     // default / alphabetical / random order.
-    $faceSort = ($opts['faceMode'] === 'identical' || $opts['order'] === 'default');
-    usort($archers, function ($a, $b) use ($effectif, $grouped, $clubMode, $opts, $rnd, $faceSort) {
-        if ($a['wheelchair'] !== $b['wheelchair']) return $a['wheelchair'] ? -1 : 1;
-        $fa = $a['imgV'] >= 4; $fb = $b['imgV'] >= 4;
-        if ($fa !== $fb) return $fa ? -1 : 1;
+    // National ranking: the average decides for everybody, so none of these priorities applies
+    // (seats are still checked: a wheelchair never goes behind, a full-width face opens its own target).
+    $byRanking = $opts['order'] === 'ranking';
+    $faceSort  = !$byRanking && ($opts['faceMode'] === 'identical' || $opts['order'] === 'default');
+    usort($archers, function ($a, $b) use ($effectif, $grouped, $clubMode, $opts, $rnd, $faceSort, $byRanking) {
+        if (!$byRanking) {
+            if ($a['wheelchair'] !== $b['wheelchair']) return $a['wheelchair'] ? -1 : 1;
+            $fa = $a['imgV'] >= 4; $fb = $b['imgV'] >= 4;
+            if ($fa !== $fb) return $fa ? -1 : 1;
+        }
         if ($faceSort) {
             if ($a['diameter'] !== $b['diameter']) return $b['diameter'] <=> $a['diameter'];
             if ($a['imgV'] !== $b['imgV']) return $b['imgV'] <=> $a['imgV'];
@@ -255,6 +266,16 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
             if ($c !== 0) return $c;
         } elseif ($opts['order'] === 'random') {
             if ($rnd[$a['id']] !== $rnd[$b['id']]) return $rnd[$a['id']] <=> $rnd[$b['id']];
+        } elseif ($byRanking) {
+            // Highest average first, archers without a ranking last; tie: best score, then name
+            $ra = $a['avg'] ?? null;
+            $rb = $b['avg'] ?? null;
+            if (($ra === null) !== ($rb === null)) return $ra === null ? 1 : -1;
+            if ($ra !== null && $ra != $rb) return $rb <=> $ra;
+            $c = ($b['best'] ?? 0) <=> ($a['best'] ?? 0);
+            if ($c !== 0) return $c;
+            $c = strcmp($a['sortName'], $b['sortName']);
+            if ($c !== 0) return $c;
         } else {
             $ea = $ka === '' ? 0 : $effectif[$ka];
             $eb = $kb === '' ? 0 : $effectif[$kb];
@@ -265,6 +286,10 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
         return $a['id'] <=> $b['id'];
     });
 
+    // National ranking: an archer never goes back to a target before the one of the previous
+    // archer, so the seat order follows the averages (a seat left empty by a constraint is not
+    // filled by a lower average). Only when nothing is left further on may an earlier seat be used.
+    $cursor = 0;
     foreach ($archers as $p) {
         $cands = [];      // new face / valid seat
         $candsJoin = [];  // seat under a face already set up of the same type
@@ -276,12 +301,18 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
                 else $cands[] = [$t, $l];
             }
         }
+        if ($byRanking && $cursor > 0) {
+            $ahead = function ($c) use ($cursor) { return $c[0] >= $cursor; };
+            $fJoin  = array_values(array_filter($candsJoin, $ahead));
+            $fCands = array_values(array_filter($cands, $ahead));
+            if ($fJoin || $fCands) { $candsJoin = $fJoin; $cands = $fCands; }
+        }
         // Priority to joining a face already set up
         if ($candsJoin) $cands = $candsJoin;
 
         if (!$cands) {
             $nonPlaced[] = [
-                'id' => $p['id'], 'name' => $p['name'], 'blason' => $p['blasonName'],
+                'id' => $p['id'], 'name' => $p['name'], 'blason' => $p['blasonName'], 'avg' => $p['avg'] ?? null,
                 'curTarget' => $p['curTarget'], 'curLetter' => $p['curLetter'],
                 'loseSeat' => false,
             ];
@@ -314,11 +345,12 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
         [$t, $l] = $best;
 
         $seat($p, $t, $l);
+        if ($byRanking) $cursor = max($cursor, $t);
 
         $placements[] = [
             'id' => $p['id'], 'name' => $p['name'], 'structName' => $p['structName'],
             'cat' => $p['cat'],
-            'blason' => $p['blasonName'], 'distance' => $p['distance'],
+            'blason' => $p['blasonName'], 'distance' => $p['distance'], 'avg' => $p['avg'] ?? null,
             'target' => $t, 'letter' => $l,
             'curTarget' => $p['curTarget'], 'curLetter' => $p['curLetter'],
             'changed' => ($p['curTarget'] !== $t || $p['curLetter'] !== $l),
@@ -382,6 +414,10 @@ function ap_load(int $tourId, int $sessId): array
             'blasonName' => $b->displayName(),
             'curTarget'  => intval($p->target),
             'curLetter'  => $p->target > 0 ? $p->letter : '',
+            // for the national ranking (ddt_rk_annotate)
+            'licence'    => (string)$p->license,
+            'div'        => (string)$p->arme,
+            'cls'        => (string)$p->classe,
         ];
     }
     return ['archers' => $archers, 'targets' => $targets, 'letters' => $letters, 'skipped' => $skipped];
@@ -395,6 +431,12 @@ function ap_propose(int $tourId, int $sessId, array $optsSrc = []): array
         return ['ok' => false, 'msg' => get_text('AutoPlacementNoSetup', 'DragDropTarget')];
     }
     $opts = ap_opts($optsSrc);
+    // National ranking: averages from the copies of the FFTA rankings, read only when the user
+    // clicks "Read the FFTA rankings" (ddt_rk_prepare / ddt_rk_fetch_for); no network here
+    $ranking = ($opts['order'] === 'ranking') ? ddt_rk_annotate($tourId, $d['archers']) : null;
+    if ($ranking && $ranking['code'] === '') {
+        return ['ok' => false, 'msg' => get_text('AutoPlacementRankNone', 'DragDropTarget')];
+    }
     $r = ap_compute($d['archers'], $d['targets'], $d['letters'], $opts);
     $changes = count(array_filter($r['placements'], fn($p) => $p['changed']));
     return [
@@ -404,6 +446,7 @@ function ap_propose(int $tourId, int $sessId, array $optsSrc = []): array
         'skipped'    => $d['skipped'],
         'changes'    => $changes,
         'opts'       => $opts, // including the seed actually used: send it back as is to apply the same draw
+        'ranking'    => $ranking,
     ];
 }
 

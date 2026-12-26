@@ -238,6 +238,31 @@ switch ($action) {
         break;
 
     // ---------------------------------------------------------------
+    // Auto Placement, FFTA national ranking order: rankings of the session missing or out of
+    // date (the catalogue is read here if needed). Called ONLY on the click of the "Read the
+    // FFTA rankings" button, never by itself (not to load the federation's servers).
+    // ---------------------------------------------------------------
+    case 'rankingPrepare':
+        session_write_close(); // the FFTA may take a few seconds: do not hold the other pages
+        $d = ap_load($tourId, $sessId);
+        JsonOut(ddt_rk_prepare($tourId, $d['archers']));
+        break;
+
+    // ---------------------------------------------------------------
+    // Auto Placement, FFTA national ranking order: read ONE ranking (POST id), one call per
+    // ranking so the page shows the progress; one request every 3 s at most (lib/ffta_ranking)
+    // ---------------------------------------------------------------
+    case 'rankingFetch':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            JsonOut(['ok' => false, 'err' => 'POST requis']);
+            break;
+        }
+        session_write_close();
+        JsonOut(ddt_rk_fetch_for($tourId, intval($_POST['id'] ?? 0)));
+        break;
+
+    // ---------------------------------------------------------------
     // Auto Placement: apply the ticked changes (POST, ids[] = archers to move)
     // ---------------------------------------------------------------
     case 'autoPlaceApply':

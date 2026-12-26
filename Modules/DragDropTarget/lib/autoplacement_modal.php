@@ -18,9 +18,21 @@ var AP_LNG = <?= json_encode([
     'current'       => get_text('AutoPlacementCurrent', 'DragDropTarget'),
     'proposed'      => get_text('AutoPlacementProposed', 'DragDropTarget'),
     'archer'        => get_text('Archer'),
+    'category'      => get_text('DivisionClass'),
     'club'          => get_text('Country'),
     'face'          => get_text('TargetFace'),
     'distance'      => get_text('Distance', 'Tournament'),
+    'average'       => get_text('AutoPlacementAverage', 'DragDropTarget'),
+    'notRanked'     => get_text('AutoPlacementNotRanked', 'DragDropTarget'),
+    'rankPrepare'   => get_text('AutoPlacementRankPrepare', 'DragDropTarget'),
+    'rankReading'   => get_text('AutoPlacementRankReading', 'DragDropTarget'),
+    'rankLeft'      => get_text('AutoPlacementRankLeft', 'DragDropTarget'),
+    'rankInfo'      => get_text('AutoPlacementRankInfo', 'DragDropTarget'),
+    'rankCopy'      => get_text('AutoPlacementRankCopy', 'DragDropTarget'),
+    'rankErr'       => get_text('AutoPlacementRankErr', 'DragDropTarget'),
+    'rankRead'      => get_text('AutoPlacementRankRead', 'DragDropTarget'),
+    'rankNotRead'   => get_text('AutoPlacementRankNotRead', 'DragDropTarget'),
+    'rankToRead'    => get_text('AutoPlacementRankToRead', 'DragDropTarget'),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <style>
@@ -30,6 +42,16 @@ var AP_LNG = <?= json_encode([
 #apClose { position:absolute; top:.5rem; right:.5rem; border:none; background:transparent; font-size:1.2rem; cursor:pointer; }
 #apBody { overflow:auto; flex:1; min-height:80px; }
 #apOpts { display:flex; gap:1.2rem; align-items:center; flex-wrap:wrap; margin-bottom:.5rem; padding:.4rem .6rem; background:#f3f6fa; border:1px solid #cdd7e3; font-size:.9em; }
+#apProgress { padding:1.2rem .8rem; }
+.ap-progress-txt { display:flex; justify-content:space-between; gap:1rem; font-size:.9em; margin-bottom:.4rem; }
+.ap-progress-pct { font-weight:bold; }
+.ap-progress { height:16px; background:#e6ebf1; border:1px solid #cdd7e3; border-radius:8px; overflow:hidden; }
+.ap-progress-bar { height:100%; width:0; background:#3d8bd4; border-radius:8px; transition:width .4s ease; }
+.ap-progress-bar.ap-indeterminate { width:30%; animation:apIndet 1.2s ease-in-out infinite; }
+@keyframes apIndet { from { margin-left:-30%; } to { margin-left:100%; } }
+#apRank { display:none; margin-bottom:.5rem; padding:.35rem .6rem; background:#eef7ee; border:1px solid #b9d8b9; font-size:.88em; }
+#apRank .ap-rank-warn { color:#a40; font-weight:bold; }
+#apRank input { margin-left:.6rem; }
 #apBar { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; margin-bottom:.5rem; font-size:.9em; }
 #apBar .ap-count { font-weight:bold; }
 .ap-table { border-collapse:collapse; width:100%; font-size:.88em; }
@@ -61,6 +83,11 @@ var AP_LNG = <?= json_encode([
           <option value="default"><?= get_text('AutoPlacementOrderDefault', 'DragDropTarget') ?></option>
           <option value="alpha"><?= get_text('AutoPlacementOrderAlpha', 'DragDropTarget') ?></option>
           <option value="random"><?= get_text('AutoPlacementOrderRandom', 'DragDropTarget') ?></option>
+          <?php require_once __DIR__ . '/ffta_ranking.inc.php';
+          // FFTA national ranking: only when the lookup table of the competition is FRA
+          if (ddt_rk_available(intval($_SESSION['TourId']))): ?>
+          <option value="ranking"><?= get_text('AutoPlacementOrderRanking', 'DragDropTarget') ?></option>
+          <?php endif; ?>
         </select>
         <input type="button" class="Button" id="apNewDraw" style="display:none;" value="<?= htmlspecialchars(get_text('AutoPlacementNewDraw', 'DragDropTarget')) ?>">
       </label>
@@ -98,6 +125,7 @@ var AP_LNG = <?= json_encode([
       </label>
       <label><input type="checkbox" id="apOptKeep"> <?= get_text('AutoPlacementKeep', 'DragDropTarget') ?></label>
     </div>
+    <div id="apRank"></div>
     <div id="apBar">
       <label><input type="checkbox" id="apCheckAll" onchange="apToggleAll(this.checked)"> <?= get_text('SelectAll') ?></label>
       <label><input type="checkbox" id="apShowSame" onchange="apRenderRows()"> <?= get_text('AutoPlacementShowSame', 'DragDropTarget') ?></label>
