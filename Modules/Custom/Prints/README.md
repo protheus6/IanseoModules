@@ -28,8 +28,11 @@ menus d'iAnseo. Accessible depuis le menu **Outils → Impression**.
     officiel). Filtrables par nombre de places, région/dépt, et
     recalcul du classement.
 - **Finales individuelles / par équipes** *(si activées, ou si une
-  épreuve est en Round Robin)* :
-  - Tableau des feuilles de marque de finales, organisé par catégorie et
+  épreuve est en Round Robin)* : poules et finales s'affichent dans l'ordre
+  du programme (les poules d'abord quand leur premier match commence avant
+  la première finale, ou quand l'un des deux n'a pas d'horaire).
+  - Tableau des feuilles de marque de finales, organisé par catégorie (dans
+    l'ordre des épreuves d'ianseo) et
     session, avec un code couleur (en attente / en cours / terminé) mis à
     jour automatiquement.
   - Résultats des finales : une ligne avec les épreuves principales
