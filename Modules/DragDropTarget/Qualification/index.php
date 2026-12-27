@@ -80,7 +80,7 @@ $JS_SCRIPT = [
 ,    ]),
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/blason.js?v=' . @filemtime(dirname(__DIR__) . '/lib/blason.js') . '"></script>',
     '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/Qualification/qualification.js?v=' . @filemtime(__DIR__ . '/qualification.js') . '"></script>',
-    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/autoplacement.js"></script>',
+    '<script src="' . $CFG->ROOT_DIR . 'Modules/DragDropTarget/lib/autoplacement.js?v=' . @filemtime(dirname(__DIR__) . '/lib/autoplacement.js') . '"></script>',
 ];
 
 // Display name and time

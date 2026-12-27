@@ -60,28 +60,140 @@ function apSaveOpts() {
     try { localStorage.setItem(AP_OPTS_KEY, JSON.stringify(o)); } catch (e) {}
 }
 
-function apCompute() {
+var apGen      = 0;   // number of the current computation: the answers of an older one are ignored
+var apRankWarn = '';  // error while reading the FFTA rankings, shown above the table
+
+/* readFirst: FFTA national ranking order, first read the missing or out-of-date rankings.
+   Only the click on "Read the FFTA rankings" asks for it: opening the modal or changing an
+   option never contacts the FFTA (not to load the federation's servers), the copies are used. */
+function apCompute(readFirst) {
+    var gen = ++apGen;
     apData = null;
     apOn   = {};
+    apRankWarn = '';
     $('#apBody').html('<em>' + apEsc(AP_LNG.computing) + '</em>');
     $('#apStatus').text('').removeClass('ap-err');
     $('#apCount').text('');
     $('#apValidate').prop('disabled', true);
+    $('#apRank').hide().empty();
 
+    if (readFirst === true && $('#apOptOrder').val() === 'ranking') {
+        apShowProgress(AP_LNG.rankPrepare, 0, 0);
+        apReadRankings(gen, function () { apPropose(gen); });
+    } else {
+        apPropose(gen);
+    }
+}
+
+function apPropose(gen) {
     var params = $.extend({action: 'autoPlacePropose', sessId: $('#departId').val(), _ts: Date.now()}, apGetOpts());
     $.getJSON(QP_ROOT + 'ajax.php', params)
         .done(function (r) {
+            if (gen !== apGen) return;
             if (!r.ok) { $('#apBody').empty(); $('#apStatus').text(r.msg).addClass('ap-err'); return; }
             apData = r;
             apSeed = r.opts.seed;   // the draw actually used: sent back as is when validating
             apChanges().forEach(function (p) { apOn[p.id] = true; });   // all ticked by default
+            apRenderRank();
             apRenderRows();
         })
         .fail(function () {
+            if (gen !== apGen) return;
             $('#apBody').empty();
             $('#apStatus').text(AP_LNG.errCompute).addClass('ap-err');
         });
 }
+
+/* FFTA national ranking (button click only): the server says which rankings of the session are
+   missing or out of date, then they are read one per call so the progress can be shown (the
+   server waits 3 s between two requests to the FFTA). Stops at the first failure: the previous
+   copies are then used. */
+function apReadRankings(gen, done) {
+    var sess = $('#departId').val();
+    $.getJSON(QP_ROOT + 'ajax.php', {action: 'rankingPrepare', sessId: sess, _ts: Date.now()})
+        .done(function (r) {
+            if (gen !== apGen) return;
+            if (!r.ok) { $('#apBody').empty(); $('#apStatus').text(r.msg).addClass('ap-err'); return; }
+            if (r.err) apRankWarn = r.err;
+            var todo = r.todo || [], i = 0, start = Date.now();
+            (function next() {
+                if (gen !== apGen) return;
+                if (i >= todo.length) {
+                    apShowProgress(AP_LNG.computing, 1, 1);
+                    done();
+                    return;
+                }
+                // Time left: measured average per ranking, about 3.5 s before the first one is read
+                // (the server waits 3 s between two requests to the FFTA)
+                var per  = i > 0 ? (Date.now() - start) / i : 3500;
+                var left = Math.max(1, Math.round(per * (todo.length - i) / 1000));
+                apShowProgress(AP_LNG.rankReading.replace('__N__', i + 1).replace('__TOTAL__', todo.length) +
+                    ' — ' + AP_LNG.rankLeft.replace('__S__', left), i, todo.length);
+                $.post(QP_ROOT + 'ajax.php?action=rankingFetch&sessId=' + encodeURIComponent(sess), {id: todo[i]}, null, 'json')
+                    .done(function (f) {
+                        if (f && f.ok) { i++; } else { apRankWarn = (f && f.err) || '?'; i = todo.length; }
+                        next();
+                    })
+                    .fail(function () { apRankWarn = 'ajax'; i = todo.length; next(); });
+            })();
+        })
+        .fail(function () {
+            if (gen !== apGen) return;
+            $('#apBody').empty();
+            $('#apStatus').text(AP_LNG.errCompute).addClass('ap-err');
+        });
+}
+
+/* Progress bar in the body of the modal: $done / $total (percentage shown), or a moving bar
+   when $total is 0 (length unknown yet). The bar is kept between two calls so its width slides. */
+function apShowProgress(label, done, total) {
+    var $p = $('#apProgress');
+    if (!$p.length) {
+        $('#apBody').html('<div id="apProgress"><div class="ap-progress-txt"><span class="ap-progress-label"></span>' +
+            '<span class="ap-progress-pct"></span></div><div class="ap-progress"><div class="ap-progress-bar"></div></div></div>');
+        $p = $('#apProgress');
+    }
+    $p.find('.ap-progress-label').text(label);
+    var $bar = $p.find('.ap-progress-bar');
+    if (total > 0) {
+        var pct = Math.round(100 * done / total);
+        $bar.removeClass('ap-indeterminate').css('width', pct + '%');
+        $p.find('.ap-progress-pct').text(pct + ' %');
+    } else {
+        $bar.addClass('ap-indeterminate').css('width', '');
+        $p.find('.ap-progress-pct').text('');
+    }
+}
+
+/* Line above the table: which ranking, how many archers ranked, date of the copies, what is
+   left to read, and the only button that contacts the FFTA */
+function apRenderRank() {
+    var k = apData && apData.ranking;
+    if (!k) { $('#apRank').hide().empty(); return; }
+    var txt;
+    if (!k.catalogue) {
+        txt = AP_LNG.rankNotRead.replace('__DISC__', k.disc).replace('__SEASON__', k.season);
+    } else {
+        txt = AP_LNG.rankInfo.replace('__DISC__', k.disc).replace('__SEASON__', k.season)
+            .replace('__N__', k.ranked).replace('__TOTAL__', k.total);
+        if (k.readAt > 0) {
+            txt += ' ' + AP_LNG.rankCopy.replace('__DATE__', new Date(k.readAt * 1000).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'}));
+        }
+        if (k.toRead > 0) txt += ' ' + AP_LNG.rankToRead.replace('__N__', k.toRead);
+    }
+    var h = apEsc(txt);
+    h += '<input type="button" class="Button" id="apRankRead" value="' + apEsc(AP_LNG.rankRead) + '">';
+    if (apRankWarn) h += '<br><span class="ap-rank-warn">' + apEsc(AP_LNG.rankErr.replace('__ERR__', apRankWarn)) + '</span>';
+    $('#apRank').html(h).show();
+}
+
+function apAvg(v) {
+    if (v === null || v === undefined) return apEsc(AP_LNG.notRanked);
+    return String(Math.round(+v * 100) / 100);
+}
+
+// The ONLY way to contact the FFTA: the user's click
+$(document).on('click', '#apRankRead', function () { apCompute(true); });
 
 function openAutoPlacement() {
     apSeed = 0;
@@ -129,14 +241,17 @@ function apRenderRows() {
     if (!apChanges().length) {
         h += '<p><em>' + apEsc(AP_LNG.optimal) + '</em></p>';
     }
-    h += '<table class="ap-table"><tr><th></th><th>' + apEsc(AP_LNG.archer) + '</th><th>' + apEsc(AP_LNG.club) + '</th><th>' +
+    var withAvg = !!apData.ranking;   // FFTA national ranking order: average column
+    h += '<table class="ap-table"><tr><th></th><th>' + apEsc(AP_LNG.archer) + '</th><th>' + apEsc(AP_LNG.category) + '</th>' +
+         (withAvg ? '<th>' + apEsc(AP_LNG.average) + '</th>' : '') + '<th>' + apEsc(AP_LNG.club) + '</th><th>' +
          apEsc(AP_LNG.face) + '</th><th>' + apEsc(AP_LNG.distance) + '</th><th>' + apEsc(AP_LNG.current) + '</th><th>' + apEsc(AP_LNG.proposed) + '</th></tr>';
     apData.placements.forEach(function (p) {
         if (!p.changed && !showSame) return;
         var cls = p.changed ? 'ap-changed' + (apOn[p.id] ? '' : ' ap-off') : 'ap-same';
         h += '<tr class="' + cls + '" data-id="' + p.id + '"><td>' +
             (p.changed ? '<input type="checkbox" class="apChk" data-id="' + p.id + '"' + (apOn[p.id] ? ' checked' : '') + '>' : '') +
-            '</td><td>' + apEsc(p.name) + '</td><td>' + apEsc(p.structName) + '</td><td>' + apEsc(p.blason) + '</td>' +
+            '</td><td>' + apEsc(p.name) + '</td><td>' + apEsc(p.cat) + '</td>' + (withAvg ? '<td>' + apAvg(p.avg) + '</td>' : '') +
+            '<td>' + apEsc(p.structName) + '</td><td>' + apEsc(p.blason) + '</td>' +
             '<td>' + (p.distance > 0 ? p.distance : '') + '</td>' +
             '<td>' + apSeat(p.curTarget, p.curLetter) + '</td>' +
             '<td><strong>' + apSeat(p.target, p.letter) + '</strong></td></tr>';
