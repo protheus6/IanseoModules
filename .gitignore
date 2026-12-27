@@ -1,1 +1,3 @@
 dist/
+Modules/Custom/CustomUpdater/backup/
+Modules/Custom/CustomUpdater/cacert.pem

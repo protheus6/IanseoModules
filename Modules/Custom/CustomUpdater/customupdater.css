@@ -1,0 +1,11 @@
+.cu-info { margin: 10px 0; padding: 8px 12px; background: #eef4fb; border: 1px solid #9bb7d8; border-radius: 4px; font-size: .9em; }
+.cu-table { width: 100%; margin-top: 10px; }
+.cu-table td, .cu-table th { padding: 4px 8px; text-align: left; }
+.cu-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .85em; }
+.cu-ok { background: #d4edda; color: #155724; }
+.cu-new { background: #fff3cd; color: #6b5200; }
+.cu-none { background: #e2e3e5; color: #444; }
+.cu-error { color: #b00020; font-weight: bold; }
+.cu-repo { margin: 18px 0; }
+.cu-repo h3 { margin: 0 0 6px; }
+.cu-repo-id { color: #666; font-size: .75em; font-weight: normal; }
