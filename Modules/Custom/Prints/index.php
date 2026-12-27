@@ -44,6 +44,18 @@ $_sessions = GetSessions('Q');
 $_iskMode     = getModuleParameter('ISK-NG', 'Mode', '');
 $_iskIsNgLite = ($_iskMode === 'ng-lite');
 
+/**
+ * Codes d'épreuve dans l'ordre d'ianseo (ordre des épreuves = EvProgr), puis par code.
+ * $progr : EvCode => EvProgr
+ */
+function _prnEventOrder($progr) {
+	$codes = array_map('strval', array_keys($progr));
+	usort($codes, function($a, $b) use ($progr) {
+		return ($progr[$a] - $progr[$b]) ?: strcmp($a, $b);
+	});
+	return $codes;
+}
+
 // ── Données pour le tableau des feuilles de marque des finales ───────────────
 // Filtres venant des checkboxes
 $_fscOnlyToday  = !empty($_GET['fsc_today']);
@@ -54,7 +66,7 @@ $_fscFilled     = !empty($_GET['fsc_filled']);
 $_fscToday = date('Y-m-d');
 
 // Colonnes = sessions planifiées du programme (FinSchedule), triées par date/heure
-// Lignes   = événements individuels — chaque cellule a sa propre phase
+// Lignes   = épreuves individuelles, dans l'ordre d'ianseo (EvProgr) — chaque cellule a sa propre phase
 $_fscWhere = 'FSTournament=' . StrSafe_DB($_SESSION['TourId']) . ' AND FSScheduledDate>0';
 if ($_fscOnlyToday)  $_fscWhere .= ' AND FSScheduledDate=\'' . $_fscToday . '\'';
 if ($_fscUnfinished) $_fscWhere .=
@@ -74,6 +86,7 @@ $_fscQuery = 'SELECT'
 	. ' CONCAT(DATE_FORMAT(FSScheduledDate,\'%e %b \'), DATE_FORMAT(FSScheduledTime,\'%H:%i\')) AS SessionLabel,'
 	. ' CONCAT(FSScheduledDate, \' \', FSScheduledTime) AS dtOrder,'
 	. ' FSEvent AS Event,'
+	. ' MAX(EvProgr) AS EvProgr,'
 	. ' GrPhase AS Phase,'
 	. ' MAX(IF(f1.FinAthlete=0,0,1)) AS Printable,'
 	. ' CASE WHEN MAX(IF(f1.FinAthlete=0,0,1))=0 THEN \'waiting\''
@@ -91,6 +104,7 @@ $_fscRs = safe_r_sql($_fscQuery);
 
 // $_fscSessions[SessionKey] = ['label'=>..., 'dtOrder'=>..., 'cells'=>[EvCode => ['phases'=>[], 'printable'=>bool]]]
 $_fscSessions = array();
+$_fscEvProgr  = array(); // EvCode => EvProgr, pour l'ordre des lignes
 while ($_fscRow = safe_fetch($_fscRs)) {
 	$_sk = $_fscRow->SessionKey;
 	if (!isset($_fscSessions[$_sk])) {
@@ -101,6 +115,7 @@ while ($_fscRow = safe_fetch($_fscRs)) {
 		);
 	}
 	$_ev = $_fscRow->Event;
+	$_fscEvProgr[$_ev] = intval($_fscRow->EvProgr);
 	if (!isset($_fscSessions[$_sk]['cells'][$_ev])) {
 		$_fscSessions[$_sk]['cells'][$_ev] = array(
 			'phases'    => array(),
@@ -114,14 +129,8 @@ while ($_fscRow = safe_fetch($_fscRs)) {
 	if ($_fscRow->Printable) $_fscSessions[$_sk]['cells'][$_ev]['printable'] = true;
 }
 
-// Liste de tous les événements présents dans au moins une session
-$_fscAllEvents = array();
-foreach ($_fscSessions as $_s) {
-	foreach (array_keys($_s['cells']) as $_ev) {
-		if (!in_array($_ev, $_fscAllEvents)) $_fscAllEvents[] = $_ev;
-	}
-}
-sort($_fscAllEvents);
+// Toutes les épreuves présentes dans au moins une session, dans l'ordre d'ianseo
+$_fscAllEvents = _prnEventOrder($_fscEvProgr);
 
 // Printable global par session + statut visuel de chaque cellule et de la session
 foreach ($_fscSessions as $_sk => $_s) {
@@ -173,6 +182,7 @@ $_fstQuery = 'SELECT'
 	. ' CONCAT(DATE_FORMAT(FSScheduledDate,\'%e %b \'), DATE_FORMAT(FSScheduledTime,\'%H:%i\')) AS SessionLabel,'
 	. ' CONCAT(FSScheduledDate, \' \', FSScheduledTime) AS dtOrder,'
 	. ' FSEvent AS Event,'
+	. ' MAX(EvProgr) AS EvProgr,'
 	. ' GrPhase AS Phase,'
 	. ' MAX(IF(tf1.TfTeam=0,0,1)) AS Printable,'
 	. ' CASE WHEN MAX(IF(tf1.TfTeam=0,0,1))=0 THEN \'waiting\''
@@ -189,6 +199,7 @@ $_fstQuery = 'SELECT'
 $_fstRs = safe_r_sql($_fstQuery);
 
 $_fstSessions = array();
+$_fstEvProgr  = array(); // EvCode => EvProgr, pour l'ordre des lignes
 while ($_fstRow = safe_fetch($_fstRs)) {
 	$_sk = $_fstRow->SessionKey;
 	if (!isset($_fstSessions[$_sk])) {
@@ -199,6 +210,7 @@ while ($_fstRow = safe_fetch($_fstRs)) {
 		);
 	}
 	$_ev = $_fstRow->Event;
+	$_fstEvProgr[$_ev] = intval($_fstRow->EvProgr);
 	if (!isset($_fstSessions[$_sk]['cells'][$_ev])) {
 		$_fstSessions[$_sk]['cells'][$_ev] = array(
 			'phases'    => array(),
@@ -211,13 +223,7 @@ while ($_fstRow = safe_fetch($_fstRs)) {
 	if ($_fstRow->Printable) $_fstSessions[$_sk]['cells'][$_ev]['printable'] = true;
 }
 
-$_fstAllEvents = array();
-foreach ($_fstSessions as $_s) {
-	foreach (array_keys($_s['cells']) as $_ev) {
-		if (!in_array($_ev, $_fstAllEvents)) $_fstAllEvents[] = $_ev;
-	}
-}
-sort($_fstAllEvents);
+$_fstAllEvents = _prnEventOrder($_fstEvProgr);
 
 foreach ($_fstSessions as $_sk => $_s) {
 	$_fstSessions[$_sk]['printable'] = false;
@@ -275,6 +281,7 @@ $_rrFilters = array();
 $_rrGrids   = array();
 $_rrEvents  = array();
 $_rrQr      = pg_qrApis(); // QR code ISK : API disponibles + coché par défaut (comme l'écran ianseo)
+$_rrPoolsFirst = array(); // true : les poules s'affichent avant les finales (ordre du programme)
 foreach (array(0 => 'rri', 1 => 'rrt') as $_rrTeam => $_rrSec) {
 	$_rrFilters[$_rrTeam] = array(
 		'today'      => !empty($_GET[$_rrSec . '_today']),
@@ -284,12 +291,33 @@ foreach (array(0 => 'rri', 1 => 'rrt') as $_rrTeam => $_rrSec) {
 		'qrApis'     => $_rrQr['apis'],
 	);
 	$_rrEvents[$_rrTeam] = pg_poolEvents($_SESSION['TourId'], $_rrTeam);
+	$_rrRows = $_rrEvents[$_rrTeam] ? pg_fetchMatchRows($_SESSION['TourId'], $_rrTeam) : array();
 	$_rrGrids[$_rrTeam]  = $_rrEvents[$_rrTeam]
-		? pg_buildScoreGrid(pg_fetchMatchRows($_SESSION['TourId'], $_rrTeam), array(
+		? pg_buildScoreGrid($_rrRows, array(
 			'today'      => $_rrFilters[$_rrTeam]['today'] ? date('Y-m-d') : '',
 			'unfinished' => $_rrFilters[$_rrTeam]['unfinished'],
 		))
 		: array('rows' => array(), 'rounds' => array(), 'cells' => array(), 'events' => array());
+
+	// Ordre du programme : les poules passent avant les finales si leur premier match
+	// commence avant (ou en même temps que) le premier match de finale. Sans horaire
+	// d'un côté ou de l'autre, poules d'abord (elles précèdent les finales dans ianseo).
+	$_rrPoolsFirst[$_rrTeam] = true;
+	if ($_rrRows) {
+		$_rrFirst = '';
+		foreach ($_rrRows as $_r) {
+			$_d = substr((string)$_r->SchDate, 0, 10);
+			if ($_d === '' || $_d === '0000-00-00') continue;
+			$_dt = $_d . ' ' . substr((string)$_r->SchTime, 0, 8);
+			if ($_rrFirst === '' || $_dt < $_rrFirst) $_rrFirst = $_dt;
+		}
+		$_q = safe_r_sql("SELECT MIN(CONCAT(FSScheduledDate, ' ', FSScheduledTime)) AS First FROM FinSchedule"
+			. ' WHERE FSTournament=' . StrSafe_DB($_SESSION['TourId']) . ' AND FSScheduledDate>0'
+			. ' AND IFNULL(FSTeamEvent,0)' . ($_rrTeam ? '!=0' : '=0'));
+		$_finFirst = ($_r = safe_fetch($_q)) ? (string)$_r->First : '';
+		safe_free_result($_q);
+		if ($_rrFirst !== '' && $_finFirst !== '' && $_finFirst < $_rrFirst) $_rrPoolsFirst[$_rrTeam] = false;
+	}
 }
 
 /**
@@ -740,6 +768,9 @@ _prnClose(); // Qualification
 if (!empty($_SESSION['MenuFinIDo']) || !empty($_resRoots[0])) {
 	_prnOpen('pr-group', 'Finales Individuelles');
 
+	// Poules (Round Robin) et finales dans l'ordre du programme
+	if ($_rrPoolsFirst[0]) pg_renderSections(0, $_rrGrids[0], $_rrEvents[0], $_rrFilters[0]);
+
 	if (!empty($_fscSessions) || $_fscOnlyToday || $_fscUnfinished) {
 		_prnOpen('pr-sub', 'Feuilles de marque Finales Individuelles');
 		_prnFinalsSheets(array(
@@ -760,10 +791,9 @@ if (!empty($_SESSION['MenuFinIDo']) || !empty($_resRoots[0])) {
 		_prnClose();
 	}
 
-	// Résultats : une ligne par épreuve principale → PDF complet (Round Robin + tableau)
-	// ── Poules (Round Robin) : feuilles de marque par poule et par tour, tableaux croisés ──
-	pg_renderSections(0, $_rrGrids[0], $_rrEvents[0], $_rrFilters[0]);
+	if (!$_rrPoolsFirst[0]) pg_renderSections(0, $_rrGrids[0], $_rrEvents[0], $_rrFilters[0]);
 
+	// Résultats : une ligne par épreuve principale → PDF complet (Round Robin + tableau)
 	_prnOpen('pr-sub', 'Résultats Finales Individuelles');
 	_prnResList($_resRoots[0], 0, $pdf_img);
 	_prnClose();
@@ -774,6 +804,9 @@ if (!empty($_SESSION['MenuFinIDo']) || !empty($_resRoots[0])) {
 // ═════ Finales par Équipes ═══════════════════════════════════════════════════
 if (!empty($_SESSION['MenuFinTDo']) || !empty($_resRoots[1])) {
 	_prnOpen('pr-group', 'Finales par Équipes');
+
+	// Poules (Round Robin) et finales dans l'ordre du programme
+	if ($_rrPoolsFirst[1]) pg_renderSections(1, $_rrGrids[1], $_rrEvents[1], $_rrFilters[1]);
 
 	if (!empty($_fstSessions) || $_fstOnlyToday || $_fstUnfinished) {
 		_prnOpen('pr-sub', 'Feuilles de marque Finales par Équipes');
@@ -795,8 +828,7 @@ if (!empty($_SESSION['MenuFinTDo']) || !empty($_resRoots[1])) {
 		_prnClose();
 	}
 
-	// ── Poules (Round Robin) : feuilles de marque par poule et par tour, tableaux croisés ──
-	pg_renderSections(1, $_rrGrids[1], $_rrEvents[1], $_rrFilters[1]);
+	if (!$_rrPoolsFirst[1]) pg_renderSections(1, $_rrGrids[1], $_rrEvents[1], $_rrFilters[1]);
 
 	_prnOpen('pr-sub', 'Résultats Finales par Équipes');
 	_prnResList($_resRoots[1], 1, $pdf_img);
