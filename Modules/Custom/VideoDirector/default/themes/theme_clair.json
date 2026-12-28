@@ -1,0 +1,23 @@
+{
+    "id": "theme_clair",
+    "name": "Clair",
+    "vars": {
+        "bg": "#eef2f7",
+        "bg_image": "",
+        "logo": "",
+        "logo_opacity": 0.08,
+        "panel": "#ffffff",
+        "panel_opacity": 0.96,
+        "panel_text": "#14263d",
+        "text": "#14263d",
+        "accent": "#d35400",
+        "win": "#0b1d33",
+        "lose_opacity": 0.5,
+        "font": "\"Titillium Web\",\"Segoe UI\",Arial,sans-serif",
+        "title_weight": 400,
+        "radius": 8,
+        "frame_tl_h": 110,
+        "frame_tr_h": 110,
+        "frame_b_h": 100
+    }
+}

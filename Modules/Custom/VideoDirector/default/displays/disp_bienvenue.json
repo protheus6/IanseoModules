@@ -1,0 +1,31 @@
+{
+    "id": "disp_bienvenue",
+    "name": "Bienvenue",
+    "bg_color": "#e8e8e8",
+    "bg_image": "",
+    "panel": true,
+    "valign": "center",
+    "blocks": [
+        {
+            "type": "title",
+            "align": "center",
+            "text": "Bienvenue",
+            "size": "xl",
+            "color": "",
+            "bold": true
+        },
+        {
+            "type": "spacer",
+            "align": "center",
+            "height": 30
+        },
+        {
+            "type": "text",
+            "align": "center",
+            "text": "Aux archers et accompagnateurs",
+            "size": "l",
+            "color": "",
+            "bold": false
+        }
+    ]
+}

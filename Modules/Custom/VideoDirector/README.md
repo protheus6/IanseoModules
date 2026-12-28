@@ -1,0 +1,184 @@
+# Régie vidéo (VideoDirector)
+
+Module pour I@nseo qui pilote les **écrans vidéo** d'une compétition de tir à l'arc : listes, résultats,
+phases finales, podiums, programme, annonces, bandeaux et horloge, sur autant d'écrans que nécessaire.
+
+Chaque écran est une simple page web plein écran, ouverte par un navigateur sur un téléviseur du réseau local
+(une URL par écran). Une **régie** centralise le contrôle : elle choisit ce que chaque écran affiche, enchaîne
+automatiquement des scènes, et les écrans se mettent à jour d'eux-mêmes quand les scores changent dans Ianseo.
+
+## Accès
+
+- **Régie** : menu **Video Director > Régie vidéo**, une fois un concours sélectionné.
+  Droits requis : *Modules* ou *Sorties* en lecture-écriture. Sans ce droit, le lien n'apparaît pas et l'API refuse l'accès.
+- **Écrans** : `http://<serveur>/Modules/Custom/VideoDirector/player.php?s=N` (N = numéro de l'écran).
+  Aucune authentification : prévu pour un réseau local. Plusieurs téléviseurs peuvent ouvrir la même URL.
+
+La compétition affichée par les écrans est celle qui était sélectionnée à la dernière ouverture de la régie.
+
+## Principe
+
+| Notion | Rôle |
+|---|---|
+| **Écran** | Une URL, un téléviseur. Il joue une scène avec un thème. |
+| **Scène** | Suite de **pas** joués les uns après les autres (en boucle ou non). |
+| **Pas** | Un widget (liste, finales, podium…) avec ses options, une durée et une transition vers le pas suivant. |
+| **Thème** | Couleurs, police, images et hauteurs du cadre, partagés par tous les widgets. |
+| **Affichage personnalisé** | Page libre (titres, textes, images) utilisable comme pas de scène. |
+| **Bandeau** | Message prédéfini avec son style, affiché par-dessus la scène. |
+
+## Onglet Écrans
+
+Deux vues : **Cartes** (un aperçu en direct et un bloc de contrôle par écran) et **Mosaïque** (écrans collés avec
+nom et pastille de statut, bloc de contrôle à droite pour l'écran sélectionné).
+
+Le bloc de contrôle permet, pour chaque écran :
+
+- de choisir la **scène** et le **thème** ;
+- de piloter la scène : pas précédent / suivant, **figer** / reprendre, recommencer ;
+- de **recharger** la page de l'écran ;
+- de **l'éteindre** (page noire) et de le rallumer ;
+- de gérer le **podium** (révéler les marches une à une) quand le pas courant est un podium ;
+- d'afficher un **bandeau** (voir plus bas) et l'**horloge** (date et heure, dans un coin au choix).
+
+En haut : ajout d'un écran (le plus petit numéro libre est utilisé), lancement d'une scène sur tous les écrans,
+rafraîchissement général, **Page noire sur tous les écrans** / **Tout rallumer**. En mosaïque, les actions de
+bandeau ont une case « sur tous les écrans ». Un écran affiche une pastille verte tant qu'il est connecté.
+
+## Scènes
+
+Une scène a un nom, une option de boucle et trois images du cadre Ianseo à afficher ou non
+(logo en haut à gauche, en haut à droite, bandeau du bas — celles de la compétition Ianseo).
+
+Chaque pas se règle indépendamment : widget et options, durée en secondes (0 = attente manuelle), case **« Fin de défilement »** (pour les listes en mode défilement : le pas passe au suivant dès que le défilement est terminé, la durée est alors ignorée ; si la liste est trop courte pour défiler, la durée s'applique),
+transition d'entrée et sa durée. Les pas peuvent être **réordonnés** (glisser-déposer), **repliés**,
+**dupliqués** et **désactivés** sans être supprimés. Un aperçu en direct montre le pas sélectionné avec le thème choisi.
+
+### Widgets disponibles
+
+| Widget | Contenu |
+|---|---|
+| **Résultats de qualification (par épreuve)** | Classement par épreuve Ianseo (rang d'Ianseo, `IndRank`). |
+| **Résultats de qualification (par catégorie)** | Classement par arme + sexe + classe d'âge (rang de catégorie, `QuClRank`). |
+| **Liste des cibles** | Tous les archers d'un départ avec leur cible, triés par cible ou par ordre alphabétique (pas de choix d'épreuve : tous sont concernés). |
+| **Liste des archers (par catégorie)** | Les archers regroupés par catégorie (arme, classe d'âge, sexe), éventuellement filtrés (tous départs confondus) ; tri alphabétique ou par cible dans chaque catégorie. |
+| **Phases finales (individuel / équipes)** | Tableau des finales : scores, volées, cibles, matchs en direct, vainqueurs qui avancent. |
+| **Podium (individuel / équipes)** | Podiums avec révélation manuelle ou automatique, podiums mixtes côte à côte. |
+| **Programme** | Planning de la compétition, un jour par page, créneau en cours mis en évidence. |
+| **Affichage personnalisé** | Un affichage créé dans l'onglet du même nom. |
+
+Les listes de résultats et de départ proposent : mode **page par page** ou **défilement continu**, regroupement des
+petits groupes, 1 ou 2 colonnes, choix et ordre des colonnes (rang, nom, club, distances, **moyenne par flèche**,
+total, 10/X…), logos de club, top 3 mis en évidence, **ligne de coupure** des qualifiés (nombre fixé ou issu de
+l'épreuve) et filtres par division, classe ou départ.
+
+En mode page par page, la **transition entre les pages** se choisit parmi les mêmes transitions que d'un pas à l'autre.
+Option **« Liste trop longue pour une page »** : au lieu de découper une liste (ou une catégorie) en plusieurs pages, la faire **défiler dans la page** (pause, défilement jusqu'à la fin, pause) ; la page reste affichée le temps du défilement, au minimum « Secondes par page ».
+
+### Pastille verte « en train de tirer »
+
+Dans les résultats, une pastille verte précède le nom des archers qui tirent encore : l'archer a des points mais
+au moins une de ses feuilles de marque n'est pas validée, et il n'est ni DNS ni DNF. Elle disparaît une fois toutes
+les distances validées. Option désactivable dans le pas.
+
+### Transitions
+
+Fondu, glissements (gauche, droite, haut, bas), zoom avant / arrière, retournement, rotation, flou,
+rideaux (horizontal, vertical, central), recouvrements (latéral, vertical) ou aucune.
+
+## Presets
+
+Un **preset** associe une scène à chaque écran, pour changer l'affichage de tous les écrans **en un seul clic**
+(par exemple « Qualifications », « Podium », « Pause »).
+
+- Onglet **Presets** : on crée un preset et on choisit, pour chaque écran, une scène, « ⏻ Page noire » ou « ne pas modifier ».
+  La ligne **Autres écrans** s'applique aux écrans sans ligne propre (écrans créés plus tard, par exemple).
+- Onglet **Écrans** : une zone « Presets » affiche un bouton par preset ; un clic l'applique. Les écrans concernés repartent
+  au premier pas de leur scène et sont rallumés s'ils étaient en page noire.
+- Les presets font partie de l'Import / Export et de la réinitialisation.
+
+## Affichages personnalisés
+
+Onglet pour composer des pages libres : couleur ou image de fond, panneau, alignement vertical, et une suite de
+blocs **titre**, **texte**, **image** (adresse web, image du thème, image Ianseo haut-gauche / haut-droite / bas,
+ou image téléversée — PNG, JPG, GIF, WEBP, SVG, 3 Mo maximum) et **espace**. Un aperçu en direct accompagne l'édition.
+On les utilise ensuite comme pas de scène avec le widget « Affichage personnalisé ».
+
+## Bandeaux
+
+Onglet pour **définir à l'avance** des messages avec leur style : texte par défaut, position (haut ou bas),
+couleur et opacité du fond (ou accent du thème), couleur, taille, gras, majuscules et alignement du texte, marge,
+et **texte défilant** avec sa vitesse.
+
+Depuis le bloc de contrôle d'un écran, on choisit un bandeau (ou « Message libre »), on **modifie le texte** si
+besoin, puis **Afficher**, **Mettre à jour** ou **Retirer**. Modifier le style d'un bandeau déjà affiché met les
+écrans à jour automatiquement.
+
+## Thèmes
+
+Onglet d'édition des thèmes : fond (couleur, image), logo, panneaux, textes, accent, police, graisse du titre,
+arrondi, opacité des perdants en finale, hauteur des images du cadre. L'aperçu montre **quatre écrans d'exemple**
+(affichage personnalisé, liste, finale, podium) avec des données fictives ; il s'agrandit au survol.
+Plusieurs thèmes sont fournis (Bleu classique, Sombre, Clair, Noir et or, Vert forêt, Rouge compétition,
+Contraste élevé, Bleu nuit moderne).
+
+## Dupliquer un élément
+
+Chaque éditeur (scènes, affichages personnalisés, bandeaux, presets, thèmes) a un bouton **Dupliquer** : il crée aussitôt
+une copie « nom (copie) » de l'élément affiché, y compris ses modifications non enregistrées, et la sélectionne pour la renommer ou la modifier.
+
+## Import / Export
+
+L'onglet **Import / Export** sauvegarde et restaure la configuration, **en totalité ou en partie** :
+
+- **Export** : on coche par type (thèmes, scènes, affichages, bandeaux, presets, écrans) ou élément par élément, et on
+  télécharge un fichier JSON. Les images téléversées utilisées y sont incluses. Pour les écrans, seuls le nom, le
+  thème et la scène sont exportés (pas l'état en cours : page noire, bandeau affiché…).
+- **Import** : on choisit un fichier, la liste indique pour chaque élément s'il est **nouveau** ou **existe déjà**.
+  On peut remplacer les éléments existants ou ne rajouter que les nouveaux, et, pour une restauration complète,
+  supprimer les éléments absents du fichier (les écrans ne sont jamais supprimés).
+
+Le contenu importé est nettoyé et validé comme à l'enregistrement normal.
+
+- **Réinitialiser** : un bouton remplace les types cochés (thèmes, scènes, affichages, bandeaux, presets, écrans) par la
+  [configuration par défaut](#configuration-par-défaut). Les éléments actuels de ces types sont supprimés (confirmation
+  demandée) : pense à exporter une sauvegarde avant.
+
+## Configuration par défaut
+
+Le dossier `default/` du module contient la configuration fournie avec le module, **sur la même structure que `data/`**
+(`meta.json`, `themes/`, `scenes/`, `displays/`, `banners/`, `presets/`, `screens/`, `media/`) :
+
+- il est utilisé automatiquement à la **première ouverture** de la régie, quand `data/` n'existe pas encore ;
+- il sert aussi au bouton **Réinitialiser** de l'onglet Import / Export ;
+- il est suivi par git (contrairement à `data/`), donc livré avec le module. Il contient aujourd'hui les 8 thèmes
+  et un écran ; pour fournir d'autres éléments par défaut (scènes, affichages, bandeaux, presets), il suffit d'y déposer leurs
+  fichiers JSON, par exemple ceux d'un export, dans le sous-dossier correspondant (et de les ajouter à `order` dans `default/meta.json`) ;
+- les images de `default/media/` sont copiées dans `data/media/` à la création et à la réinitialisation.
+
+## Fonctionnement technique
+
+- **Données de la régie** : un fichier JSON par élément dans `data/` (`themes/`, `scenes/`, `displays/`,
+  `banners/`, `screens/`, `media/` pour les images, `meta.json` pour l'ordre et la révision). Ce dossier est
+  exclu de git. Les écritures sont atomiques et protégées par un verrou.
+- **Mise à jour des écrans** : flux d'événements (SSE) sur `player_api.php` ; les aperçus de la régie interrogent
+  le serveur toutes les 2 secondes pour ne pas saturer les connexions du navigateur.
+- **Données Ianseo** : `data_api.php`, en lecture seule, réutilise les classements calculés par Ianseo
+  (le module ne recalcule aucun rang). Les widgets rafraîchissent leurs données à intervalle réglable.
+- **Fichiers publics** (sans authentification, réseau local) : `player.php`, `player_api.php`, `data_api.php`,
+  `logo.php`, `tourlogo.php`, `media.php`. Seul `api.php` (la régie) exige les droits Ianseo.
+- **Structure** : `index.php` (régie) et `js/regie.js` ; `player.php` et `js/player.js` (écran) ;
+  `js/core.js` et `js/listengine.js` (noyau et moteur de listes) ; `js/widgets/` (un fichier par famille de
+  widgets) ; `js/overlays.js` (bandeau, horloge) ; `lib/vd_lib.php` (stockage, commandes) et `lib/vd_san.php`
+  (validation des éléments) ; `css/`.
+- **Ajouter un widget** : créer `js/widgets/<nom>.js` qui appelle `VD.register(id, { label, fields, render })`,
+  puis l'inclure dans `index.php` et `player.php`. Les champs déclarent leurs options ; `when: [clé, valeur]`
+  masque un champ selon un autre.
+- **Version des fichiers** : `$vdv` dans `index.php` et `$v` dans `player.php` servent à contourner le cache du
+  navigateur ; à incrémenter à chaque modification des fichiers JS ou CSS.
+
+## Limites
+
+- Aucune authentification sur les pages écran : à n'utiliser que sur un réseau de confiance.
+- Écrans pensés pour des navigateurs plein écran sur un réseau local (pas de fond vidéo).
+- La pastille « en train de tirer » dépend de la saisie des scores et de la validation des feuilles de marque dans Ianseo.

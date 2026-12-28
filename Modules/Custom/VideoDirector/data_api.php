@@ -271,16 +271,13 @@ switch ($type) {
         $session = (int)($_GET['session'] ?? 0);
         $where = "En.EnTournament=$T AND Q.QuTarget>0";
         if ($session > 0) $where .= " AND Q.QuSession=$session";
-        $join = '';
-        $evSel = "CONCAT(En.EnDivision, En.EnClass) AS cat";
-        if ($evIn !== '') {
-            $join = "JOIN Individuals I ON I.IndId=En.EnId AND I.IndTournament=En.EnTournament AND I.IndEvent IN ($evIn)";
-        }
-        $sql = "SELECT DISTINCT Q.QuSession ses, Q.QuTarget tg, Q.QuLetter lt, En.EnFirstName fam, En.EnName giv, En.EnDivision div_, En.EnClass cl,
+        if ($catIn !== '') $where .= " AND CONCAT(En.EnDivision,'|',En.EnClass) IN ($catIn)";
+        $sql = "SELECT DISTINCT Q.QuSession ses, Q.QuTarget tg, Q.QuLetter lt, En.EnFirstName fam, En.EnName giv, En.EnDivision div_, En.EnClass cl, D.DivDescription dd, Cl.ClDescription cd, (IFNULL(D.DivViewOrder,0)*1000+IFNULL(Cl.ClViewOrder,0)) cord,
                 C.CoName club, C.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=C.CoCode AND FL.FlTournament=C.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo
             FROM Qualifications Q
             JOIN Entries En ON En.EnId=Q.QuId
-            $join
+            LEFT JOIN Divisions D ON D.DivId=En.EnDivision AND D.DivTournament=En.EnTournament
+            LEFT JOIN Classes Cl ON Cl.ClId=En.EnClass AND Cl.ClTournament=En.EnTournament
             LEFT JOIN Countries C ON C.CoId=En.EnCountry AND C.CoTournament=En.EnTournament
             WHERE $where
             ORDER BY Q.QuSession, Q.QuTarget, Q.QuLetter";
@@ -290,7 +287,7 @@ switch ($type) {
             $rows[] = array(
                 'session' => (int)$r->ses, 'target' => ((int)$r->tg) . (string)$r->lt, 'tnum' => (int)$r->tg,
                 'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo,
-                'cat' => trim($r->div_ . ' ' . $r->cl),
+                'cat' => trim($r->div_ . ' ' . $r->cl), 'catcode' => $r->div_ . '|' . $r->cl, 'catname' => trim($r->dd . ' - ' . $r->cd), 'cord' => (int)$r->cord,
             );
         }
         echo json_encode(array('status' => 'ok', 'rows' => $rows));

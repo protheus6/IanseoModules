@@ -1,0 +1,23 @@
+{
+    "id": "default",
+    "name": "Bleu classique",
+    "vars": {
+        "bg": "#0b1d33",
+        "bg_image": "",
+        "logo": "",
+        "logo_opacity": 0.12,
+        "panel": "#10568c",
+        "panel_opacity": 0.88,
+        "panel_text": "#ffffff",
+        "text": "#ffffff",
+        "accent": "#f5b301",
+        "win": "#ffffff",
+        "lose_opacity": 0.5,
+        "font": "\"Titillium Web\",\"Segoe UI\",Arial,sans-serif",
+        "title_weight": 300,
+        "radius": 0,
+        "frame_tl_h": 110,
+        "frame_tr_h": 110,
+        "frame_b_h": 100
+    }
+}

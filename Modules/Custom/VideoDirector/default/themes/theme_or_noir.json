@@ -1,0 +1,23 @@
+{
+    "id": "theme_or_noir",
+    "name": "Noir et or",
+    "vars": {
+        "bg": "#0d0b07",
+        "bg_image": "",
+        "logo": "",
+        "logo_opacity": 0.12,
+        "panel": "#2a2113",
+        "panel_opacity": 0.92,
+        "panel_text": "#f7eed8",
+        "text": "#f7eed8",
+        "accent": "#d4af37",
+        "win": "#ffffff",
+        "lose_opacity": 0.45,
+        "font": "Georgia,\"Times New Roman\",serif",
+        "title_weight": 400,
+        "radius": 0,
+        "frame_tl_h": 110,
+        "frame_tr_h": 110,
+        "frame_b_h": 100
+    }
+}

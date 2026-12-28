@@ -102,8 +102,9 @@
         var opts = VD.withDefaults(def, step ? step.options : {});
         var layer = VD.el('div', 'vd-layer');
         var trN = step ? step.transition : 'none', msN = step ? +step.transition_ms : 0;
+        var stepIdx = cur && cur.scene ? cur.scene.steps.indexOf(step) : -1, stepAt = cur ? cur.screen.started_at : 0;
         var lead = (activeLayer && trN && trN !== 'none' && msN) ? msN : 0;
-        try { def.render(layer, opts, { theme: cur && cur.theme, tourId: cur && cur.tour_id, lead: lead, step: cur && cur.scene ? cur.scene.steps.indexOf(step) : -1, visitStart: cur && cur.scene ? VD.visitStart(cur.scene, cur.screen, now()) : 0 }); }
+        try { def.render(layer, opts, { theme: cur && cur.theme, tourId: cur && cur.tour_id, lead: lead, step: cur && cur.scene ? cur.scene.steps.indexOf(step) : -1, visitStart: cur && cur.scene ? VD.visitStart(cur.scene, cur.screen, now()) : 0, untilEnd: !!(step && step.until_end) && !PREVIEW, duration: step ? +step.duration || 0 : 0, finish: function (afterMs) { requestNext(layer, stepIdx, stepAt, afterMs); } }); }
         catch (e) { layer.textContent = 'Erreur widget : ' + e.message; }
 
         var old = activeLayer;
@@ -125,8 +126,17 @@
         }
         activeLayer = layer;
     }
+    /** Demande au serveur de passer au pas suivant (fin du défilement) ; renouvelle la demande tant que le pas n'a pas changé. */
+    function requestNext(layer, idx, at, afterMs) {
+        clearTimeout(layer._fin);
+        layer._fin = setTimeout(function send() {
+            if (!cur || String(cur.screen.started_at) !== String(at) || layer !== activeLayer) return;
+            fetch(API + '&mode=done&step=' + idx + '&at=' + at + '&_=' + Date.now(), { cache: 'no-store' }).catch(function () {});
+            layer._fin = setTimeout(send, 4000);
+        }, Math.max(0, afterMs));
+    }
     /** Retire une couche d'affichage en libérant son widget. */
-    function destroy(l) { if (l._destroy) try { l._destroy(); } catch (e) {} l.remove(); }
+    function destroy(l) { clearTimeout(l._fin); if (l._destroy) try { l._destroy(); } catch (e) {} l.remove(); }
 
     setInterval(function () { if (cur) tick(); }, 250);
 

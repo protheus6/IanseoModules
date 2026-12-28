@@ -74,6 +74,7 @@ function vd_san_scene($scene) {
             'widget' => vd_clean_id($st['widget'] ?? 'display'),
             'options' => (isset($st['options']) && is_array($st['options'])) ? $st['options'] : new stdClass(),
             'enabled' => (!isset($st['enabled']) || !empty($st['enabled'])),
+            'until_end' => !empty($st['until_end']),
             'duration' => max(0, (float)($st['duration'] ?? 10)),
             'transition' => vd_clean_id($st['transition'] ?? 'fade'),
             'transition_ms' => max(0, min(5000, (int)($st['transition_ms'] ?? 700))),
@@ -114,6 +115,31 @@ function vd_san_banner($b) {
         'scroll' => !empty($b['scroll']),
         'scroll_speed' => max(40, min(500, (int)($b['scroll_speed'] ?? 160))),
     );
+}
+
+/**
+ * Nettoie un preset : un nom et une liste « écran (numéro ou « others » = tous les autres) → scène (ou « __blank » = page noire) ».
+ *
+ * @param mixed $p
+ * @return array|null
+ */
+function vd_san_preset($p) {
+    if (!is_array($p)) return null;
+    $id = vd_clean_id($p['id'] ?? '');
+    if ($id === '') $id = vd_new_id('pre');
+    $entries = array(); $seen = array();
+    foreach ((is_array($p['entries'] ?? null) ? $p['entries'] : array()) as $e) {
+        if (!is_array($e)) continue;
+        $scr = (string)($e['screen'] ?? '');
+        $scr = ($scr === 'others') ? 'others' : (string)(int)$scr;
+        if ($scr === '0' || isset($seen[$scr])) continue;
+        $sc = (string)($e['scene'] ?? '');
+        $sc = ($sc === '__blank') ? '__blank' : vd_clean_id($sc);
+        if ($sc === '') continue;
+        $seen[$scr] = true;
+        $entries[] = array('screen' => $scr, 'scene' => $sc);
+    }
+    return array('id' => $id, 'name' => mb_substr(trim((string)($p['name'] ?? 'Preset')), 0, 80), 'entries' => $entries);
 }
 
 /**

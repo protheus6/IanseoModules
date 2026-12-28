@@ -130,6 +130,30 @@ try {
             });
             break;
 
+        case 'preset_save':
+            $new = vd_san_preset($in['preset'] ?? null);
+            if (!$new) throw new Exception('preset manquant');
+            $state = vd_mutate(function (&$s) use ($new) { vd_put($s, 'presets', $new); });
+            break;
+
+        case 'preset_delete':
+            $state = vd_mutate(function (&$s) use ($in) {
+                $out = array();
+                foreach (($s['presets'] ?? array()) as $x) if ((string)$x['id'] !== (string)($in['id'] ?? '')) $out[] = $x;
+                $s['presets'] = $out;
+            });
+            break;
+
+        case 'preset_apply':
+            $applied = 0;
+            $state = vd_mutate(function (&$s) use ($in, &$applied) {
+                $i = vd_find($s['presets'] ?? array(), $in['id'] ?? '');
+                if ($i < 0) return false;
+                $applied = vd_apply_preset($s, $s['presets'][$i]);
+            });
+            $result['applied'] = $applied;
+            break;
+
         case 'display_save':
             $new = vd_san_display($in['display'] ?? null);
             if (!$new) throw new Exception('affichage manquant');
@@ -193,7 +217,7 @@ try {
             $items = $b['items'];
             if ($map) $items = json_decode(strtr(json_encode($items), $map), true);
             $count = array('added' => 0, 'replaced' => 0, 'skipped' => 0, 'deleted' => 0);
-            $san = array('themes' => 'vd_san_theme', 'scenes' => 'vd_san_scene', 'displays' => 'vd_san_display', 'banners' => 'vd_san_banner');
+            $san = array('themes' => 'vd_san_theme', 'scenes' => 'vd_san_scene', 'displays' => 'vd_san_display', 'banners' => 'vd_san_banner', 'presets' => 'vd_san_preset');
             $state = vd_mutate(function (&$s) use ($items, $sel, $mode, $prune, $san, &$count) {
                 $want = function ($k, $id) use ($sel) { return $sel === null || (isset($sel[$k]) && is_array($sel[$k]) && in_array((string)$id, array_map('strval', $sel[$k]), true)); };
                 foreach ($san as $k => $fn) {
@@ -248,6 +272,13 @@ try {
             $result['counts'] = $count;
             break;
 
+        case 'reset':    // réinitialise les types demandés d'après le dossier default/ ; kinds = [themes, scenes, displays, banners, screens]
+            $kinds = array_values(array_intersect(vd_kinds(), is_array($in['kinds'] ?? null) ? $in['kinds'] : array()));
+            if (!$kinds) throw new Exception('rien à réinitialiser : aucun type sélectionné');
+            $state = vd_mutate(function (&$s) use ($kinds) { vd_reset_kinds($s, $kinds); });
+            vd_copy_default_media();
+            break;
+
         case 'cmd':
             $cmd = (string)($in['cmd'] ?? '');
             $target = $in['screen'] ?? 'all';
@@ -271,8 +302,10 @@ try {
 }
 
 $seen = array();
-foreach ($state['screens'] as $scr) $seen[$scr['id']] = vd_last_seen($scr['id']);
+$clients = array();
+foreach ($state['screens'] as $scr) { $seen[$scr['id']] = vd_last_seen($scr['id']); $clients[$scr['id']] = vd_seen_clients($scr['id']); }
 $result['state'] = $state;
 $result['seen'] = $seen;
+$result['clients'] = $clients;
 $result['now'] = vd_now_ms();
 echo json_encode($result);

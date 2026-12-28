@@ -1,0 +1,12 @@
+{
+    "id": 2,
+    "name": "Écran 2",
+    "theme_id": "default",
+    "scene_id": "scene_my744c4fink",
+    "started_at": 1798489814614,
+    "base": 0,
+    "hold": null,
+    "refresh_token": 1798472458986,
+    "overlays": [],
+    "blank": false
+}

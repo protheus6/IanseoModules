@@ -1,0 +1,33 @@
+{
+    "id": "scene_my7rrzvdtmm",
+    "name": "2 - Liste Archer",
+    "loop": true,
+    "frame": {
+        "tl": false,
+        "tr": false,
+        "b": false
+    },
+    "steps": [
+        {
+            "id": "st_my7h55soek9",
+            "widget": "archers",
+            "options": {
+                "overflow": "scroll",
+                "mode": "scroll",
+                "group_mode": "pack",
+                "scroll_speed": 80,
+                "columns": [
+                    "name",
+                    "club",
+                    "target",
+                    "session"
+                ]
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 10,
+            "transition": "slide-left",
+            "transition_ms": 700
+        }
+    ]
+}

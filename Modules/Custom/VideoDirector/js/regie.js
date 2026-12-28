@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     var API = VD_BASE + 'api.php';
     var root = document.getElementById('vd-app');
-    var S = null, seen = {}, srvOffset = 0;
+    var S = null, seen = {}, clients = {}, srvOffset = 0;
     var tab = 'screens';
     var cards = {};
     var sceneDraft = null, sceneSel = null, stepPrev = 0, prevTheme = null;
@@ -41,8 +41,23 @@ document.addEventListener('DOMContentLoaded', function () {
     function call(body, quiet) {
         return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) })
             .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.status !== 'ok') throw new Error(j.message || 'Erreur'); return j; }); })
-            .then(function (j) { S = j.state; S.scenes.forEach(function (sc) { (sc.steps || []).forEach(function (st) { if (!st.options || Array.isArray(st.options)) st.options = {}; }); }); VD.displays = S.displays || []; VD.banners = S.banners || []; seen = j.seen; srvOffset = j.now - Date.now(); if (!quiet) refresh(); return j; })
+            .then(function (j) { S = j.state; sortByName(S); S.scenes.forEach(function (sc) { (sc.steps || []).forEach(function (st) { if (!st.options || Array.isArray(st.options)) st.options = {}; }); }); VD.displays = S.displays || []; VD.banners = S.banners || []; seen = j.seen; clients = j.clients || {}; srvOffset = j.now - Date.now(); if (!quiet) refresh(); return j; })
             .catch(function (e) { toast(e.message, true); throw e; });
+    }
+    /** Trie par nom (sans tenir compte de la casse ni des accents) les listes affichées : scènes, affichages, bandeaux, presets et thèmes. */
+    function sortByName(st) {
+        ['scenes', 'displays', 'banners', 'presets', 'themes'].forEach(function (k) {
+            if (st[k]) st[k].sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'fr', { sensitivity: 'base', numeric: true }); });
+        });
+    }
+    /** Duplique un élément (scène, affichage, bandeau, preset ou thème) tel qu'il est dans l'éditeur : copie renommée « (copie) », enregistrée aussitôt puis sélectionnée. */
+    function duplicate(action, key, prefix, draft, select) {
+        var copy = clone(draft);
+        delete copy._src;
+        copy.id = uid(prefix);
+        copy.name = (copy.name || '') + ' (copie)';
+        var body = { action: action }; body[key] = copy;
+        call(body, true).then(function () { select(copy.id); toast('Copie créée : ' + copy.name); refresh(); });
     }
     /** Envoie une commande de pilotage (scène, pas, bandeau...) à un écran ou à tous. */
     function cmd(screen, c, args) { return call({ action: 'cmd', screen: screen, cmd: c, args: args || {} }); }
@@ -87,9 +102,10 @@ document.addEventListener('DOMContentLoaded', function () {
         var bar = root.querySelector('.vd-tabs');
         if (!bar) build();
         Array.prototype.forEach.call(root.querySelectorAll('.vd-tab'), function (t) { t.classList.toggle('on', t.dataset.tab === tab); });
-        ['screens', 'scenes', 'displays', 'banners', 'themes', 'transfer'].forEach(function (t) { root.querySelector('#vd-pane-' + t).style.display = (t === tab) ? '' : 'none'; });
+        ['screens', 'scenes', 'displays', 'banners', 'presets', 'themes', 'transfer'].forEach(function (t) { root.querySelector('#vd-pane-' + t).style.display = (t === tab) ? '' : 'none'; });
         if (tab === 'screens') renderScreens();
         if (tab === 'scenes') renderScenes(false);
+        if (tab === 'presets') renderPresets(false);
         VD.sampleOn = (tab === 'themes');
         if (tab === 'displays') renderDisplays(false);
         if (tab === 'banners') renderBanners(false);
@@ -99,16 +115,16 @@ document.addEventListener('DOMContentLoaded', function () {
     /** Construit la structure de la page : onglets et volets. */
     function build() {
         root.innerHTML = '';
-        var tabs = h('div', { class: 'vd-tabs' }, [['screens', 'Écrans'], ['scenes', 'Scènes'], ['displays', 'Affichages personnalisés'], ['banners', 'Bandeaux'], ['themes', 'Thèmes'], ['transfer', 'Import / Export']].map(function (t) {
+        var tabs = h('div', { class: 'vd-tabs' }, [['screens', 'Écrans'], ['scenes', 'Scènes'], ['displays', 'Affichages personnalisés'], ['banners', 'Bandeaux'], ['presets', 'Presets'], ['themes', 'Thèmes'], ['transfer', 'Import / Export']].map(function (t) {
             return h('div', { class: 'vd-tab', 'data-tab': t[0], text: t[1], onclick: function () { tab = t[0]; refresh(); } });
         }));
         root.appendChild(tabs);
-        ['screens', 'scenes', 'displays', 'banners', 'themes', 'transfer'].forEach(function (t) { root.appendChild(h('div', { id: 'vd-pane-' + t })); });
+        ['screens', 'scenes', 'displays', 'banners', 'presets', 'themes', 'transfer'].forEach(function (t) { root.appendChild(h('div', { id: 'vd-pane-' + t })); });
         buildScreensPane();
     }
 
-    var KIND_LABEL = { screens: 'Écrans (nom, thème, scène)', scenes: 'Scènes', displays: 'Affichages personnalisés', banners: 'Bandeaux', themes: 'Thèmes' };
-    var KIND_ORDER = ['themes', 'scenes', 'displays', 'banners', 'screens'];
+    var KIND_LABEL = { presets: 'Presets', screens: 'Écrans (nom, thème, scène)', scenes: 'Scènes', displays: 'Affichages personnalisés', banners: 'Bandeaux', themes: 'Thèmes' };
+    var KIND_ORDER = ['themes', 'scenes', 'displays', 'banners', 'presets', 'screens'];
     var xferBuilt = false, xferBundle = null, xferFile = '';
 
     /** Arbre de cases à cocher par type d'élément, pour choisir ce qu'on exporte ou importe. */
@@ -201,6 +217,24 @@ document.addEventListener('DOMContentLoaded', function () {
         imp.appendChild(h('div', { class: 'vd-row' }, [file]));
         imp.appendChild(impBody);
 
+        var resetChecks = {};
+        var resetBox = h('div', { class: 'vd-xf-reset' }, [
+            h('h3', { text: 'Réinitialiser' }),
+            h('p', { class: 'vd-xf-help', text: 'Remplace les types cochés par la configuration par défaut fournie avec le module (dossier default/). Les éléments actuels de ces types sont supprimés.' }),
+            h('div', { class: 'vd-xf-kinds' }, KIND_ORDER.map(function (k) {
+                var cb = h('input', { type: 'checkbox' });
+                cb.checked = true; resetChecks[k] = cb;
+                return h('label', { class: 'vd-chk' }, [cb, ' ' + KIND_LABEL[k]]);
+            })),
+            h('div', { class: 'vd-row' }, [h('button', { class: 'dng', text: '↺ Réinitialiser la configuration', onclick: function () {
+                var kinds = KIND_ORDER.filter(function (k) { return resetChecks[k].checked; });
+                if (!kinds.length) { toast('Cochez au moins un type', true); return; }
+                if (!confirm('Remplacer par la configuration par défaut : ' + kinds.map(function (k) { return KIND_LABEL[k].replace(/ \(.*\)/, ''); }).join(', ') + ' ?\n\nLes éléments actuels de ces types seront SUPPRIMÉS. Pensez à exporter une sauvegarde avant.')) return;
+                call({ action: 'reset', kinds: kinds }).then(function () { toast('Configuration réinitialisée'); xferBundle = null; renderTransfer(); });
+            } })])
+        ]);
+        imp.appendChild(resetBox);
+
         /** Affiche le contenu du fichier choisi et les options d'import. */
         function showImport() {
             impBody.innerHTML = '';
@@ -250,6 +284,7 @@ document.addEventListener('DOMContentLoaded', function () {
             viewBtn.cards = h('button', { text: '▤ Cartes', onclick: function () { setView('cards'); } }),
             viewBtn.mosaic = h('button', { text: '▦ Mosaïque', onclick: function () { setView('mosaic'); } })
         ]));
+        pane.appendChild(h('div', { class: 'vd-bar vd-presetbar', id: 'vd-presetbar' }));
         pane.appendChild(h('div', { class: 'vd-grid', id: 'vd-grid' }));
         mosGrid = h('div', { class: 'vd-mos-grid' });
         mosPanel = h('div', { class: 'vd-mos-panel vd-card' });
@@ -311,8 +346,24 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    /** Applique un preset (une scène par écran, en une seule fois). */
+    function applyPreset(p) {
+        call({ action: 'preset_apply', id: p.id }).then(function (j) { toast('Preset « ' + p.name + ' » appliqué (' + j.applied + ' écran' + (j.applied > 1 ? 's' : '') + ')'); });
+    }
+    /** Reconstruit la zone des presets (un bouton par preset) si la liste a changé. */
+    function renderPresetBar() {
+        var bar = root.querySelector('#vd-presetbar'), list = S.presets || [];
+        var sig = list.map(function (p) { return p.id + ':' + p.name; }).join('|');
+        if (bar._sig === sig) return;
+        bar._sig = sig; bar.innerHTML = '';
+        bar.appendChild(h('b', { text: 'Presets :' }));
+        if (!list.length) bar.appendChild(h('span', { class: 'vd-hint', text: 'Aucun preset — à créer dans l\'onglet Presets.' }));
+        list.forEach(function (p) { bar.appendChild(h('button', { class: 'pri', title: 'Appliquer ce preset à tous les écrans concernés', text: '▶ ' + p.name, onclick: function () { applyPreset(p); } })); });
+    }
+
     /** Affiche ou met à jour tous les écrans. */
     function renderScreens() {
+        renderPresetBar();
         fillSelect(root.querySelector('#vd-all-scene'), S.scenes, S.scenes.length ? S.scenes[0].id : '', false);
         var grid = root.querySelector('#vd-grid');
         var ids = {};
@@ -425,7 +476,7 @@ document.addEventListener('DOMContentLoaded', function () {
         c.cBtn.textContent = clk ? 'Retirer' : 'Afficher';
         c.cBtn.className = clk ? 'on' : 'pri';
         c.dot.className = 'vd-dot' + (isOnline(sc.id) ? ' on' : '');
-        c.dot.title = isOnline(sc.id) ? 'Écran connecté' : 'Aucun écran connecté';
+        c.dot.title = clientsLabel(sc.id);
         c.tdot.className = c.dot.className; c.tdot.title = c.dot.title;
         updateInfo(c);
     }
@@ -436,6 +487,12 @@ document.addEventListener('DOMContentLoaded', function () {
         var stp = VD.activeSteps(scene)[VD.currentStep(scene, sc, srvNow())]; if (!stp) return 4;
         var o = stp.options || {};
         return (o.mixed === 'pair' && o.mixed_reveal === 'sequential' ? 6 : 3) + 1;
+    }
+    /** Texte d'info-bulle de la pastille : liste des clients connectés (adresse IP et navigateur). */
+    function clientsLabel(id) {
+        var l = isOnline(id) ? (clients[id] || []) : [];
+        if (!l.length) return isOnline(id) ? 'Écran connecté' : 'Aucun écran connecté';
+        return l.length + ' client' + (l.length > 1 ? 's' : '') + ' connecté' + (l.length > 1 ? 's' : '') + ' :\n' + l.map(function (c) { return '• ' + c.ip + (c.ua ? ' (' + c.ua + ')' : ''); }).join('\n');
     }
     /** Indique si un écran s'est connecté récemment. */
     function isOnline(id) { return seen[id] && (srvNow() / 1000 - seen[id]) < 15; }
@@ -640,6 +697,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 h('label', { class: 'vd-chk', title: 'Décoché : le pas est conservé mais n\'est pas joué' }, [h('input', { type: 'checkbox', checked: st.enabled !== false ? 'checked' : null, onchange: function (e) { st.enabled = e.target.checked; box.classList.toggle('vd-off', !st.enabled); } }), ' actif']),
                 (function () { var s = h('select', { onchange: function () { st.widget = s.value; st.options = {}; renderScenes(true); } }, Object.keys(VD.widgets).map(function (k) { return h('option', { value: k, text: VD.widgets[k].label }); })); s.value = st.widget; return s; })(),
                 h('label', { text: 'Durée (s)' }), h('input', { type: 'number', min: '0', style: 'width:70px', value: st.duration, oninput: function (e) { st.duration = +e.target.value; } }),
+                (def.fields || []).some(function (f) { return f.key === 'mode' && (f.options || []).some(function (o) { return o[0] === 'scroll'; }); })
+                    ? h('label', { class: 'vd-chk', title: 'Coché, en mode défilement continu : le pas se termine à la fin du défilement (la durée est ignorée). Sans défilement nécessaire, la durée s\'applique.' }, [h('input', { type: 'checkbox', checked: st.until_end ? 'checked' : null, onchange: function (e) { st.until_end = e.target.checked; } }), ' Fin de défilement'])
+                    : null,
                 h('span', { class: 'vd-trgrp' }, [h('label', { text: 'Transition' }), (function () { var s = h('select', { onchange: function () { st.transition = s.value; } }, VD.transitions.map(function (t) { return h('option', { value: t[0], text: t[1] }); })); s.value = st.transition; return s; })(),
                 h('input', { type: 'number', min: '0', max: '5000', step: '100', style: 'width:75px', value: st.transition_ms, title: 'Durée de la transition (ms)', oninput: function (e) { st.transition_ms = +e.target.value; } }), ' ms']),
                 h('button', { text: '↑', onclick: function () { if (idx > 0) { d.steps.splice(idx - 1, 0, d.steps.splice(idx, 1)[0]); stepPrev = idx - 1; renderScenes(true); } } }),
@@ -698,6 +758,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var out = clone(d); delete out._src;
                 call({ action: 'scene_save', scene: out }, true).then(function () { sceneSel = out.id; sceneDraft = null; toast('Scène enregistrée'); refresh(); });
             } }),
+            h('button', { text: 'Dupliquer', title: 'Crée une copie (avec les modifications en cours) et l\'enregistre', onclick: function () { duplicate('scene_save', 'scene', 'scene', d, function (id) { sceneSel = id; sceneDraft = null; }); } }),
             h('button', { class: 'dng', text: 'Supprimer', onclick: function () {
                 if (sceneSel === '__new') { sceneDraft = null; sceneSel = null; renderScenes(false); return; }
                 if (confirm('Supprimer cette scène ?')) call({ action: 'scene_delete', id: d.id }, true).then(function () { sceneDraft = null; sceneSel = null; refresh(); });
@@ -821,12 +882,67 @@ document.addEventListener('DOMContentLoaded', function () {
                 var out = clone(d); delete out._src;
                 call({ action: 'display_save', display: out }, true).then(function () { dispSel = out.id; dispDraft = null; toast('Affichage enregistré (les écrans qui l\'utilisent sont mis à jour)'); refresh(); });
             } }),
+            h('button', { text: 'Dupliquer', title: 'Crée une copie (avec les modifications en cours) et l\'enregistre', onclick: function () { duplicate('display_save', 'display', 'disp', d, function (id) { dispSel = id; dispDraft = null; }); } }),
             h('button', { class: 'dng', text: 'Supprimer', onclick: function () {
                 if (dispSel === '__new') { dispDraft = null; dispSel = null; renderDisplays(false); return; }
                 if (confirm('Supprimer cet affichage ?')) call({ action: 'display_delete', id: d.id }, true).then(function () { dispDraft = null; dispSel = null; refresh(); });
             } })
         ]));
         showPrev();
+    }
+
+    var preSel = null, preDraft = null;
+    /** Affiche l'onglet Presets : liste et éditeur (une scène par écran). */
+    function renderPresets(keepDraft) {
+        var pane = root.querySelector('#vd-pane-presets');
+        var all = S.presets || [];
+        if (!keepDraft) {
+            if (preSel === null && all.length) preSel = all[0].id;
+            if (preSel !== '__new' && preSel !== null && !byId(all, preSel)) preSel = all.length ? all[0].id : null;
+            if (preSel !== null && preSel !== '__new' && (!preDraft || preDraft._src !== preSel)) { preDraft = clone(byId(all, preSel)); preDraft._src = preSel; }
+            if (preSel === null) preDraft = null;
+        }
+        pane.innerHTML = '';
+        var list = h('div', { class: 'vd-list' }, [h('button', { class: 'pri', style: 'width:100%;margin-bottom:8px', text: '+ Nouveau preset', onclick: function () {
+            preDraft = { id: uid('pre'), name: 'Nouveau preset', entries: [], _src: '__new' }; preSel = '__new'; renderPresets(true);
+        } })]);
+        all.forEach(function (x) { list.appendChild(h('div', { class: 'it' + (preSel === x.id ? ' on' : ''), text: x.name, onclick: function () { preSel = x.id; preDraft = null; renderPresets(false); } })); });
+        var ed = h('div', { class: 'vd-panel' });
+        pane.appendChild(h('div', { class: 'vd-split' }, [list, ed]));
+        var d = preDraft;
+        if (!d) { ed.appendChild(h('p', { class: 'vd-hint', text: 'Aucun preset. Un preset choisit une scène pour chaque écran ; un clic dans l\'onglet Écrans l\'applique à tous les écrans en une seule fois.' })); return; }
+        /** Scène choisie pour un écran (« others » = tous les autres) : '' si l'écran n'est pas modifié. */
+        function getScene(key) { var e = d.entries.filter(function (x) { return String(x.screen) === String(key); })[0]; return e ? e.scene : ''; }
+        /** Mémorise la scène d'un écran (vide = ne pas modifier). */
+        function setScene(key, v) {
+            d.entries = d.entries.filter(function (x) { return String(x.screen) !== String(key); });
+            if (v) d.entries.push({ screen: String(key), scene: v });
+        }
+        var F = h('div', { class: 'vd-fields' });
+        F.appendChild(h('label', { text: 'Nom' }));
+        F.appendChild(h('input', { type: 'text', value: d.name, style: 'width:300px', oninput: function (e) { d.name = e.target.value; } }));
+        /** Menu de choix de la scène pour une ligne du preset. */
+        function pick(key) {
+            var sel = h('select', { onchange: function () { setScene(key, sel.value); } }, [h('option', { value: '', text: '— ne pas modifier —' }), h('option', { value: '__blank', text: '⏻ Page noire' })].concat(S.scenes.map(function (x) { return h('option', { value: x.id, text: x.name }); })));
+            sel.value = getScene(key);
+            if (sel.value !== getScene(key)) sel.value = '';
+            return sel;
+        }
+        S.screens.forEach(function (sc) { F.appendChild(h('label', { text: sc.name })); F.appendChild(pick(sc.id)); });
+        F.appendChild(h('label', { text: 'Autres écrans' })); F.appendChild(pick('others'));
+        ed.appendChild(F);
+        ed.appendChild(h('p', { class: 'vd-hint', text: '« Autres écrans » concerne les écrans sans ligne propre (par exemple ceux créés plus tard).' }));
+        ed.appendChild(h('div', { class: 'vd-bar' }, [
+            h('button', { class: 'pri', text: 'Enregistrer le preset', onclick: function () {
+                var out = clone(d); delete out._src;
+                call({ action: 'preset_save', preset: out }, true).then(function () { preSel = out.id; preDraft = null; toast('Preset enregistré'); refresh(); });
+            } }),
+            h('button', { text: 'Dupliquer', title: 'Crée une copie (avec les modifications en cours) et l\'enregistre', onclick: function () { duplicate('preset_save', 'preset', 'pre', d, function (id) { preSel = id; preDraft = null; }); } }),
+            h('button', { class: 'dng', text: 'Supprimer', onclick: function () {
+                if (preSel === '__new') { preDraft = null; preSel = null; renderPresets(false); return; }
+                if (confirm('Supprimer ce preset ?')) call({ action: 'preset_delete', id: d.id }, true).then(function () { preDraft = null; preSel = null; refresh(); });
+            } })
+        ]));
     }
 
     var banSel = null, banDraft = null;
@@ -892,6 +1008,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var out = clone(d); delete out._src;
                 call({ action: 'banner_save', banner: out }, true).then(function () { banSel = out.id; banDraft = null; toast('Bandeau enregistré (les écrans qui l\'affichent sont mis à jour)'); refresh(); });
             } }),
+            h('button', { text: 'Dupliquer', title: 'Crée une copie (avec les modifications en cours) et l\'enregistre', onclick: function () { duplicate('banner_save', 'banner', 'ban', d, function (id) { banSel = id; banDraft = null; }); } }),
             h('button', { class: 'dng', text: 'Supprimer', onclick: function () {
                 if (banSel === '__new') { banDraft = null; banSel = null; renderBanners(false); return; }
                 if (confirm('Supprimer ce bandeau ?')) call({ action: 'banner_delete', id: d.id }, true).then(function () { banDraft = null; banSel = null; refresh(); });
@@ -945,6 +1062,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var out = clone(d); delete out._src;
                 call({ action: 'theme_save', theme: out }, true).then(function () { themeSel = out.id; themeDraft = null; toast('Thème enregistré'); refresh(); });
             } }),
+            h('button', { text: 'Dupliquer', title: 'Crée une copie (avec les modifications en cours) et l\'enregistre', onclick: function () { duplicate('theme_save', 'theme', 'theme', d, function (id) { themeSel = id; themeDraft = null; }); } }),
             h('button', { class: 'dng', text: 'Supprimer', onclick: function () {
                 if (themeSel === '__new') { themeDraft = null; themeSel = null; renderThemes(false); return; }
                 if (confirm('Supprimer ce thème ?')) call({ action: 'theme_delete', id: d.id }, true).then(function () { themeDraft = null; themeSel = null; refresh(); });

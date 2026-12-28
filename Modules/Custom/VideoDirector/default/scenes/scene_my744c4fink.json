@@ -1,0 +1,49 @@
+{
+    "id": "scene_my744c4fink",
+    "name": "4- Résultats",
+    "loop": true,
+    "frame": {
+        "tl": false,
+        "tr": false,
+        "b": false
+    },
+    "steps": [
+        {
+            "id": "st_my7g8qrg8ko",
+            "widget": "results",
+            "options": {
+                "mode": "scroll",
+                "columns": [
+                    "rank",
+                    "name",
+                    "club",
+                    "dists",
+                    "score",
+                    "avg",
+                    "tens"
+                ],
+                "events": [
+                    "U15FCO",
+                    "U15HCO",
+                    "U21FCO",
+                    "U21HCO",
+                    "S1FCO",
+                    "S1HCO",
+                    "S2FCO",
+                    "S2HCO",
+                    "S3FCO",
+                    "S3HCO"
+                ],
+                "group_mode": "pack",
+                "cols": "1",
+                "scroll_speed": 60,
+                "overflow": "scroll"
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 10,
+            "transition": "fade",
+            "transition_ms": 700
+        }
+    ]
+}

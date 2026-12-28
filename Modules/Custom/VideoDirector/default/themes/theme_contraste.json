@@ -1,0 +1,23 @@
+{
+    "id": "theme_contraste",
+    "name": "Contraste élevé",
+    "vars": {
+        "bg": "#000000",
+        "bg_image": "",
+        "logo": "",
+        "logo_opacity": 0.12,
+        "panel": "#000000",
+        "panel_opacity": 1,
+        "panel_text": "#ffffff",
+        "text": "#ffffff",
+        "accent": "#ffee00",
+        "win": "#ffee00",
+        "lose_opacity": 0.55,
+        "font": "Arial,\"Segoe UI\",sans-serif",
+        "title_weight": 700,
+        "radius": 0,
+        "frame_tl_h": 110,
+        "frame_tr_h": 110,
+        "frame_b_h": 100
+    }
+}

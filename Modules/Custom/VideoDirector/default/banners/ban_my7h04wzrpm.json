@@ -1,0 +1,16 @@
+{
+    "id": "ban_my7h04wzrpm",
+    "name": "1 - Reprise de tir",
+    "text": "Reprise des Tirs à 10H20",
+    "position": "bottom",
+    "bg_color": "",
+    "bg_opacity": 1,
+    "text_color": "#111111",
+    "font_size": 44,
+    "bold": true,
+    "uppercase": false,
+    "align": "center",
+    "pad_y": 18,
+    "scroll": false,
+    "scroll_speed": 160
+}

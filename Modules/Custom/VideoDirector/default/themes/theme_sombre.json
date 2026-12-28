@@ -1,0 +1,23 @@
+{
+    "id": "theme_sombre",
+    "name": "Sombre",
+    "vars": {
+        "bg": "#0a0a0c",
+        "bg_image": "",
+        "logo": "",
+        "logo_opacity": 0.12,
+        "panel": "#23262d",
+        "panel_opacity": 0.95,
+        "panel_text": "#f2f2f2",
+        "text": "#f2f2f2",
+        "accent": "#4fc3f7",
+        "win": "#ffffff",
+        "lose_opacity": 0.45,
+        "font": "\"Titillium Web\",\"Segoe UI\",Arial,sans-serif",
+        "title_weight": 400,
+        "radius": 6,
+        "frame_tl_h": 110,
+        "frame_tr_h": 110,
+        "frame_b_h": 100
+    }
+}

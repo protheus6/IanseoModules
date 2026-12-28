@@ -1,0 +1,26 @@
+{
+    "id": "scene_my7dop4f45n",
+    "name": "20 - Podium",
+    "loop": true,
+    "frame": {
+        "tl": false,
+        "tr": false,
+        "b": false
+    },
+    "steps": [
+        {
+            "id": "st_my7dp33a0an",
+            "widget": "podium",
+            "options": {
+                "mixed": "one",
+                "events": [],
+                "title": "Podium"
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 10,
+            "transition": "fade",
+            "transition_ms": 700
+        }
+    ]
+}

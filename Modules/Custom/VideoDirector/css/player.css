@@ -250,3 +250,4 @@ body.vd-off #vd-blank { display: block; }
 .c-livecell .c-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-live { flex: none; width: .55em; height: .55em; border-radius: 50%; background: #2ee66b; box-shadow: 0 0 .6em #2ee66b; animation: vd-live 1.6s ease-in-out infinite; }
 @keyframes vd-live { 0%,100% { opacity: 1; transform: scale(1) } 50% { opacity: .55; transform: scale(.8) } }
+.lw-sticky { position: absolute; left: 0; right: 0; top: 144px; z-index: 2; }

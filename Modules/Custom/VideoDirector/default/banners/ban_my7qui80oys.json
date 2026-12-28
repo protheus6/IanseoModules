@@ -1,0 +1,16 @@
+{
+    "id": "ban_my7qui80oys",
+    "name": "2 - Greffe ouvert",
+    "text": "Le greffe est ouvert",
+    "position": "bottom",
+    "bg_color": "#6fe27c",
+    "bg_opacity": 1,
+    "text_color": "#111111",
+    "font_size": 52,
+    "bold": true,
+    "uppercase": false,
+    "align": "center",
+    "pad_y": 18,
+    "scroll": false,
+    "scroll_speed": 160
+}
