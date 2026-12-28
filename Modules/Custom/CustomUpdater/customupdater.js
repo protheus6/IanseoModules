@@ -60,6 +60,10 @@
 
     function update($repo, name, btn, force) {
         var q = force ? 'Réinstaller ' + name + ' en écrasant les fichiers actuels (même version) ?' : 'Mettre à jour ' + name + ' ?';
+        if ($repo.data('type') === 'git') {
+            q = 'TOUT le contenu de ' + name + ' va être remplacé par celui de la branche ' + $repo.find('.cu-branch').val()
+                + ' (une sauvegarde est faite avant). Continuer ?';
+        }
         if (!window.confirm(q)) return;
         $(btn).prop('disabled', true);
         setStatus('Mise à jour de ' + name + '…');

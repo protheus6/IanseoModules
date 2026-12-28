@@ -19,6 +19,27 @@ Menu **Tools → Mise à jour des modules**, ou `Modules/Custom/CustomUpdater/`.
   `Modules/Custom/CustomUpdater/backup/<Module>_<date>.zip`, puis extrait à la racine d'iAnseo.
 - Seules les URL `https://github.com/<dépôt>/releases/download/…` sont acceptées.
 
+## Types de sources
+Chaque entrée de `repositories` (dans `modules.json`) a un `type` :
+
+- **`release`** (défaut) : modules publiés comme releases GitHub, décrits ci-dessus (`repository`, `branches`, `modules`).
+- **`git`** : le contenu d'une branche d'un dépôt GitHub copié dans un dossier d'iAnseo, dont **tout le contenu est remplacé** :
+
+  ```json
+  { "type": "git", "label": "ianseo-FR", "url": "https://github.com/FFTiralarc/ianseo-FR",
+    "branches": ["main"], "target": "Modules/Sets/FR" }
+  ```
+
+  - `target` : dossier relatif à la racine d'iAnseo, obligatoirement sous `Modules/` (`\` accepté). Tout autre chemin
+    est ignoré.
+  - Version : sha court du dernier commit de la branche (API GitHub). Le sha installé est mémorisé dans
+    `<target>/.customupdater.json` ; sans ce fichier le dossier apparaît « dev ».
+  - Installation : l'archive du commit (`github.com/<dépôt>/archive/<sha>.zip`) est extraite dans `<target>.cu_new`, puis
+    échangée avec `<target>` par renommage ; en cas d'échec avant l'échange le dossier cible n'est pas touché. L'ancien
+    contenu est de plus sauvegardé dans `backup/git_<target>_<date>.zip`.
+  - ⚠ Tout ce qui se trouve dans le dossier cible disparaît (y compris des modules installés dessous, par exemple
+    Beursault dans `Modules/Sets/FR/Modules/Bslt`). Les limites de l'API GitHub non authentifiée sont de 60 requêtes/heure.
+
 ## Prérequis
 Extensions PHP `curl` et `zip`, droits d'écriture du serveur web sur les dossiers des modules.
 

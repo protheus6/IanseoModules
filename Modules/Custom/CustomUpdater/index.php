@@ -36,8 +36,8 @@ include('Common/Templates/head.php');
 <?php
 $cuH = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
 foreach (CU_Repos() as $cuRepo => $cuCfg) { ?>
-<div class="cu-repo" data-repo="<?= $cuH($cuRepo) ?>">
-  <h3><?= $cuH($cuCfg['label']) ?> <span class="cu-repo-id"><?= $cuH($cuRepo) ?></span></h3>
+<div class="cu-repo" data-repo="<?= $cuH($cuRepo) ?>" data-type="<?= $cuH($cuCfg['type']) ?>">
+  <h3><?= $cuH($cuCfg['label']) ?> <span class="cu-repo-id"><?= $cuH($cuCfg['repository']) ?><?= $cuCfg['type'] === 'git' ? ' → ' . $cuH($cuCfg['target']) . ' (contenu remplacé)' : '' ?></span></h3>
   <label>Branche :
     <select class="cu-branch">
       <?php foreach ($cuCfg['branches'] as $cuB) { ?>
@@ -48,14 +48,14 @@ foreach (CU_Repos() as $cuRepo => $cuCfg) { ?>
   <input type="button" class="Button cu-check" value="Vérifier">
   <table class="Tabella cu-table">
     <thead>
-      <tr><th>Module</th><th>Installée</th><th>Disponible</th><th>Date</th><th></th></tr>
+      <tr><th><?= $cuCfg['type'] === 'git' ? 'Dossier' : 'Module' ?></th><th>Installée</th><th>Disponible</th><th>Date</th><th></th></tr>
     </thead>
     <tbody class="cu-body"><tr><td colspan="5">Chargement…</td></tr></tbody>
   </table>
 </div>
 <?php } ?>
 <?php if (!CU_Repos()) { ?>
-<p class="cu-error">Aucun dépôt configuré (voir modules.json).</p>
+<p class="cu-error"><?= $cuH(isset($GLOBALS['CU_CONFIG_ERROR']) ? $GLOBALS['CU_CONFIG_ERROR'] : 'Aucun dépôt configuré (voir modules.json).') ?></p>
 <?php } ?>
 
 <?php include(__DIR__ . '/module_footer.php'); ?>
