@@ -1,0 +1,389 @@
+<?php
+/**
+ * VideoDirector - API de données Ianseo en lecture seule pour les widgets : épreuves, résultats, finales, podiums, liste de départ et programme de la compétition active.
+ */
+$SKIP_AUTH = true;
+require_once(dirname(__FILE__, 4) . '/config.php');
+require_once('Common/Lib/CommonLib.php');
+require_once(__DIR__ . '/lib/vd_lib.php');
+session_write_close();
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+
+$state = vd_load();
+$tourId = (int)($state['tour_id'] ?? 0);
+if ($tourId <= 0) {
+    echo json_encode(array('status' => 'error', 'message' => 'Aucune compétition : ouvrez la régie une fois.'));
+    exit;
+}
+$T = StrSafe_DB($tourId);
+$type = (string)($_GET['type'] ?? 'meta');
+
+$events = array();
+foreach (explode(',', (string)($_GET['event'] ?? '')) as $e) { $e = trim($e); if ($e !== '') $events[] = StrSafe_DB($e); }
+$evIn = implode(',', $events);
+$liveOn = !empty($_GET['live']);
+$liveCond = '0';
+if ($liveOn) {
+    $ndl = 1;
+    $q = safe_r_sql("SELECT ToNumDist FROM Tournament WHERE ToId=$T");
+    if ($r = safe_fetch($q)) $ndl = max(1, min(8, (int)$r->ToNumDist));
+    $mask = 0;
+    for ($i = 1; $i <= $ndl; $i++) $mask |= (1 << $i);
+
+    $liveCond = "(Q.QuScore>0 AND (Q.QuConfirm & $mask)<>$mask AND Q.QuIrmType=0)";
+}
+$liveSel = "($liveCond) AS lv";
+
+$cats = array();
+foreach (explode(',', (string)($_GET['cat'] ?? '')) as $c) { $c = trim($c); if ($c !== '' && strpos($c, '|') !== false) $cats[] = StrSafe_DB($c); }
+$catIn = implode(',', $cats);
+
+/**
+ * Nom d'affichage d'un archer : NOM en majuscules suivi du prénom.
+ *
+ * @param string $fam nom de famille
+ * @param string $giv prénom
+ * @return string
+ */
+function vd_name($fam, $giv) {
+    $fam = trim((string)$fam); $giv = trim((string)$giv);
+    return trim(mb_strtoupper($fam, 'UTF-8') . ' ' . $giv);
+}
+
+/**
+ * Épreuves de la compétition (individuelles ou par équipes) avec les divisions et classes qui y participent.
+ *
+ * @param string $T identifiant de compétition échappé
+ * @param int $team 1 pour les épreuves par équipes
+ * @return array
+ */
+function vd_events($T, $team = 0) {
+    $out = array();
+    $q = safe_r_sql("SELECT EvCode, EvEventName FROM Events WHERE EvTournament=$T AND EvTeamEvent=$team ORDER BY EvProgr");
+    while ($r = safe_fetch($q)) $out[$r->EvCode] = array('code' => $r->EvCode, 'name' => $r->EvEventName, 'div' => array(), 'cls' => array());
+
+    $q = safe_r_sql("SELECT DISTINCT EcCode, EcDivision, EcClass FROM EventClass WHERE EcTournament=$T AND EcTeamEvent=$team");
+    while ($r = safe_fetch($q)) {
+        if (!isset($out[$r->EcCode])) continue;
+        if (!in_array($r->EcDivision, $out[$r->EcCode]['div'])) $out[$r->EcCode]['div'][] = $r->EcDivision;
+        if (!in_array($r->EcClass, $out[$r->EcCode]['cls'])) $out[$r->EcCode]['cls'][] = $r->EcClass;
+    }
+    return array_values($out);
+}
+
+/**
+ * Divisions et classes de la compétition, pour les filtres de la régie.
+ *
+ * @param string $T identifiant de compétition échappé
+ * @return array [divisions, classes], chacune liste de {id, name}
+ */
+function vd_filters($T) {
+    $divs = array(); $cls = array();
+    $q = safe_r_sql("SELECT DivId, DivDescription FROM Divisions WHERE DivTournament=$T ORDER BY DivViewOrder");
+    while ($r = safe_fetch($q)) $divs[] = array('id' => $r->DivId, 'name' => $r->DivDescription);
+    $q = safe_r_sql("SELECT ClId, ClDescription FROM Classes WHERE ClTournament=$T ORDER BY ClViewOrder");
+    while ($r = safe_fetch($q)) $cls[] = array('id' => $r->ClId, 'name' => $r->ClDescription);
+    return array($divs, $cls);
+}
+
+/**
+ * Découpe une chaîne « 29|27|30 » de valeurs séparées par | en liste d'entiers (éléments non numériques ignorés).
+ *
+ * @param string $v
+ * @return int[]
+ */
+function vd_ends($v) {
+    $o = array();
+    foreach (preg_split('/\|/', (string)$v) as $x) { if ($x !== '' && ctype_digit($x)) $o[] = (int)$x; }
+    return $o;
+}
+switch ($type) {
+    case 'meta':
+        $sessions = array();
+        $q = safe_r_sql("SELECT DISTINCT QuSession FROM Qualifications JOIN Entries ON EnId=QuId WHERE EnTournament=$T AND QuSession>0 ORDER BY QuSession");
+        while ($r = safe_fetch($q)) $sessions[] = (int)$r->QuSession;
+        list($divs, $cls) = vd_filters($T);
+        $categories = array();
+        $q = safe_r_sql("SELECT DISTINCT En.EnDivision dv, En.EnClass cl, D.DivDescription dd, C.ClDescription cd
+            FROM Entries En JOIN Qualifications Q ON Q.QuId=En.EnId
+            LEFT JOIN Divisions D ON D.DivId=En.EnDivision AND D.DivTournament=En.EnTournament
+            LEFT JOIN Classes C ON C.ClId=En.EnClass AND C.ClTournament=En.EnTournament
+            WHERE En.EnTournament=$T ORDER BY D.DivViewOrder, C.ClViewOrder");
+        while ($r = safe_fetch($q)) $categories[] = array('code' => $r->dv . '|' . $r->cl, 'name' => trim($r->dd . ' - ' . $r->cd), 'div' => array($r->dv), 'cls' => array($r->cl));
+        echo json_encode(array('status' => 'ok', 'events' => vd_events($T), 'team_events' => vd_events($T, 1), 'divisions' => $divs, 'classes' => $cls, 'categories' => $categories, 'sessions' => $sessions));
+        break;
+
+    case 'results':
+        $nd = 1;
+        $q = safe_r_sql("SELECT ToNumDist FROM Tournament WHERE ToId=$T");
+        if ($r = safe_fetch($q)) $nd = max(1, min(8, (int)$r->ToNumDist));
+        $dcols = '';
+        for ($i = 1; $i <= $nd; $i++) $dcols .= ", Q.QuD{$i}Score AS d$i";
+        $where = "I.IndTournament=$T AND Q.QuScore>0";
+        if ($evIn !== '') $where .= " AND I.IndEvent IN ($evIn)";
+        $sql = "SELECT I.IndEvent ev, E.EvEventName evname, E.EvFinalFirstPhase fph, I.IndRank rk, Q.QuScore sc, Q.QuHits hits, $liveSel, Q.QuGold gold, Q.QuXnine xn,
+                En.EnFirstName fam, En.EnName giv, C.CoName club, C.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=C.CoCode AND FL.FlTournament=C.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo $dcols
+            FROM Individuals I
+            JOIN Events E ON E.EvCode=I.IndEvent AND E.EvTournament=I.IndTournament AND E.EvTeamEvent=0
+            JOIN Entries En ON En.EnId=I.IndId
+            JOIN Qualifications Q ON Q.QuId=I.IndId
+            LEFT JOIN Countries C ON C.CoId=En.EnCountry AND C.CoTournament=En.EnTournament
+            WHERE $where
+            ORDER BY E.EvProgr, (I.IndRank=0), I.IndRank, Q.QuScore DESC, Q.QuGold DESC, Q.QuXnine DESC";
+        $groups = array();
+        $q = safe_r_sql($sql);
+        while ($r = safe_fetch($q)) {
+            if (!isset($groups[$r->ev])) $groups[$r->ev] = array('event' => $r->ev, 'name' => $r->evname, 'nq' => 2 * (int)$r->fph, 'rows' => array());
+            $row = array(
+                'rank' => (int)$r->rk, 'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo,
+                'score' => (int)$r->sc, 'hits' => (int)$r->hits, 'live' => (int)$r->lv, 'gold' => (int)$r->gold, 'xnine' => (int)$r->xn, 'dists' => array(),
+            );
+            for ($i = 1; $i <= $nd; $i++) $row['dists'][] = (int)$r->{"d$i"};
+            $groups[$r->ev]['rows'][] = $row;
+        }
+        foreach ($groups as &$g) {
+            foreach ($g['rows'] as $i => &$row) if ($row['rank'] <= 0) $row['rank'] = $i + 1;
+            unset($row);
+        }
+        unset($g);
+        echo json_encode(array('status' => 'ok', 'ndist' => $nd, 'groups' => array_values($groups)));
+        break;
+
+    case 'results_cat':
+        $nd = 1;
+        $q = safe_r_sql("SELECT ToNumDist FROM Tournament WHERE ToId=$T");
+        if ($r = safe_fetch($q)) $nd = max(1, min(8, (int)$r->ToNumDist));
+        $dcols = '';
+        for ($i = 1; $i <= $nd; $i++) $dcols .= ", Q.QuD{$i}Score AS d$i";
+        $where = "En.EnTournament=$T AND Q.QuScore>0";
+        if ($catIn !== '') $where .= " AND CONCAT(En.EnDivision,'|',En.EnClass) IN ($catIn)";
+        $sql = "SELECT En.EnDivision dv, En.EnClass cl, D.DivDescription dd, C.ClDescription cd, Q.QuClRank rk, Q.QuScore sc, Q.QuHits hits, $liveSel,
+                Q.QuGold gold, Q.QuXnine xn, En.EnFirstName fam, En.EnName giv, Co.CoName club, Co.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=Co.CoCode AND FL.FlTournament=Co.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo $dcols
+            FROM Entries En
+            JOIN Qualifications Q ON Q.QuId=En.EnId
+            LEFT JOIN Divisions D ON D.DivId=En.EnDivision AND D.DivTournament=En.EnTournament
+            LEFT JOIN Classes C ON C.ClId=En.EnClass AND C.ClTournament=En.EnTournament
+            LEFT JOIN Countries Co ON Co.CoId=En.EnCountry AND Co.CoTournament=En.EnTournament
+            WHERE $where
+            ORDER BY D.DivViewOrder, C.ClViewOrder, (Q.QuClRank=0), Q.QuClRank, Q.QuScore DESC, Q.QuGold DESC, Q.QuXnine DESC";
+        $groups = array();
+        $q = safe_r_sql($sql);
+        while ($r = safe_fetch($q)) {
+            $key = $r->dv . '|' . $r->cl;
+            if (!isset($groups[$key])) $groups[$key] = array('event' => $key, 'name' => trim($r->dd . ' - ' . $r->cd), 'nq' => 0, 'rows' => array());
+            $row = array(
+                'rank' => (int)$r->rk, 'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo,
+                'score' => (int)$r->sc, 'hits' => (int)$r->hits, 'live' => (int)$r->lv, 'gold' => (int)$r->gold, 'xnine' => (int)$r->xn, 'dists' => array(),
+            );
+            for ($i = 1; $i <= $nd; $i++) $row['dists'][] = (int)$r->{"d$i"};
+            $groups[$key]['rows'][] = $row;
+        }
+        foreach ($groups as &$g) {
+            foreach ($g['rows'] as $i => &$row) if ($row['rank'] <= 0) $row['rank'] = $i + 1;
+            unset($row);
+        }
+        unset($g);
+        echo json_encode(array('status' => 'ok', 'ndist' => $nd, 'groups' => array_values($groups)));
+        break;
+    case 'bracket':
+        $team = !empty($_GET['team']) ? 1 : 0;
+        $lg = "EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=%s.CoCode AND FL.FlTournament=%s.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>''))";
+        if (!$team) {
+            $where = $evIn !== '' ? " AND f1.FinEvent IN ($evIn)" : '';
+            $sql = "SELECT f1.FinEvent ev, f1.FinMatchNo mno, g.GrPhase ph, E.EvEventName evname, E.EvMatchMode mm, E.EvFinalFirstPhase fph,
+                    f1.FinAthlete a1, f2.FinAthlete a2, f1.FinScore sc1, f2.FinScore sc2, f1.FinSetScore ss1, f2.FinSetScore ss2,
+                    f1.FinSetPoints sp1, f2.FinSetPoints sp2, f1.FinSetPointsByEnd spe1, f2.FinSetPointsByEnd spe2, f1.FinWinLose wl1, f2.FinWinLose wl2, f1.FinLive lv1, f2.FinLive lv2, f1.FinIrmType irm1, f2.FinIrmType irm2,
+                    e1.EnFirstName fam1, e1.EnName giv1, c1.CoName club1, c1.CoCode cc1, " . sprintf($lg, 'c1', 'c1') . " lg1,
+                    e2.EnFirstName fam2, e2.EnName giv2, c2.CoName club2, c2.CoCode cc2, " . sprintf($lg, 'c2', 'c2') . " lg2,
+                    IF(fs.FSTarget IS NULL OR fs.FSTarget='', f1.FinTarget, fs.FSTarget) tgt, RIGHT(fs.FSLetter,1) let1, RIGHT(fs2.FSLetter,1) let2
+                FROM Finals f1
+                JOIN Finals f2 ON f2.FinTournament=f1.FinTournament AND f2.FinEvent=f1.FinEvent AND f2.FinMatchNo=f1.FinMatchNo+1
+                JOIN Events E ON E.EvCode=f1.FinEvent AND E.EvTournament=f1.FinTournament AND E.EvTeamEvent=0
+                JOIN Grids g ON g.GrMatchNo=f1.FinMatchNo
+                LEFT JOIN FinSchedule fs ON fs.FSTournament=f1.FinTournament AND fs.FSEvent=f1.FinEvent AND fs.FSTeamEvent=0 AND fs.FSMatchNo=f1.FinMatchNo
+                LEFT JOIN FinSchedule fs2 ON fs2.FSTournament=f2.FinTournament AND fs2.FSEvent=f2.FinEvent AND fs2.FSTeamEvent=0 AND fs2.FSMatchNo=f2.FinMatchNo
+                LEFT JOIN Entries e1 ON e1.EnId=f1.FinAthlete
+                LEFT JOIN Countries c1 ON c1.CoId=e1.EnCountry AND c1.CoTournament=f1.FinTournament
+                LEFT JOIN Entries e2 ON e2.EnId=f2.FinAthlete
+                LEFT JOIN Countries c2 ON c2.CoId=e2.EnCountry AND c2.CoTournament=f1.FinTournament
+                WHERE f1.FinTournament=$T AND f1.FinMatchNo%2=0 $where
+                ORDER BY E.EvProgr, f1.FinEvent, g.GrPhase DESC, f1.FinMatchNo";
+        } else {
+            $where = $evIn !== '' ? " AND f1.TfEvent IN ($evIn)" : '';
+            $sql = "SELECT f1.TfEvent ev, f1.TfMatchNo mno, g.GrPhase ph, E.EvEventName evname, E.EvMatchMode mm, E.EvFinalFirstPhase fph,
+                    f1.TfTeam a1, f2.TfTeam a2, f1.TfScore sc1, f2.TfScore sc2, f1.TfSetScore ss1, f2.TfSetScore ss2,
+                    f1.TfSetPoints sp1, f2.TfSetPoints sp2, f1.TfSetPointsByEnd spe1, f2.TfSetPointsByEnd spe2, f1.TfWinLose wl1, f2.TfWinLose wl2, f1.TfLive lv1, f2.TfLive lv2, f1.TfIrmType irm1, f2.TfIrmType irm2,
+                    '' fam1, '' giv1, c1.CoName club1, c1.CoCode cc1, " . sprintf($lg, 'c1', 'c1') . " lg1,
+                    '' fam2, '' giv2, c2.CoName club2, c2.CoCode cc2, " . sprintf($lg, 'c2', 'c2') . " lg2,
+                    f1.TfSubTeam sub1, f2.TfSubTeam sub2,
+                    IF(fs.FSTarget IS NULL OR fs.FSTarget='', f1.TfTarget, fs.FSTarget) tgt, RIGHT(fs.FSLetter,1) let1, RIGHT(fs2.FSLetter,1) let2
+                FROM TeamFinals f1
+                JOIN TeamFinals f2 ON f2.TfTournament=f1.TfTournament AND f2.TfEvent=f1.TfEvent AND f2.TfMatchNo=f1.TfMatchNo+1
+                JOIN Events E ON E.EvCode=f1.TfEvent AND E.EvTournament=f1.TfTournament AND E.EvTeamEvent=1
+                JOIN Grids g ON g.GrMatchNo=f1.TfMatchNo
+                LEFT JOIN FinSchedule fs ON fs.FSTournament=f1.TfTournament AND fs.FSEvent=f1.TfEvent AND fs.FSTeamEvent=1 AND fs.FSMatchNo=f1.TfMatchNo
+                LEFT JOIN FinSchedule fs2 ON fs2.FSTournament=f2.TfTournament AND fs2.FSEvent=f2.TfEvent AND fs2.FSTeamEvent=1 AND fs2.FSMatchNo=f2.TfMatchNo
+                LEFT JOIN Countries c1 ON c1.CoId=f1.TfTeam AND c1.CoTournament=f1.TfTournament
+                LEFT JOIN Countries c2 ON c2.CoId=f2.TfTeam AND c2.CoTournament=f1.TfTournament
+                WHERE f1.TfTournament=$T AND f1.TfMatchNo%2=0 $where
+                ORDER BY E.EvProgr, f1.TfEvent, g.GrPhase DESC, f1.TfMatchNo";
+        }
+        $out = array();
+        $q = safe_r_sql($sql);
+        while ($r = safe_fetch($q)) {
+            $ev = $r->ev;
+            if (!isset($out[$ev])) $out[$ev] = array('event' => $ev, 'name' => $r->evname, 'team' => $team, 'mode' => ((int)$r->mm === 1 ? 'set' : 'cumul'), 'known' => false, 'phases' => array());
+            $ph = (int)$r->ph;
+            $isSet = ((int)$r->mm === 1);
+            $mk = function ($k) use ($r, $isSet, $team) {
+                $nm = $team ? trim((string)$r->{"club$k"}) : vd_name($r->{"fam$k"}, $r->{"giv$k"});
+                if ($team && !empty($r->{"sub$k"}) && (int)$r->{"sub$k"} > 1) $nm .= ' ' . (int)$r->{"sub$k"};
+                return array(
+                    'known' => ((int)$r->{"a$k"} > 0), 'name' => $nm, 'club' => (string)$r->{"club$k"}, 'ccode' => (string)$r->{"cc$k"}, 'logo' => (int)$r->{"lg$k"},
+                    'score' => $isSet ? (int)$r->{"ss$k"} : (int)$r->{"sc$k"}, 'total' => (int)$r->{"sc$k"},
+                    'winner' => ((int)$r->{"wl$k"} === 1), 'irm' => (int)$r->{"irm$k"},
+                    'short' => ($team ? $nm : trim(mb_strtoupper(trim($r->{"fam$k"}), 'UTF-8') . ' ' . mb_substr(trim($r->{"giv$k"}), 0, 1, 'UTF-8') . (trim($r->{"giv$k"}) !== '' ? '.' : ''))),
+                    'letter' => (string)$r->{"let$k"},
+                    'ends' => vd_ends($r->{"sp$k"}), 'pts' => vd_ends($r->{"spe$k"}),
+                );
+            };
+            $a = $mk(1); $b = $mk(2);
+            $started = ($a['total'] > 0 || $b['total'] > 0 || $a['score'] > 0 || $b['score'] > 0);
+            $status = ($a['winner'] || $b['winner']) ? 'done' : (((int)$r->lv1 || (int)$r->lv2) ? 'live' : ($started ? 'running' : 'upcoming'));
+            $bye = ($ph === (int)$r->fph && $ph >= 2 && (!$a['known'] xor !$b['known']));
+            if ($a['known'] || $b['known']) $out[$ev]['known'] = true;
+            if (!isset($out[$ev]['phases'][$ph])) $out[$ev]['phases'][$ph] = array();
+            $out[$ev]['phases'][$ph][] = array('no' => (int)$r->mno, 'target' => ltrim((string)$r->tgt, '0'), 'status' => $status, 'bye' => $bye, 'a' => $a, 'b' => $b);
+        }
+        $res = array();
+        foreach ($out as $e) {
+            krsort($e['phases']);
+            $phs = array();
+            foreach ($e['phases'] as $n => $ms) $phs[] = array('n' => $n, 'matches' => $ms);
+            $e['phases'] = $phs;
+            $res[] = $e;
+        }
+        echo json_encode(array('status' => 'ok', 'events' => $res));
+        break;
+    case 'startlist':
+        $session = (int)($_GET['session'] ?? 0);
+        $where = "En.EnTournament=$T AND Q.QuTarget>0";
+        if ($session > 0) $where .= " AND Q.QuSession=$session";
+        $join = '';
+        $evSel = "CONCAT(En.EnDivision, En.EnClass) AS cat";
+        if ($evIn !== '') {
+            $join = "JOIN Individuals I ON I.IndId=En.EnId AND I.IndTournament=En.EnTournament AND I.IndEvent IN ($evIn)";
+        }
+        $sql = "SELECT DISTINCT Q.QuSession ses, Q.QuTarget tg, Q.QuLetter lt, En.EnFirstName fam, En.EnName giv, En.EnDivision div_, En.EnClass cl,
+                C.CoName club, C.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=C.CoCode AND FL.FlTournament=C.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo
+            FROM Qualifications Q
+            JOIN Entries En ON En.EnId=Q.QuId
+            $join
+            LEFT JOIN Countries C ON C.CoId=En.EnCountry AND C.CoTournament=En.EnTournament
+            WHERE $where
+            ORDER BY Q.QuSession, Q.QuTarget, Q.QuLetter";
+        $rows = array();
+        $q = safe_r_sql($sql);
+        while ($r = safe_fetch($q)) {
+            $rows[] = array(
+                'session' => (int)$r->ses, 'target' => ((int)$r->tg) . (string)$r->lt, 'tnum' => (int)$r->tg,
+                'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo,
+                'cat' => trim($r->div_ . ' ' . $r->cl),
+            );
+        }
+        echo json_encode(array('status' => 'ok', 'rows' => $rows));
+        break;
+
+    case 'podium':
+        $team = !empty($_GET['team']) ? 1 : 0;
+        $out = array();
+        if (!$team) {
+            $where = $evIn !== '' ? " AND I.IndEvent IN ($evIn)" : '';
+            $sql = "SELECT I.IndEvent ev, E.EvEventName evname, I.IndRankFinal rk, En.EnFirstName fam, En.EnName giv, C.CoName club, C.CoCode ccode,
+                    EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=C.CoCode AND FL.FlTournament=C.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo
+                FROM Individuals I
+                JOIN Events E ON E.EvCode=I.IndEvent AND E.EvTournament=I.IndTournament AND E.EvTeamEvent=0
+                JOIN Entries En ON En.EnId=I.IndId
+                LEFT JOIN Countries C ON C.CoId=En.EnCountry AND C.CoTournament=En.EnTournament
+                WHERE I.IndTournament=$T AND I.IndRankFinal BETWEEN 1 AND 4 $where
+                ORDER BY E.EvProgr, I.IndRankFinal";
+            $q = safe_r_sql($sql);
+            while ($r = safe_fetch($q)) {
+                if (!isset($out[$r->ev])) $out[$r->ev] = array('event' => $r->ev, 'name' => $r->evname, 'team' => 0, 'places' => array());
+                $out[$r->ev]['places'][] = array('rank' => (int)$r->rk, 'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo, 'members' => array());
+            }
+        } else {
+            $where = $evIn !== '' ? " AND Te.TeEvent IN ($evIn)" : '';
+            $sql = "SELECT Te.TeEvent ev, E.EvEventName evname, Te.TeRankFinal rk, Te.TeCoId coid, Te.TeSubTeam sub, C.CoName club, C.CoCode ccode,
+                    EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=C.CoCode AND FL.FlTournament=C.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo
+                FROM Teams Te
+                JOIN Events E ON E.EvCode=Te.TeEvent AND E.EvTournament=Te.TeTournament AND E.EvTeamEvent=1
+                LEFT JOIN Countries C ON C.CoId=Te.TeCoId AND C.CoTournament=Te.TeTournament
+                WHERE Te.TeTournament=$T AND Te.TeFinEvent=1 AND Te.TeRankFinal BETWEEN 1 AND 4 $where
+                ORDER BY E.EvProgr, Te.TeRankFinal";
+            $q = safe_r_sql($sql);
+            $rows = array();
+            while ($r = safe_fetch($q)) $rows[] = $r;
+            foreach ($rows as $r) {
+                if (!isset($out[$r->ev])) $out[$r->ev] = array('event' => $r->ev, 'name' => $r->evname, 'team' => 1, 'places' => array());
+                $mem = array();
+                $mq = safe_r_sql("SELECT En.EnFirstName fam, En.EnName giv FROM TeamFinComponent TF JOIN Entries En ON En.EnId=TF.TfcId
+                    WHERE TF.TfcTournament=$T AND TF.TfcEvent=" . StrSafe_DB($r->ev) . " AND TF.TfcCoId=" . (int)$r->coid . " AND TF.TfcSubTeam=" . (int)$r->sub . " ORDER BY TF.TfcOrder");
+                while ($m = safe_fetch($mq)) $mem[] = vd_name($m->fam, $m->giv);
+                $nm = trim((string)$r->club);
+                if ((int)$r->sub > 1) $nm .= ' ' . (int)$r->sub;
+                $out[$r->ev]['places'][] = array('rank' => (int)$r->rk, 'name' => $nm, 'club' => '', 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo, 'members' => $mem);
+            }
+        }
+        $res = array();
+        foreach ($out as $e) { $e['known'] = count($e['places']) >= 3; $res[] = $e; }
+        echo json_encode(array('status' => 'ok', 'events' => $res));
+        break;
+    case 'schedule':
+        require_once('Common/Lib/Fun_Scheduler.php');
+        $evNames = array();
+        $q = safe_r_sql("SELECT EvCode, EvEventName FROM Events WHERE EvTournament=$T");
+        while ($r = safe_fetch($q)) $evNames[$r->EvCode] = $r->EvEventName;
+        $S = new Scheduler($tourId);
+        $days = array(); $warm = array();
+        foreach ($S->GetSchedule() as $day => $groups) {
+            if ($day === '' || $day === '0000-00-00') continue;
+            foreach ($groups as $times) foreach ($times as $t => $sess) foreach ($sess as $se => $dists) foreach ($dists as $d => $items) foreach ($items as $it) {
+                $wk = $day . '|' . preg_replace('/W$/', '', (string)$it->UID);
+                if (!empty($it->Warmup)) { $warm[$wk] = array((string)$it->Start, (int)$it->Duration); continue; }
+                $start = (string)$it->Start;
+                $dur = (int)$it->Duration;
+                if (isset($warm[$wk])) { $start = $warm[$wk][0]; $dur += $warm[$wk][1]; }
+                $end = '';
+                if ($dur > 0 && preg_match('/^(\d+):(\d+)/', $start, $m)) {
+                    $mins = (int)$m[1] * 60 + (int)$m[2] + $dur;
+                    $end = sprintf('%02d:%02d', intdiv($mins, 60) % 24, $mins % 60);
+                }
+                $evs = array();
+                foreach (preg_split('/\s*,\s*/', trim((string)$it->Events)) as $c) {
+                    if ($c === '') continue;
+                    $evs[] = array('code' => $c, 'name' => isset($evNames[$c]) ? $evNames[$c] : $c);
+                }
+                $row = array(
+                    'type' => (string)$it->Type, 'start' => substr($start, 0, 5), 'end' => $end, 'duration' => $dur,
+                    'title' => trim((string)$it->Title), 'sub' => trim((string)$it->SubTitle), 'text' => trim((string)$it->Text),
+                    'phase' => in_array($it->Type, array('I', 'T'), true) ? trim((string)$it->Text) : '',
+                    'ph' => (in_array($it->Type, array('I', 'T'), true) && (float)$it->Order > 1) ? (int)round(1 / ((float)$it->Order - 1)) - 1 : -1,
+                    'comment' => trim((string)$it->Comments), 'shift' => (int)$it->Shift, 'location' => trim((string)($it->RowLocation ?? '')),
+                    'events' => $evs,
+                );
+                if (!isset($days[$day])) $days[$day] = array('date' => $day, 'items' => array());
+                $days[$day]['items'][] = $row;
+            }
+        }
+        ksort($days);
+        foreach ($days as &$dd) usort($dd['items'], function ($a, $b) { return strcmp($a['start'], $b['start']); });
+        unset($dd);
+        echo json_encode(array('status' => 'ok', 'days' => array_values($days)), JSON_UNESCAPED_UNICODE);
+        break;
+    default:
+        http_response_code(400);
+        echo json_encode(array('status' => 'error', 'message' => 'type inconnu'));
+}

@@ -15,6 +15,12 @@
                     ],
                     "versionDir": "Modules/Sets/FR/Modules/Bslt"
                 },
+                "VideoDirector": {
+                    "paths": [
+                        "Modules/Custom/VideoDirector"
+                    ],
+                    "versionDir": "Modules/Custom/VideoDirector"
+                },
                 "CustomClasses": {
                     "paths": [
                         "Modules/Custom/CustClass"

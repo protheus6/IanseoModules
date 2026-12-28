@@ -1,0 +1,166 @@
+/** VideoDirector - Page écran : connexion au serveur, affichage de la scène, transitions et calques. */
+(function () {
+    var SCREEN = window.VD_SCREEN;
+    var PREVIEW = /[?&]preview=1/.test(location.search);
+    var API = 'player_api.php?screen=' + SCREEN + (PREVIEW ? '&preview=1' : '');
+    var stage = document.getElementById('vd-stage');
+    var layersEl = document.getElementById('vd-layers');
+    var ovEl = document.getElementById('vd-overlays');
+    var statusEl = document.getElementById('vd-status');
+
+    var cur = null;
+    var curEtag = '';
+    var offset = 0;
+    var activeLayer = null;
+    var activeKey = null;
+    var refreshToken = null;
+    var overlayNodes = {};
+
+    /** Adapte la scène 1920x1080 à la taille de la fenêtre. */
+    function fit() {
+        var s = Math.min(innerWidth / 1920, innerHeight / 1080);
+        stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+    }
+    addEventListener('resize', fit); fit();
+    document.addEventListener('dblclick', function () {
+        if (PREVIEW) return;
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+        else if (document.exitFullscreen) document.exitFullscreen();
+    });
+
+    /** Affiche un message d'état discret (connexion, erreur). */
+    function setStatus(t) { statusEl.textContent = t || ''; }
+    /** Renvoie l'heure serveur estimée (ms). */
+    function now() { return Date.now() + offset; }
+    VD.serverNow = now;
+
+    /** Applique un message du serveur : état de l'écran, thème, scène, calques, extinction ou rechargement. */
+    function apply(msg) {
+        if (msg.now) offset = msg.now - Date.now();
+        if (msg.etag === curEtag) return;
+        curEtag = msg.etag;
+        var p = msg.payload;
+        if (p.missing) { cur = null; setStatus('Écran ' + SCREEN + ' inconnu'); return; }
+        setStatus('');
+        var tok = p.screen.refresh_token;
+        if (refreshToken !== null && tok !== refreshToken) { location.reload(); return; }
+        refreshToken = tok;
+        cur = p;
+        VD.displays = p.displays || [];
+        VD.banners = p.banners || [];
+        var rv = p.screen.reveal || { n: 0, step: -1 };
+        if (!VD.reveal || VD.reveal.n !== rv.n || VD.reveal.step !== rv.step || VD.reveal.at !== rv.at) { VD.reveal = rv; document.dispatchEvent(new Event('vd-reveal')); }
+        document.body.classList.toggle('vd-off', !!p.screen.blank);
+        VD.applyTheme(stage, p.theme && p.theme.vars);
+        VD.applyFrame(stage, layersEl, document.getElementById('vd-frame'), p.scene && p.scene.frame);
+        syncOverlays(p.screen.overlays || []);
+        tick();
+    }
+
+    /** Synchronise les calques affichés (ajout, mise à jour, retrait) avec la liste du serveur. */
+    function syncOverlays(list) {
+        var seen = {};
+        list.forEach(function (o) {
+            seen[o.id] = true;
+            var sig = JSON.stringify([o, o.banner_id ? VD.findBanner(o.banner_id) : null]);
+            var node = overlayNodes[o.id];
+            if (node && node.sig === sig) return;
+            if (node) node.el.remove();
+            var def = VD.overlays[o.type];
+            if (!def) return;
+            var el = VD.el('div');
+            def.render(el, o);
+            ovEl.appendChild(el);
+            overlayNodes[o.id] = { el: el, sig: sig };
+        });
+        Object.keys(overlayNodes).forEach(function (id) {
+            if (!seen[id]) { overlayNodes[id].el.remove(); delete overlayNodes[id]; }
+        });
+    }
+
+    /** Renvoie le pas actuellement joué par l'écran. */
+    function currentStepDef() {
+        if (!cur || !cur.scene) return null;
+        var i = VD.currentStep(cur.scene, cur.screen, now());
+        return i < 0 ? null : cur.scene.steps[i];
+    }
+
+    /** Boucle d'une seconde : change de pas quand la durée est écoulée. */
+    function tick() {
+        var step = currentStepDef();
+        var wd = step ? VD.widgets[step.widget] : null;
+        var key = step ? (cur.scene.id + '|' + step.id + '|' + JSON.stringify(step.options) + '|' + step.widget + (wd && wd.sig ? '|' + wd.sig(VD.withDefaults(wd, step.options)) : '')) : 'idle';
+        if (key === activeKey) return;
+        showStep(step);
+        activeKey = key;
+    }
+
+    /** Affiche un pas avec sa transition et retire l'ancien. */
+    function showStep(step) {
+        var def = step ? VD.widgets[step.widget] : { fields: [], render: function () {} };
+        if (!def) def = { fields: [], render: function (el) { el.appendChild(VD.el('div', 'lw-empty', 'Widget inconnu : ' + step.widget)); } };
+        var opts = VD.withDefaults(def, step ? step.options : {});
+        var layer = VD.el('div', 'vd-layer');
+        var trN = step ? step.transition : 'none', msN = step ? +step.transition_ms : 0;
+        var lead = (activeLayer && trN && trN !== 'none' && msN) ? msN : 0;
+        try { def.render(layer, opts, { theme: cur && cur.theme, tourId: cur && cur.tour_id, lead: lead, step: cur && cur.scene ? cur.scene.steps.indexOf(step) : -1, visitStart: cur && cur.scene ? VD.visitStart(cur.scene, cur.screen, now()) : 0 }); }
+        catch (e) { layer.textContent = 'Erreur widget : ' + e.message; }
+
+        var old = activeLayer;
+
+        Array.prototype.slice.call(layersEl.children).forEach(function (c) { if (c !== old) c.remove(); });
+
+        var tr = step ? step.transition : 'none';
+        var ms = step ? +step.transition_ms : 0;
+        if (!old || !tr || tr === 'none' || !ms) {
+            if (old) destroy(old);
+            layersEl.appendChild(layer);
+        } else {
+            layer.style.setProperty('--tdur', ms + 'ms');
+            old.style.setProperty('--tdur', ms + 'ms');
+            layer.classList.add('vd-in-' + tr);
+            old.classList.add('vd-out-' + tr);
+            layersEl.appendChild(layer);
+            setTimeout(function () { destroy(old); }, ms + 80);
+        }
+        activeLayer = layer;
+    }
+    /** Retire une couche d'affichage en libérant son widget. */
+    function destroy(l) { if (l._destroy) try { l._destroy(); } catch (e) {} l.remove(); }
+
+    setInterval(function () { if (cur) tick(); }, 250);
+
+    var es = null, fails = 0, lastEvent = Date.now(), pollTimer = null;
+
+    /** Interroge le serveur à intervalle régulier (mode de secours ou aperçu). */
+    function poll() {
+        fetch(API + '&mode=state&_=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (m) { lastEvent = Date.now(); apply(m); })
+            .catch(function () {});
+    }
+    /** Passe en mode interrogation périodique. */
+    function startPolling() {
+        if (pollTimer) return;
+        if (es) { es.close(); es = null; }
+        poll(); pollTimer = setInterval(poll, 2000);
+    }
+    /** Ouvre le flux d'événements du serveur ; bascule en interrogation après plusieurs échecs. */
+    function startStream() {
+        if (!window.EventSource || PREVIEW) return startPolling();
+        es = new EventSource(API + '&mode=stream');
+        es.onopen = function () { fails = 0; };
+        es.addEventListener('state', function (e) { lastEvent = Date.now(); apply(JSON.parse(e.data)); });
+        es.addEventListener('tick', function (e) { lastEvent = Date.now(); offset = JSON.parse(e.data).now - Date.now(); });
+        es.onerror = function () { if (++fails > 6) startPolling(); };
+    }
+
+    setInterval(function () {
+        if (pollTimer || Date.now() - lastEvent < 20000) return;
+        if (es) es.close();
+        lastEvent = Date.now();
+        startStream();
+    }, 5000);
+
+    startStream();
+})();

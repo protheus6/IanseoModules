@@ -1,0 +1,278 @@
+<?php
+/**
+ * VideoDirector - API de la régie (ACL Ianseo Modules / Sorties en lecture-écriture) : lecture de l'état, enregistrement des écrans, scènes, thèmes, affichages et bandeaux, import/export, envoi d'images et commandes de pilotage.
+ */
+require_once(dirname(__FILE__, 4) . '/config.php');
+require_once('Common/Lib/CommonLib.php');
+require_once(__DIR__ . '/lib/vd_lib.php');
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+
+$tourId = !empty($_SESSION['TourId']) ? (int)$_SESSION['TourId'] : 0;
+session_write_close();
+
+if ($tourId <= 0 || !hasACL([AclModules, AclOutput], AclReadWrite, $tourId)) {
+    http_response_code(403);
+    echo json_encode(array('status' => 'error', 'message' => 'Accès refusé (ACL Ianseo : Modules / Sorties TV en lecture/écriture)'));
+    exit;
+}
+
+$in = json_decode((string)file_get_contents('php://input'), true);
+if (!is_array($in)) $in = $_REQUEST;
+$action = (string)($in['action'] ?? $_REQUEST['action'] ?? 'get');
+
+require_once(__DIR__ . '/lib/vd_san.php');
+
+$result = array('status' => 'ok');
+
+try {
+    switch ($action) {
+        case 'get':
+            $state = vd_load();
+            break;
+
+        case 'init':
+            $state = vd_mutate(function (&$s) use ($tourId) {
+                if ((int)$s['tour_id'] === $tourId) return false;
+                $s['tour_id'] = $tourId;
+            });
+            break;
+
+        case 'screen_add':
+            $state = vd_mutate(function (&$s) {
+                $used = array();
+                foreach ($s['screens'] as $x) $used[(int)$x['id']] = true;
+                $id = 1;
+                while (isset($used[$id])) $id++;
+                $s['screens'][] = array(
+                    'id' => $id, 'name' => 'Écran ' . $id, 'theme_id' => $s['themes'][0]['id'], 'scene_id' => '',
+                    'started_at' => 0, 'base' => 0, 'hold' => null, 'refresh_token' => 0, 'overlays' => array(),
+                );
+            });
+            break;
+
+        case 'screen_update':
+            $state = vd_mutate(function (&$s) use ($in) {
+                $i = vd_find($s['screens'], $in['id'] ?? 0);
+                if ($i < 0) return false;
+                if (isset($in['name'])) $s['screens'][$i]['name'] = mb_substr(trim((string)$in['name']), 0, 60);
+                if (isset($in['theme_id']) && vd_find($s['themes'], $in['theme_id']) >= 0) $s['screens'][$i]['theme_id'] = (string)$in['theme_id'];
+            });
+            break;
+
+        case 'screen_delete':
+            $state = vd_mutate(function (&$s) use ($in) {
+                if (count($s['screens']) <= 1) return false;
+                $i = vd_find($s['screens'], $in['id'] ?? 0);
+                if ($i < 0) return false;
+                array_splice($s['screens'], $i, 1);
+            });
+            break;
+
+        case 'scene_save':
+            $new = vd_san_scene($in['scene'] ?? null);
+            if (!$new) throw new Exception('scène manquante');
+            $state = vd_mutate(function (&$s) use ($new) {
+                vd_put($s, 'scenes', $new);
+
+                $n = count(vd_active_steps($new));
+                foreach ($s['screens'] as &$scr) {
+                    if ($scr['scene_id'] === $new['id'] && $scr['hold'] !== null && (int)$scr['hold'] >= $n) $scr['hold'] = max(0, $n - 1);
+                }
+                unset($scr);
+            });
+            $result['scene_id'] = null;
+            break;
+
+        case 'scene_delete':
+            $state = vd_mutate(function (&$s) use ($in) {
+                $id = (string)($in['id'] ?? '');
+                $i = vd_find($s['scenes'], $id);
+                if ($i < 0) return false;
+                array_splice($s['scenes'], $i, 1);
+                foreach ($s['screens'] as &$scr) { if ($scr['scene_id'] === $id) { $scr['scene_id'] = ''; $scr['hold'] = null; } }
+                unset($scr);
+            });
+            break;
+
+        case 'theme_save':
+            $new = vd_san_theme($in['theme'] ?? null);
+            if (!$new) throw new Exception('thème manquant');
+            $state = vd_mutate(function (&$s) use ($new) { vd_put($s, 'themes', $new); });
+            break;
+
+        case 'theme_delete':
+            $state = vd_mutate(function (&$s) use ($in) {
+                $id = (string)($in['id'] ?? '');
+                if (count($s['themes']) <= 1) return false;
+                $i = vd_find($s['themes'], $id);
+                if ($i < 0) return false;
+                array_splice($s['themes'], $i, 1);
+                $fallback = $s['themes'][0]['id'];
+                foreach ($s['screens'] as &$scr) { if ($scr['theme_id'] === $id) $scr['theme_id'] = $fallback; }
+                unset($scr);
+            });
+            break;
+
+        case 'banner_save':
+            $new = vd_san_banner($in['banner'] ?? null);
+            if (!$new) throw new Exception('bandeau manquant');
+            $state = vd_mutate(function (&$s) use ($new) { vd_put($s, 'banners', $new); });
+            break;
+
+        case 'banner_delete':
+            $state = vd_mutate(function (&$s) use ($in) {
+                $id = (string)($in['id'] ?? '');
+                $out = array();
+                foreach (($s['banners'] ?? array()) as $x) if ((string)$x['id'] !== $id) $out[] = $x;
+                $s['banners'] = $out;
+            });
+            break;
+
+        case 'display_save':
+            $new = vd_san_display($in['display'] ?? null);
+            if (!$new) throw new Exception('affichage manquant');
+            $state = vd_mutate(function (&$s) use ($new) { vd_put($s, 'displays', $new); });
+            break;
+
+        case 'display_delete':
+            $state = vd_mutate(function (&$s) use ($in) {
+                $id = (string)($in['id'] ?? '');
+                $out = array();
+                foreach (($s['displays'] ?? array()) as $x) if ((string)$x['id'] !== $id) $out[] = $x;
+                $s['displays'] = $out;
+            });
+            break;
+
+        case 'media_upload':
+            $result['file'] = vd_store_media($in['data'] ?? '');
+            $state = vd_load();
+            break;
+
+        case 'export':
+            $sel = is_array($in['selection'] ?? null) ? $in['selection'] : array();
+            $state = vd_load();
+            $items = array();
+            foreach (vd_kinds() as $k) {
+                if (!isset($sel[$k]) || !is_array($sel[$k])) continue;
+                $ids = array_map('strval', $sel[$k]);
+                $list = array();
+                foreach ($state[$k] as $it) {
+                    if (!in_array((string)$it['id'], $ids, true)) continue;
+                    if ($k === 'screens') $it = array('id' => $it['id'], 'name' => $it['name'], 'theme_id' => $it['theme_id'], 'scene_id' => $it['scene_id']);
+                    $list[] = $it;
+                }
+                if ($list) $items[$k] = $list;
+            }
+            if (!$items) throw new Exception('rien à exporter : aucun élément sélectionné');
+            $media = array();
+            preg_match_all('/[a-f0-9]{16}\.(?:png|jpg|gif|webp|svg)/', json_encode($items), $mm);
+            $mimes = array('png' => 'image/png', 'jpg' => 'image/jpeg', 'gif' => 'image/gif', 'webp' => 'image/webp', 'svg' => 'image/svg+xml');
+            foreach (array_unique($mm[0]) as $mf) {
+                $p = vd_data_dir() . '/media/' . $mf;
+                if (is_file($p)) $media[$mf] = 'data:' . $mimes[pathinfo($mf, PATHINFO_EXTENSION)] . ';base64,' . base64_encode(file_get_contents($p));
+            }
+            $result['bundle'] = array('format' => 'videodirector-config', 'version' => 1, 'exported_at' => date('c'), 'items' => $items, 'media' => $media ? $media : new stdClass());
+            break;
+
+        case 'import':
+            $b = $in['bundle'] ?? null;
+            if (!is_array($b) || ($b['format'] ?? '') !== 'videodirector-config' || !is_array($b['items'] ?? null)) throw new Exception('fichier invalide : ce n\'est pas une sauvegarde VideoDirector');
+            if ((int)($b['version'] ?? 0) > 1) throw new Exception('fichier créé par une version plus récente du module');
+            $mode = (($in['mode'] ?? 'replace') === 'skip') ? 'skip' : 'replace';
+            $prune = !empty($in['prune']);
+            $sel = is_array($in['selection'] ?? null) ? $in['selection'] : null;
+
+            $map = array();
+            foreach ((is_array($b['media'] ?? null) ? $b['media'] : array()) as $name => $data) {
+                if (!preg_match('/^[a-f0-9]{16}\.(png|jpg|gif|webp|svg)$/', (string)$name)) continue;
+                try { $nn = vd_store_media($data); } catch (Exception $e) { continue; }
+                if ($nn !== $name) $map[$name] = $nn;
+            }
+            $items = $b['items'];
+            if ($map) $items = json_decode(strtr(json_encode($items), $map), true);
+            $count = array('added' => 0, 'replaced' => 0, 'skipped' => 0, 'deleted' => 0);
+            $san = array('themes' => 'vd_san_theme', 'scenes' => 'vd_san_scene', 'displays' => 'vd_san_display', 'banners' => 'vd_san_banner');
+            $state = vd_mutate(function (&$s) use ($items, $sel, $mode, $prune, $san, &$count) {
+                $want = function ($k, $id) use ($sel) { return $sel === null || (isset($sel[$k]) && is_array($sel[$k]) && in_array((string)$id, array_map('strval', $sel[$k]), true)); };
+                foreach ($san as $k => $fn) {
+                    $incoming = array();
+                    foreach ((is_array($items[$k] ?? null) ? $items[$k] : array()) as $raw) {
+                        if (!is_array($raw) || !isset($raw['id']) || !$want($k, $raw['id'])) continue;
+                        $new = $fn($raw);
+                        if (!$new) continue;
+                        $incoming[$new['id']] = true;
+                        if (vd_find($s[$k] ?? array(), $new['id']) >= 0) {
+                            if ($mode === 'skip') { $count['skipped']++; continue; }
+                            $count['replaced']++;
+                        } else $count['added']++;
+                        vd_put($s, $k, $new);
+                    }
+                    if ($prune && $incoming) {
+                        $keep = array();
+                        foreach ($s[$k] as $x) { if (isset($incoming[(string)$x['id']])) $keep[] = $x; else $count['deleted']++; }
+                        $s[$k] = $keep;
+                    }
+                }
+
+                foreach ((is_array($items['screens'] ?? null) ? $items['screens'] : array()) as $raw) {
+                    if (!is_array($raw) || !isset($raw['id']) || !$want('screens', $raw['id'])) continue;
+                    $id = (int)$raw['id'];
+                    if ($id <= 0) continue;
+                    $i = vd_find($s['screens'], $id);
+                    if ($i >= 0 && $mode === 'skip') { $count['skipped']++; continue; }
+                    $name = mb_substr(trim((string)($raw['name'] ?? ('Écran ' . $id))), 0, 60);
+                    $theme = vd_find($s['themes'], $raw['theme_id'] ?? '') >= 0 ? (string)$raw['theme_id'] : $s['themes'][0]['id'];
+                    $scene = vd_find($s['scenes'], $raw['scene_id'] ?? '') >= 0 ? (string)$raw['scene_id'] : '';
+                    if ($i >= 0) {
+                        $s['screens'][$i]['name'] = $name;
+                        $s['screens'][$i]['theme_id'] = $theme;
+                        if ($s['screens'][$i]['scene_id'] !== $scene) vd_apply_command($s['screens'][$i], $s, 'scene', array('scene_id' => $scene));
+                        $count['replaced']++;
+                    } else {
+                        $scr = array('id' => $id, 'name' => $name, 'theme_id' => $theme, 'scene_id' => '', 'started_at' => 0, 'base' => 0, 'hold' => null, 'refresh_token' => 0, 'overlays' => array());
+                        if ($scene !== '') vd_apply_command($scr, $s, 'scene', array('scene_id' => $scene));
+                        $s['screens'][] = $scr;
+                        $count['added']++;
+                    }
+                }
+
+                foreach ($s['screens'] as &$scr) {
+                    if (vd_find($s['themes'], $scr['theme_id']) < 0) $scr['theme_id'] = $s['themes'][0]['id'];
+                    if ($scr['scene_id'] !== '' && vd_find($s['scenes'], $scr['scene_id']) < 0) { $scr['scene_id'] = ''; $scr['hold'] = null; }
+                }
+                unset($scr);
+                if (!array_sum(array_slice($count, 0, 2)) && !$count['deleted']) return false;
+            });
+            $result['counts'] = $count;
+            break;
+
+        case 'cmd':
+            $cmd = (string)($in['cmd'] ?? '');
+            $target = $in['screen'] ?? 'all';
+            $args = is_array($in['args'] ?? null) ? $in['args'] : array();
+            $state = vd_mutate(function (&$s) use ($cmd, $target, $args) {
+                foreach ($s['screens'] as &$scr) {
+                    if ($target !== 'all' && (string)$scr['id'] !== (string)$target) continue;
+                    vd_apply_command($scr, $s, $cmd, $args);
+                }
+                unset($scr);
+            });
+            break;
+
+        default:
+            throw new Exception('action inconnue');
+    }
+} catch (Exception $e) {
+    http_response_code(400);
+    echo json_encode(array('status' => 'error', 'message' => $e->getMessage()));
+    exit;
+}
+
+$seen = array();
+foreach ($state['screens'] as $scr) $seen[$scr['id']] = vd_last_seen($scr['id']);
+$result['state'] = $state;
+$result['seen'] = $seen;
+$result['now'] = vd_now_ms();
+echo json_encode($result);

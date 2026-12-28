@@ -1,0 +1,222 @@
+/** VideoDirector - Noyau partagé par la régie et les écrans : registre des widgets, thèmes, calcul du pas courant, cadre d'images Ianseo et accès aux données. */
+(function (w) {
+    var VD = w.VD = w.VD || {};
+    VD.widgets = {};
+    VD.overlays = {};
+
+    /** Enregistre un widget de scène : identifiant et définition (champs d'options, rendu). */
+    VD.register = function (id, def) { def.id = id; VD.widgets[id] = def; };
+    /** Enregistre un type de calque affiché par-dessus la scène (bandeau, horloge...). */
+    VD.registerOverlay = function (id, def) { def.id = id; VD.overlays[id] = def; };
+
+    VD.transitions = [
+        ['fade', 'Fondu'], ['slide-left', 'Glissement latéral'], ['slide-up', 'Glissement vertical'],
+        ['slide-right', 'Glissement vers la droite'], ['slide-down', 'Glissement vers le bas'],
+        ['zoom', 'Zoom avant'], ['zoom-out', 'Zoom arrière'], ['flip', 'Retournement'], ['rotate', 'Rotation'], ['blur', 'Flou'],
+        ['curtain', 'Rideau horizontal'], ['curtain-down', 'Rideau vertical'], ['curtain-center', 'Rideau central'],
+        ['cover-left', 'Recouvrement latéral'], ['cover-up', 'Recouvrement vertical'], ['none', 'Aucune']
+    ];
+
+    /** Champs d'options de la transition entre les pages d'un widget (mode page par page). */
+    VD.pageFields = function (when) {
+        return [
+            { key: 'page_transition', label: 'Transition entre les pages', type: 'select', default: 'fade', options: VD.transitions, when: when },
+            { key: 'page_transition_ms', label: 'Durée de la transition entre pages (ms)', type: 'number', default: 500, when: when }
+        ];
+    };
+
+    /** Remplace le contenu d'un widget par une nouvelle page avec la transition choisie (options page_transition et page_transition_ms). */
+    VD.swapPage = function (box, inner, o, animate) {
+        var tr = o.page_transition || 'fade';
+        var ms = (o.page_transition_ms === undefined || o.page_transition_ms === '') ? 500 : Math.max(0, +o.page_transition_ms || 0);
+        var olds = Array.prototype.slice.call(box.children);
+        inner.classList.add('vd-pg');
+        if (!animate || tr === 'none' || !ms) { box.innerHTML = ''; box.appendChild(inner); return; }
+        inner.style.setProperty('--tdur', ms + 'ms');
+        inner.classList.add('vd-in-' + tr);
+        box.classList.add('lw-swap');
+        olds.forEach(function (c) { c.style.setProperty('--tdur', ms + 'ms'); c.classList.add('vd-pg', 'vd-out-' + tr); });
+        box.appendChild(inner);
+        setTimeout(function () {
+            olds.forEach(function (c) { c.remove(); });
+            inner.classList.remove('vd-in-' + tr);
+            if (box.children.length < 2) box.classList.remove('lw-swap');
+        }, ms + 80);
+    };
+
+    VD.themeFields = [
+        ['bg', 'Fond (couleur)', 'color'],
+        ['bg_image', 'Fond (image, URL)', 'text'],
+        ['logo', 'Logo (URL)', 'text'],
+        ['logo_opacity', 'Opacité du logo de fond', 'range:0:1:0.01'],
+        ['panel', 'Panneaux (couleur)', 'color'],
+        ['panel_opacity', 'Panneaux (opacité)', 'range:0:1:0.01'],
+        ['panel_text', 'Texte des panneaux', 'color'],
+        ['text', 'Texte', 'color'],
+        ['accent', 'Couleur d\'accent', 'color'],
+        ['win', 'Texte du vainqueur', 'color'],
+        ['lose_opacity', 'Opacité du perdant (finales)', 'range:0.1:1:0.05'],
+        ['font', 'Police', 'text'],
+        ['title_weight', 'Graisse des titres', 'range:100:900:100'],
+        ['radius', 'Arrondi des panneaux (px)', 'range:0:60:1'],
+        ['frame_tl_h', 'Image haut gauche : hauteur (px, 0 = masquée)', 'range:0:300:5'],
+        ['frame_tr_h', 'Image haut droite : hauteur (px, 0 = masquée)', 'range:0:300:5'],
+        ['frame_b_h', 'Bandeau du bas : hauteur (px, 0 = masqué)', 'range:0:300:5']
+    ];
+
+    /** Convertit une couleur #rgb ou #rrggbb en tableau [r, g, b]. */
+    function hexToRgb(h) {
+        h = String(h || '').replace('#', '');
+        if (h.length === 3) h = h.replace(/(.)/g, '$1$1');
+        var n = parseInt(h, 16);
+        if (isNaN(n) || h.length !== 6) return [16, 86, 140];
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    /** Renvoie une couleur CSS rgba() à partir d'une couleur hexadécimale et d'une opacité. */
+    VD.rgba = function (hex, a) { var c = hexToRgb(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; };
+
+    /** Applique les variables d'un thème (couleurs, police, images, hauteurs du cadre) en propriétés CSS sur un élément. */
+    VD.applyTheme = function (el, vars) {
+        vars = vars || {};
+        var s = el.style;
+        s.setProperty('--bg', vars.bg || '#0b1d33');
+        s.setProperty('--bg-image', vars.bg_image ? 'url("' + String(vars.bg_image).replace(/"/g, '') + '")' : 'none');
+        s.setProperty('--logo', vars.logo ? 'url("' + String(vars.logo).replace(/"/g, '') + '")' : 'none');
+        s.setProperty('--logo-opacity', vars.logo_opacity != null ? vars.logo_opacity : 0.12);
+        s.setProperty('--panel', VD.rgba(vars.panel || '#10568c', vars.panel_opacity != null ? vars.panel_opacity : 0.88));
+        s.setProperty('--panel-solid', vars.panel || '#10568c');
+        s.setProperty('--panel-text', vars.panel_text || '#fff');
+        s.setProperty('--text', vars.text || '#fff');
+        s.setProperty('--accent', vars.accent || '#f5b301');
+        s.setProperty('--win', vars.win || '#fff');
+        s.setProperty('--lose-opacity', vars.lose_opacity != null && vars.lose_opacity !== '' ? vars.lose_opacity : 0.5);
+        s.setProperty('--font', vars.font || 'Arial, sans-serif');
+        s.setProperty('--title-weight', vars.title_weight || 300);
+        s.setProperty('--radius', (vars.radius || 0) + 'px');
+        /** Lit une hauteur numérique bornée entre 0 et 300, avec une valeur par défaut. */
+        function fh(v, d) { v = parseFloat(v); return isNaN(v) ? d : Math.max(0, Math.min(300, v)); }
+        s.setProperty('--fr-tl-h', fh(vars.frame_tl_h, 110));
+        s.setProperty('--fr-tr-h', fh(vars.frame_tr_h, 110));
+        s.setProperty('--fr-b-h', fh(vars.frame_b_h, 100));
+    };
+
+    /** Renvoie les pas activés d'une scène (un pas désactivé n'est jamais joué). */
+    VD.activeSteps = function (scene) { return ((scene && scene.steps) || []).filter(function (s) { return s.enabled !== false; }); };
+
+    /** Détermine le pas à afficher pour un écran (index, mode figé ou manuel) d'après la scène, l'état de l'écran et l'heure serveur. */
+    VD.currentStep = function (scene, screen, nowMs) {
+        var steps = VD.activeSteps(scene);
+        var n = steps.length;
+        if (!n) return -1;
+        if (screen.hold !== null && screen.hold !== undefined) return Math.max(0, Math.min(n - 1, +screen.hold));
+        var dur = steps.map(function (s) { return Math.max(0, +s.duration || 0); });
+        var base = Math.max(0, Math.min(n - 1, +screen.base || 0));
+        var loop = !!scene.loop, seq = [];
+        for (var j = 0; j < n; j++) {
+            var i = base + j;
+            if (i >= n) { if (!loop) break; i -= n; }
+            seq.push(i);
+        }
+        var manual = false, total = 0;
+        seq.forEach(function (i) { if (dur[i] <= 0) manual = true; total += dur[i]; });
+        var el = Math.max(0, (nowMs - (+screen.started_at)) / 1000);
+        if (loop && !manual && total > 0) el = el % total;
+        var acc = 0;
+        for (var k = 0; k < seq.length; k++) {
+            if (dur[seq[k]] <= 0) return seq[k];
+            acc += dur[seq[k]];
+            if (el < acc) return seq[k];
+        }
+        return seq[seq.length - 1];
+    };
+
+    /** Affiche les images Ianseo du cadre (haut gauche, haut droite, bandeau du bas) et réserve leur place dans la zone de contenu. */
+    VD.applyFrame = function (stage, layers, frameEl, frame) {
+        var f = frame || {};
+        /** Lit une taille en pixels définie sur la scène, avec une valeur par défaut. */
+        function sz(k, d) { var v = parseFloat(stage.style.getPropertyValue(k)); return isNaN(v) ? d : v; }
+        var H = { tl: sz('--fr-tl-h', 110), tr: sz('--fr-tr-h', 110), b: sz('--fr-b-h', 100) };
+        var sig = JSON.stringify([!!f.tl, !!f.tr, !!f.b, H.tl, H.tr, H.b]);
+        if (frameEl.__sig === sig) return;
+        frameEl.__sig = sig;
+        frameEl.innerHTML = '';
+        var st = { tl: null, tr: null, b: null };
+        /** Positionne les images du cadre et décale la zone de contenu en conséquence. */
+        function layout() {
+            var s = 1, l = 0, r = 0;
+            /** Dimensionne une image dans une largeur et une hauteur maximales en conservant ses proportions ; renvoie [largeur, hauteur]. */
+            function dim(img, maxW, maxH) {
+                var ar = (img.naturalWidth || 1) / (img.naturalHeight || 1), w = maxW, h = w / ar;
+                if (h > maxH) { h = maxH; w = h * ar; }
+                img.style.width = Math.round(w) + 'px'; img.style.height = Math.round(h) + 'px';
+                return [w, h];
+            }
+            var bot = 0, top = 0, hl = 0, hr = 0;
+            if (st.b && st.b.naturalWidth) { var d = dim(st.b, 1740, H.b); bot = d[1] + 20; }
+            if (st.tl && st.tl.naturalWidth) { var a = dim(st.tl, Math.max(H.tl * 2.4, 40), H.tl); l = a[0] + 54; hl = a[1]; }
+            if (st.tr && st.tr.naturalWidth) { var c = dim(st.tr, Math.max(H.tr * 2.4, 40), H.tr); r = c[0] + 54; hr = c[1]; }
+            var hm = Math.max(hl, hr);
+            if (hm > 120) { top = 26 + hm - 130; l = 0; r = 0; }
+            s = (1080 - bot - top) / 1080;
+            layers.style.transformOrigin = 'top center';
+            layers.style.transform = (s < 1 || top) ? 'translateY(' + Math.round(top) + 'px) scale(' + s.toFixed(4) + ')' : '';
+            stage.style.setProperty('--fr-l', Math.round(l / s) + 'px');
+            stage.style.setProperty('--fr-r', Math.round(r / s) + 'px');
+        }
+        [['tl', 'L', 'vd-fr-tl'], ['tr', 'R', 'vd-fr-tr'], ['b', 'B', 'vd-fr-b']].forEach(function (p) {
+            if (!f[p[0]] || H[p[0]] <= 0) return;
+            var img = document.createElement('img');
+            img.className = 'vd-fr ' + p[2];
+            img.onload = layout;
+            img.onerror = function () { img.remove(); st[p[0]] = null; layout(); };
+            img.src = (window.VD_BASE || '') + 'tourlogo.php?t=' + p[1] + '&_=' + Date.now();
+            st[p[0]] = img;
+            frameEl.appendChild(img);
+        });
+        layout();
+    };
+
+    /** Renvoie l'instant (ms) où a commencé la présentation du pas courant, pour rejouer les animations à chaque passage. */
+    VD.visitStart = function (scene, screen, nowMs) {
+        var steps = VD.activeSteps(scene), n = steps.length;
+        if (!n || (screen.hold !== null && screen.hold !== undefined)) return 0;
+        var dur = steps.map(function (s) { return Math.max(0, +s.duration || 0); });
+        var base = Math.max(0, Math.min(n - 1, +screen.base || 0)), loop = !!scene.loop, seq = [];
+        for (var j = 0; j < n; j++) { var i = base + j; if (i >= n) { if (!loop) break; i -= n; } seq.push(i); }
+        var manual = false, total = 0;
+        seq.forEach(function (i) { if (dur[i] <= 0) manual = true; total += dur[i]; });
+        var started = +screen.started_at, el = Math.max(0, (nowMs - started) / 1000), turn = 0;
+        if (loop && !manual && total > 0) { turn = Math.floor(el / total); el = el % total; }
+        var acc = 0;
+        for (var k = 0; k < seq.length; k++) {
+            if (dur[seq[k]] <= 0 || el < acc + dur[seq[k]]) break;
+            acc += dur[seq[k]];
+        }
+        return started + (turn * total + acc) * 1000;
+    };
+
+    /** Complète les options d'un pas avec les valeurs par défaut des champs du widget. */
+    VD.withDefaults = function (def, opts) {
+        var o = {};
+        (def.fields || []).forEach(function (f) { if (f.default !== undefined) o[f.key] = f.default; });
+        for (var k in (opts || {})) o[k] = opts[k];
+        return o;
+    };
+
+    /** Crée un élément HTML avec une classe et un texte facultatifs. */
+    VD.el = function (tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text != null) e.textContent = text;
+        return e;
+    };
+})(window);
+
+/** Renvoie l'URL du logo d'un club à partir de son code. */
+VD.logoUrl = function (code) { return (window.VD_BASE || '') + 'logo.php?c=' + encodeURIComponent(code); };
+/** Interroge l'API de données Ianseo (ou renvoie des données d'exemple dans l'aperçu des thèmes) ; renvoie une promesse. */
+VD.data = function (params) {
+    if (VD.sampleOn && VD.sample) return Promise.resolve(VD.sample(params));
+    var q = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    return fetch((window.VD_BASE || '') + 'data_api.php?' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
+};
