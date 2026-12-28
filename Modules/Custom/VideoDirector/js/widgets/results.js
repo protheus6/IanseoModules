@@ -1,0 +1,82 @@
+/** VideoDirector - Widgets de résultats de qualification par épreuve et par catégorie. */
+(function (VD) {
+
+    /** Champs d'options communs aux résultats par épreuve et par catégorie. */
+    function resultsFields(selector) {
+        return [
+            selector,
+            { key: 'title', label: 'Titre (sinon nom de la catégorie)', type: 'text', default: '' },
+            { key: 'mode', label: 'Affichage', type: 'select', default: 'pages', options: [['pages', 'Page par page'], ['scroll', 'Défilement continu']] },
+            { key: 'group_mode', label: 'Regroupement', type: 'select', default: 'one', options: [['one', 'Un groupe par page'], ['pack', 'Regrouper les petits groupes']] },
+            { key: 'cols', label: 'Colonnes d\'affichage', type: 'select', default: '1', options: [['1', '1 colonne'], ['2', '2 colonnes']] },
+            { key: 'per_page', label: 'Lignes par colonne (page par page)', type: 'number', default: 10 },
+            { key: 'page_seconds', label: 'Secondes par page', type: 'number', default: 8 },
+            VD.pageFields(['mode', 'pages'])[0], VD.pageFields(['mode', 'pages'])[1],
+            { key: 'scroll_speed', label: 'Vitesse de défilement (px/s)', type: 'number', default: 50 },
+            { key: 'row_height', label: 'Hauteur de ligne (défilement, px)', type: 'number', default: 64 },
+            { key: 'columns', label: 'Colonnes (ordre)', type: 'columns', default: ['rank', 'name', 'club', 'dists', 'score'],
+              choices: [['rank', 'Rang'], ['name', 'Archer'], ['club', 'Club'], ['dists', 'Score par distance'], ['tens', '10 / X'], ['avg', 'Moyenne par flèche'], ['score', 'Total']] },
+            { key: 'show_logo', label: 'Logo du club (s\'il existe)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
+            { key: 'show_live', label: 'Pastille verte : archer en train de tirer (points saisis, feuille de marque non validée)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
+            { key: 'top3', label: 'Mettre en évidence le top 3', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
+            { key: 'refresh', label: 'Rafraîchir toutes les (s)', type: 'number', default: 20 }
+        ];
+    }
+    var QUAL = [
+        { key: 'qualified', label: 'Qualifiés (ligne de coupure)', type: 'select', default: '0', options: [['0', 'Aucun'], ['event', 'Selon la première phase de l\'épreuve'], ['custom', 'Nombre fixe']] },
+        { key: 'qualified_n', label: 'Nombre de qualifiés (fixe)', type: 'number', default: 8 }
+    ];
+    var QUAL_CAT = [
+        { key: 'qualified', label: 'Ligne de coupure', type: 'select', default: '0', options: [['0', 'Aucune'], ['custom', 'Nombre fixe']] },
+        { key: 'qualified_n', label: 'Nombre de qualifiés (fixe)', type: 'number', default: 8 }
+    ];
+
+    /** Indique si la pastille « en train de tirer » est demandée (1) ou non (0). */
+    function liveOf(o) { return (o.show_live === '0' || o.show_live === false) ? 0 : 1; }
+
+    /** Définition des colonnes disponibles (rang, nom, club, distances, moyenne, total...) à la taille donnée. */
+    function defs(d, k) {
+        var nd = d.ndist;
+        var dw = []; for (var i = 0; i < nd; i++) dw.push(VD.px(130, k));
+        return {
+            rank: { w: [VD.px(90, k)], cell: function (r) { return [{ t: r.rank, cls: 'c-rank' }]; } },
+            name: { w: ['minmax(0,1.5fr)'], cell: function (r) { return [{ t: r.name, cls: 'c-name', live: !!r.live }]; } },
+            club: { w: ['minmax(0,0.7fr)'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
+            dists: nd > 1 ? { w: dw, cell: function (r) { return r.dists.map(function (s) { return { t: s, cls: 'c-dist' }; }); } } : null,
+            tens: { w: [VD.px(130, k)], cell: function (r) { return [{ t: r.gold + ' / ' + r.xnine, cls: 'c-dist' }]; } },
+            avg: { w: [VD.px(120, k)], cell: function (r) { return [{ t: r.hits > 0 ? (r.score / r.hits).toFixed(2).replace('.', ',') : '–', cls: 'c-dist' }]; } },
+            score: { w: [VD.px(140, k)], cell: function (r) { return [{ t: r.score, cls: 'c-score' }]; } }
+        };
+    }
+
+    /** Rendu commun des résultats : branche le moteur de liste sur les données de qualification. */
+    function render(el, o, params) {
+        VD.listWidget(el, o, {
+            params: params,
+            /** Extrait les groupes de résultats de la réponse de l'API. */
+            groups: function (d) { return d.groups; },
+            defaultColumns: ['rank', 'name', 'club', 'dists', 'score'],
+            defaultTitle: 'Résultats',
+            emptyText: 'Aucun résultat pour le moment',
+            /** Sous-titre de page : « Qualifications » et numéro de partie. */
+            subtitle: function (p) { return 'Qualifications' + (p.parts > 1 ? '  ·  ' + p.part + '/' + p.parts : ''); },
+            defs: defs
+        });
+    }
+
+    VD.register('results', {
+        label: 'Résultats de qualification (par épreuve)',
+        fields: resultsFields({ key: 'events', label: 'Épreuves', type: 'events', default: [] }).concat(QUAL),
+        /** Affiche les résultats par épreuve. */
+        render: function (el, o) { render(el, o, function (o) { return { type: 'results', event: VD.eventsOf(o).join(','), live: liveOf(o) }; }); }
+    });
+
+    VD.register('results_cat', {
+        label: 'Résultats de qualification (par catégorie)',
+        fields: resultsFields({ key: 'categories', label: 'Catégories (arme, sexe, âge)', type: 'categories', default: [] }).concat(QUAL_CAT),
+        /** Affiche les résultats par catégorie d'archer. */
+        render: function (el, o) {
+            render(el, o, function (o) { return { type: 'results_cat', cat: (Array.isArray(o.categories) ? o.categories : []).join(','), live: liveOf(o) }; });
+        }
+    });
+})(window.VD);

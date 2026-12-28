@@ -1,0 +1,74 @@
+/** VideoDirector - Données d'exemple pour l'aperçu des thèmes dans la régie. */
+(function (VD) {
+    var ARCHERS = [
+        ['DUBOIS Lucas', 'Archers de Paris'], ['MARTIN Hugo', 'Cie d\'Arc de Lyon'], ['BERNARD Louis', 'Archers du Val'], ['PETIT Arthur', 'Les Flèches Bleues'],
+        ['ROBERT Jules', 'Archers de Paris'], ['RICHARD Nathan', 'Arc Club Nantais'], ['DURAND Léo', 'Archers du Val'], ['MOREAU Enzo', 'Cie d\'Arc de Lyon'],
+        ['SIMON Tom', 'Les Flèches Bleues'], ['LAURENT Maël', 'Arc Club Nantais']
+    ];
+    /** Données d'exemple d'une liste de résultats. */
+    function results() {
+        var rows = ARCHERS.map(function (a, i) {
+            var d1 = 345 - i * 4 - (i % 3), d2 = 342 - i * 5 + (i % 2);
+            return { rank: i + 1, name: a[0], club: a[1], ccode: '', logo: 0, score: d1 + d2, hits: 72, live: (i === 1 || i === 4) ? 1 : 0, gold: 22 - i, xnine: 9 - Math.floor(i / 2), dists: [d1, d2] };
+        });
+        return { status: 'ok', ndist: 2, groups: [{ event: 'RM', name: 'Arc Classique Hommes', nq: 4, rows: rows }] };
+    }
+    /** Données d'exemple d'un côté de match (archer, score, volées). */
+    function side(i, name, club, score, total, win, ends) {
+        var s = name.split(' ');
+        return { known: true, name: name, club: club, ccode: '', logo: 0, score: score, total: total, winner: win, irm: 0,
+            short: s[0] + ' ' + (s[1] || '').charAt(0) + '.', letter: '', ends: ends || [], pts: [] };
+    }
+    /** Données d'exemple d'un tableau de finales. */
+    function bracket() {
+        var A = ARCHERS;
+        /** Crée un match d'exemple. */
+        function m(no, st, a, b) { return { no: no, target: String(no), status: st, bye: false, a: a, b: b }; }
+        var q = [
+            m(1, 'done', side(1, A[0][0], A[0][1], 6, 168, true, [28, 27, 29, 28, 26, 30].slice(0, 5)), side(2, A[7][0], A[7][1], 2, 160, false, [26, 28, 27, 25, 27])),
+            m(2, 'done', side(1, A[3][0], A[3][1], 6, 166, true, [27, 28, 28, 29, 28]), side(2, A[4][0], A[4][1], 4, 162, false, [27, 27, 28, 28, 27])),
+            m(3, 'done', side(1, A[1][0], A[1][1], 7, 170, true, [29, 28, 28, 27, 29]), side(2, A[6][0], A[6][1], 3, 164, false, [27, 27, 28, 27, 27])),
+            m(4, 'done', side(1, A[5][0], A[5][1], 4, 163, false, [27, 27, 27, 28, 27]), side(2, A[2][0], A[2][1], 6, 167, true, [28, 28, 27, 28, 28]))
+        ];
+        var sf = [
+            m(5, 'done', side(1, A[0][0], A[0][1], 6, 169, true, [28, 29, 27, 28, 29]), side(2, A[3][0], A[3][1], 4, 165, false, [27, 28, 28, 27, 27])),
+            m(6, 'live', side(1, A[1][0], A[1][1], 4, 112, false, [28, 27, 28, 29]), side(2, A[2][0], A[2][1], 4, 111, false, [27, 28, 28, 28]))
+        ];
+        var br = [m(7, 'upcoming', side(1, 'À déterminer', '', 0, 0, false), side(2, 'À déterminer', '', 0, 0, false))];
+        br[0].a.known = false; br[0].b.known = false;
+        var fin = [m(8, 'upcoming', side(1, A[0][0], A[0][1], 0, 0, false), side(2, 'À déterminer', '', 0, 0, false))];
+        fin[0].b.known = false;
+        return { status: 'ok', events: [{ event: 'RM', name: 'Arc Classique Hommes', team: 0, mode: 'set', known: true,
+            phases: [{ n: 4, matches: q }, { n: 2, matches: sf }, { n: 1, matches: br }, { n: 0, matches: fin }] }] };
+    }
+    /** Données d'exemple d'un podium. */
+    function podium() {
+        /** Crée un médaillé d'exemple. */
+        function p(r, n, c) { return { rank: r, name: n, club: c, ccode: '', logo: 0, members: [] }; }
+        return { status: 'ok', events: [{ event: 'RM', name: 'Arc Classique Hommes', team: 0, known: true,
+            places: [p(1, ARCHERS[0][0], ARCHERS[0][1]), p(2, ARCHERS[1][0], ARCHERS[1][1]), p(3, ARCHERS[2][0], ARCHERS[2][1])] }] };
+    }
+    /** Renvoie les données d'exemple correspondant à une requête de l'API (aperçu des thèmes). */
+    VD.sample = function (params) {
+        if (params.type === 'bracket') return bracket();
+        if (params.type === 'podium') return podium();
+        return results();
+    };
+
+    VD.sampleScreens = [
+        { label: 'Affichage personnalisé', step: { widget: 'display', options: { display_id: '__sample' } } },
+        { label: 'Liste', step: { widget: 'results', options: { title: 'Qualifications', qualified: 'custom', qualified_n: 4, refresh: 3600, page_seconds: 3600 } } },
+        { label: 'Finale', step: { widget: 'bracket', options: { animation: 'none', show_ends: '1', refresh: 3600 } } },
+        { label: 'Podium', step: { widget: 'podium', options: { control: 'auto', auto_seconds: 1, auto_hold: 3600, refresh: 3600 } } }
+    ];
+    VD.sampleDisplay = {
+        id: '__sample', name: 'Exemple', panel: true, valign: 'center',
+        blocks: [
+            { type: 'image', src: 'theme', height: 150, align: 'center' },
+            { type: 'text', text: 'Championnat départemental', size: 's', align: 'center' },
+            { type: 'title', text: 'Bienvenue', size: 'xl', bold: true, align: 'center' },
+            { type: 'spacer', height: 10 },
+            { type: 'text', text: 'Début des tirs à 14 h 00\nMerci de rejoindre votre cible', size: 'm', align: 'center' }
+        ]
+    };
+})(window.VD);
