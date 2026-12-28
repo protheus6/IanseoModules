@@ -1,18 +1,67 @@
 {
-  "repositories": [
-    {
-      "label": "IanseoModules",
-      "repository": "protheus6/IanseoModules",
-      "branches": ["main", "Test"],
-      "modules": {
-        "Beursault": {"paths": ["Modules/Sets/FR/Modules/Bslt"], "versionDir": "Modules/Sets/FR/Modules/Bslt"},
-        "CustomClasses": {"paths": ["Modules/Custom/CustClass"], "versionDir": "Modules/Custom/CustClass"},
-        "CustomUpdater": {"paths": ["Modules/Custom/CustomUpdater"], "versionDir": "Modules/Custom/CustomUpdater"},
-        "DragDropTarget": {"paths": ["Modules/DragDropTarget", "Common/Languages/*/DragDropTarget.php"], "versionDir": "Modules/DragDropTarget"},
-        "FillPhase": {"paths": ["Modules/Custom/FillPhase"], "versionDir": "Modules/Custom/FillPhase"},
-        "FunctionHelper": {"paths": ["Modules/Custom/fcnHelper"], "versionDir": "Modules/Custom/fcnHelper"},
-        "Impression": {"paths": ["Modules/Custom/Prints"], "versionDir": "Modules/Custom/Prints"}
-      }
-    }
-  ]
+    "repositories": [
+        {
+            "label": "IanseoModules",
+            "type": "release",
+            "repository": "protheus6/IanseoModules",
+            "branches": [
+                "main",
+                "Test"
+            ],
+            "modules": {
+                "Beursault": {
+                    "paths": [
+                        "Modules/Sets/FR/Modules/Bslt"
+                    ],
+                    "versionDir": "Modules/Sets/FR/Modules/Bslt"
+                },
+                "CustomClasses": {
+                    "paths": [
+                        "Modules/Custom/CustClass"
+                    ],
+                    "versionDir": "Modules/Custom/CustClass"
+                },
+                "CustomUpdater": {
+                    "paths": [
+                        "Modules/Custom/CustomUpdater"
+                    ],
+                    "versionDir": "Modules/Custom/CustomUpdater"
+                },
+                "DragDropTarget": {
+                    "paths": [
+                        "Modules/DragDropTarget",
+                        "Common/Languages/*/DragDropTarget.php"
+                    ],
+                    "versionDir": "Modules/DragDropTarget"
+                },
+                "FillPhase": {
+                    "paths": [
+                        "Modules/Custom/FillPhase"
+                    ],
+                    "versionDir": "Modules/Custom/FillPhase"
+                },
+                "FunctionHelper": {
+                    "paths": [
+                        "Modules/Custom/fcnHelper"
+                    ],
+                    "versionDir": "Modules/Custom/fcnHelper"
+                },
+                "Impression": {
+                    "paths": [
+                        "Modules/Custom/Prints"
+                    ],
+                    "versionDir": "Modules/Custom/Prints"
+                }
+            }
+        },
+        {
+            "type": "git",
+            "label": "ianseo-FR",
+            "url": "https://github.com/FFTiralarc/ianseo-FR",
+            "branches": [
+                "main"
+            ],
+            "target": "Modules/Sets/FR"
+        }
+    ]
 }
