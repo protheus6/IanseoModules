@@ -1,0 +1,23 @@
+{
+    "id": "theme_vert",
+    "name": "Vert forêt",
+    "vars": {
+        "bg": "#0c1f16",
+        "bg_image": "",
+        "logo": "",
+        "logo_opacity": 0.12,
+        "panel": "#1d6b43",
+        "panel_opacity": 0.9,
+        "panel_text": "#ffffff",
+        "text": "#ffffff",
+        "accent": "#ffd54f",
+        "win": "#ffffff",
+        "lose_opacity": 0.5,
+        "font": "\"Titillium Web\",\"Segoe UI\",Arial,sans-serif",
+        "title_weight": 300,
+        "radius": 4,
+        "frame_tl_h": 110,
+        "frame_tr_h": 110,
+        "frame_b_h": 100
+    }
+}

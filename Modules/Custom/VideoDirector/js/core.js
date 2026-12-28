@@ -103,13 +103,19 @@
     /** Renvoie les pas activés d'une scène (un pas désactivé n'est jamais joué). */
     VD.activeSteps = function (scene) { return ((scene && scene.steps) || []).filter(function (s) { return s.enabled !== false; }); };
 
+    /** Durée effective d'un pas en secondes ; 0 = attente (manuelle, ou fin du défilement pour un pas réglé « fin de défilement » en mode défilement). */
+    VD.stepDuration = function (s) {
+        if (s.until_end && s.options && s.options.mode === 'scroll') return 0;
+        return Math.max(0, +s.duration || 0);
+    };
+
     /** Détermine le pas à afficher pour un écran (index, mode figé ou manuel) d'après la scène, l'état de l'écran et l'heure serveur. */
     VD.currentStep = function (scene, screen, nowMs) {
         var steps = VD.activeSteps(scene);
         var n = steps.length;
         if (!n) return -1;
         if (screen.hold !== null && screen.hold !== undefined) return Math.max(0, Math.min(n - 1, +screen.hold));
-        var dur = steps.map(function (s) { return Math.max(0, +s.duration || 0); });
+        var dur = steps.map(VD.stepDuration);
         var base = Math.max(0, Math.min(n - 1, +screen.base || 0));
         var loop = !!scene.loop, seq = [];
         for (var j = 0; j < n; j++) {
@@ -180,7 +186,7 @@
     VD.visitStart = function (scene, screen, nowMs) {
         var steps = VD.activeSteps(scene), n = steps.length;
         if (!n || (screen.hold !== null && screen.hold !== undefined)) return 0;
-        var dur = steps.map(function (s) { return Math.max(0, +s.duration || 0); });
+        var dur = steps.map(VD.stepDuration);
         var base = Math.max(0, Math.min(n - 1, +screen.base || 0)), loop = !!scene.loop, seq = [];
         for (var j = 0; j < n; j++) { var i = base + j; if (i >= n) { if (!loop) break; i -= n; } seq.push(i); }
         var manual = false, total = 0;

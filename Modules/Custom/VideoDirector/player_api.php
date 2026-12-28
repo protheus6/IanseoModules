@@ -15,6 +15,24 @@ $mode = $_GET['mode'] ?? 'state';
  */
 function vd_etag($payload) { return md5(json_encode($payload)); }
 
+if ($mode === 'done') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $idx = (int)($_GET['step'] ?? -1);
+    $at = (int)($_GET['at'] ?? 0);
+    vd_mutate(function (&$s) use ($screenId, $idx, $at) {
+        $i = vd_find($s['screens'], $screenId);
+        if ($i < 0) return false;
+        $scr =& $s['screens'][$i];
+        $si = vd_find($s['scenes'], $scr['scene_id'] ?? '');
+        if ($si < 0 || (isset($scr['hold']) && $scr['hold'] !== null) || (int)$scr['started_at'] !== $at) return false;
+        if (vd_current_step($s['scenes'][$si], $scr, vd_now_ms()) !== $idx) return false;
+        vd_apply_command($scr, $s, 'next', array());
+    });
+    echo json_encode(array('status' => 'ok'));
+    exit;
+}
+
 if ($mode !== 'stream') {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');

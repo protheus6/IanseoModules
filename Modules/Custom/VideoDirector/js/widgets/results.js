@@ -10,6 +10,7 @@
             { key: 'group_mode', label: 'Regroupement', type: 'select', default: 'one', options: [['one', 'Un groupe par page'], ['pack', 'Regrouper les petits groupes']] },
             { key: 'cols', label: 'Colonnes d\'affichage', type: 'select', default: '1', options: [['1', '1 colonne'], ['2', '2 colonnes']] },
             { key: 'per_page', label: 'Lignes par colonne (page par page)', type: 'number', default: 10 },
+            { key: 'overflow', label: 'Liste trop longue pour une page', type: 'select', default: 'split', options: [['split', 'La découper en plusieurs pages'], ['scroll', 'La faire défiler dans la page']], when: ['mode', 'pages'] },
             { key: 'page_seconds', label: 'Secondes par page', type: 'number', default: 8 },
             VD.pageFields(['mode', 'pages'])[0], VD.pageFields(['mode', 'pages'])[1],
             { key: 'scroll_speed', label: 'Vitesse de défilement (px/s)', type: 'number', default: 50 },
@@ -50,8 +51,9 @@
     }
 
     /** Rendu commun des résultats : branche le moteur de liste sur les données de qualification. */
-    function render(el, o, params) {
+    function render(el, o, params, ctx) {
         VD.listWidget(el, o, {
+            ctx: ctx,
             params: params,
             /** Extrait les groupes de résultats de la réponse de l'API. */
             groups: function (d) { return d.groups; },
@@ -68,15 +70,15 @@
         label: 'Résultats de qualification (par épreuve)',
         fields: resultsFields({ key: 'events', label: 'Épreuves', type: 'events', default: [] }).concat(QUAL),
         /** Affiche les résultats par épreuve. */
-        render: function (el, o) { render(el, o, function (o) { return { type: 'results', event: VD.eventsOf(o).join(','), live: liveOf(o) }; }); }
+        render: function (el, o, ctx) { render(el, o, function (o) { return { type: 'results', event: VD.eventsOf(o).join(','), live: liveOf(o) }; }, ctx); }
     });
 
     VD.register('results_cat', {
         label: 'Résultats de qualification (par catégorie)',
         fields: resultsFields({ key: 'categories', label: 'Catégories (arme, sexe, âge)', type: 'categories', default: [] }).concat(QUAL_CAT),
         /** Affiche les résultats par catégorie d'archer. */
-        render: function (el, o) {
-            render(el, o, function (o) { return { type: 'results_cat', cat: (Array.isArray(o.categories) ? o.categories : []).join(','), live: liveOf(o) }; });
+        render: function (el, o, ctx) {
+            render(el, o, function (o) { return { type: 'results_cat', cat: (Array.isArray(o.categories) ? o.categories : []).join(','), live: liveOf(o) }; }, ctx);
         }
     });
 })(window.VD);

@@ -1,0 +1,12 @@
+{
+    "id": 1,
+    "name": "Écran 1",
+    "theme_id": "default",
+    "scene_id": "scene_my7h511ksle",
+    "started_at": 1798489814614,
+    "hold": null,
+    "refresh_token": 1798470308492,
+    "overlays": [],
+    "base": 0,
+    "blank": false
+}

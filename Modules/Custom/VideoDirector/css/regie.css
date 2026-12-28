@@ -92,3 +92,6 @@
 .vd-xf-b { font-style: normal; font-size: 11px; margin-left: 8px; padding: 1px 6px; border-radius: 8px; }
 .vd-xf-b.new { background: #dff5e3; color: #1b6b2c; }
 .vd-xf-b.ex { background: #fdecc8; color: #8a5a00; }
+.vd-xf-reset { border-top: 1px solid #c6d2de; margin-top: 18px; padding-top: 10px; }
+.vd-xf-kinds { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.vd-presetbar { margin-top: 6px; }

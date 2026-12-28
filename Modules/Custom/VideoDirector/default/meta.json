@@ -1,0 +1,12 @@
+{
+    "rev": 1,
+    "tour_id": 0,
+    "order": {
+        "themes": ["default", "theme_sombre", "theme_clair", "theme_or_noir", "theme_vert", "theme_rouge", "theme_contraste", "theme_nuit"],
+        "scenes": [],
+        "displays": [],
+        "banners": [],
+        "screens": ["1"],
+        "presets": []
+    }
+}

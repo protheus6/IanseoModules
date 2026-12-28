@@ -50,7 +50,7 @@ bandeau ont une case « sur tous les écrans ». Un écran affiche une pastille 
 Une scène a un nom, une option de boucle et trois images du cadre Ianseo à afficher ou non
 (logo en haut à gauche, en haut à droite, bandeau du bas — celles de la compétition Ianseo).
 
-Chaque pas se règle indépendamment : widget et options, durée en secondes (0 = attente manuelle),
+Chaque pas se règle indépendamment : widget et options, durée en secondes (0 = attente manuelle), case **« Fin de défilement »** (pour les listes en mode défilement : le pas passe au suivant dès que le défilement est terminé, la durée est alors ignorée ; si la liste est trop courte pour défiler, la durée s'applique),
 transition d'entrée et sa durée. Les pas peuvent être **réordonnés** (glisser-déposer), **repliés**,
 **dupliqués** et **désactivés** sans être supprimés. Un aperçu en direct montre le pas sélectionné avec le thème choisi.
 
@@ -60,7 +60,8 @@ transition d'entrée et sa durée. Les pas peuvent être **réordonnés** (gliss
 |---|---|
 | **Résultats de qualification (par épreuve)** | Classement par épreuve Ianseo (rang d'Ianseo, `IndRank`). |
 | **Résultats de qualification (par catégorie)** | Classement par arme + sexe + classe d'âge (rang de catégorie, `QuClRank`). |
-| **Liste des archers (départ)** | Cibles, archers, clubs, par départ ou par épreuve. |
+| **Liste des cibles** | Tous les archers d'un départ avec leur cible, triés par cible ou par ordre alphabétique (pas de choix d'épreuve : tous sont concernés). |
+| **Liste des archers (par catégorie)** | Les archers regroupés par catégorie (arme, classe d'âge, sexe), éventuellement filtrés (tous départs confondus) ; tri alphabétique ou par cible dans chaque catégorie. |
 | **Phases finales (individuel / équipes)** | Tableau des finales : scores, volées, cibles, matchs en direct, vainqueurs qui avancent. |
 | **Podium (individuel / équipes)** | Podiums avec révélation manuelle ou automatique, podiums mixtes côte à côte. |
 | **Programme** | Planning de la compétition, un jour par page, créneau en cours mis en évidence. |
@@ -72,6 +73,7 @@ total, 10/X…), logos de club, top 3 mis en évidence, **ligne de coupure** des
 l'épreuve) et filtres par division, classe ou départ.
 
 En mode page par page, la **transition entre les pages** se choisit parmi les mêmes transitions que d'un pas à l'autre.
+Option **« Liste trop longue pour une page »** : au lieu de découper une liste (ou une catégorie) en plusieurs pages, la faire **défiler dans la page** (pause, défilement jusqu'à la fin, pause) ; la page reste affichée le temps du défilement, au minimum « Secondes par page ».
 
 ### Pastille verte « en train de tirer »
 
@@ -83,6 +85,17 @@ les distances validées. Option désactivable dans le pas.
 
 Fondu, glissements (gauche, droite, haut, bas), zoom avant / arrière, retournement, rotation, flou,
 rideaux (horizontal, vertical, central), recouvrements (latéral, vertical) ou aucune.
+
+## Presets
+
+Un **preset** associe une scène à chaque écran, pour changer l'affichage de tous les écrans **en un seul clic**
+(par exemple « Qualifications », « Podium », « Pause »).
+
+- Onglet **Presets** : on crée un preset et on choisit, pour chaque écran, une scène, « ⏻ Page noire » ou « ne pas modifier ».
+  La ligne **Autres écrans** s'applique aux écrans sans ligne propre (écrans créés plus tard, par exemple).
+- Onglet **Écrans** : une zone « Presets » affiche un bouton par preset ; un clic l'applique. Les écrans concernés repartent
+  au premier pas de leur scène et sont rallumés s'ils étaient en page noire.
+- Les presets font partie de l'Import / Export et de la réinitialisation.
 
 ## Affichages personnalisés
 
@@ -109,11 +122,16 @@ arrondi, opacité des perdants en finale, hauteur des images du cadre. L'aperçu
 Plusieurs thèmes sont fournis (Bleu classique, Sombre, Clair, Noir et or, Vert forêt, Rouge compétition,
 Contraste élevé, Bleu nuit moderne).
 
+## Dupliquer un élément
+
+Chaque éditeur (scènes, affichages personnalisés, bandeaux, presets, thèmes) a un bouton **Dupliquer** : il crée aussitôt
+une copie « nom (copie) » de l'élément affiché, y compris ses modifications non enregistrées, et la sélectionne pour la renommer ou la modifier.
+
 ## Import / Export
 
 L'onglet **Import / Export** sauvegarde et restaure la configuration, **en totalité ou en partie** :
 
-- **Export** : on coche par type (thèmes, scènes, affichages, bandeaux, écrans) ou élément par élément, et on
+- **Export** : on coche par type (thèmes, scènes, affichages, bandeaux, presets, écrans) ou élément par élément, et on
   télécharge un fichier JSON. Les images téléversées utilisées y sont incluses. Pour les écrans, seuls le nom, le
   thème et la scène sont exportés (pas l'état en cours : page noire, bandeau affiché…).
 - **Import** : on choisit un fichier, la liste indique pour chaque élément s'il est **nouveau** ou **existe déjà**.
@@ -121,6 +139,22 @@ L'onglet **Import / Export** sauvegarde et restaure la configuration, **en total
   supprimer les éléments absents du fichier (les écrans ne sont jamais supprimés).
 
 Le contenu importé est nettoyé et validé comme à l'enregistrement normal.
+
+- **Réinitialiser** : un bouton remplace les types cochés (thèmes, scènes, affichages, bandeaux, presets, écrans) par la
+  [configuration par défaut](#configuration-par-défaut). Les éléments actuels de ces types sont supprimés (confirmation
+  demandée) : pense à exporter une sauvegarde avant.
+
+## Configuration par défaut
+
+Le dossier `default/` du module contient la configuration fournie avec le module, **sur la même structure que `data/`**
+(`meta.json`, `themes/`, `scenes/`, `displays/`, `banners/`, `presets/`, `screens/`, `media/`) :
+
+- il est utilisé automatiquement à la **première ouverture** de la régie, quand `data/` n'existe pas encore ;
+- il sert aussi au bouton **Réinitialiser** de l'onglet Import / Export ;
+- il est suivi par git (contrairement à `data/`), donc livré avec le module. Il contient aujourd'hui les 8 thèmes
+  et un écran ; pour fournir d'autres éléments par défaut (scènes, affichages, bandeaux, presets), il suffit d'y déposer leurs
+  fichiers JSON, par exemple ceux d'un export, dans le sous-dossier correspondant (et de les ajouter à `order` dans `default/meta.json`) ;
+- les images de `default/media/` sont copiées dans `data/media/` à la création et à la réinitialisation.
 
 ## Fonctionnement technique
 

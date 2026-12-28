@@ -54,11 +54,39 @@ function vd_default_theme() {
 }
 
 /**
- * État initial de la régie : un thème, aucune scène et un écran.
+ * Dossier de la configuration par défaut (même structure que data/), fourni avec le module.
+ *
+ * @return string chemin absolu
+ */
+function vd_default_dir() { return dirname(__DIR__) . '/default'; }
+
+/**
+ * Configuration initiale de la régie : le contenu du dossier default/ ; à défaut, un thème, aucune scène et un écran.
  *
  * @return array
  */
 function vd_default_state() {
+    $s = vd_store_read(vd_default_dir());
+    if ($s !== null) {
+        $s['rev'] = 1;
+        $s['tour_id'] = 0;
+        if (empty($s['themes'])) $s['themes'] = array(vd_default_theme());
+        if (empty($s['screens'])) $s['screens'] = vd_builtin_state()['screens'];
+        foreach ($s['screens'] as &$scr) {
+            $scr += array('started_at' => 0, 'base' => 0, 'hold' => null, 'refresh_token' => 0, 'overlays' => array(), 'scene_id' => '', 'theme_id' => $s['themes'][0]['id']);
+        }
+        unset($scr);
+        return $s;
+    }
+    return vd_builtin_state();
+}
+
+/**
+ * Configuration minimale de secours, utilisée si le dossier default/ est absent : un thème, aucune scène et un écran.
+ *
+ * @return array
+ */
+function vd_builtin_state() {
     return array(
         'rev' => 1,
         'tour_id' => 0,
@@ -66,6 +94,7 @@ function vd_default_state() {
         'scenes' => array(),
         'displays' => array(),
         'banners' => array(),
+        'presets' => array(),
         'screens' => array(
             array(
                 'id' => 1, 'name' => 'Écran 1', 'theme_id' => 'default', 'scene_id' => '',
@@ -80,7 +109,7 @@ function vd_default_state() {
  *
  * @return string[]
  */
-function vd_kinds() { return array('themes', 'scenes', 'displays', 'banners', 'screens'); }
+function vd_kinds() { return array('themes', 'scenes', 'displays', 'banners', 'screens', 'presets'); }
 
 /**
  * Nom de fichier sûr correspondant à un identifiant d'élément.
@@ -129,10 +158,11 @@ function vd_norm_item($kind, $it) {
 /**
  * Lit tous les éléments (dans l'ordre mémorisé dans meta.json) et assemble l'état.
  *
+ * @param string|null $dir dossier à lire (data/ par défaut)
  * @return array|null l'état, ou null si le stockage n'existe pas encore
  */
-function vd_store_read() {
-    $dir = vd_data_dir();
+function vd_store_read($dir = null) {
+    if ($dir === null) $dir = vd_data_dir();
     $meta = json_decode((string)@file_get_contents($dir . '/meta.json'), true);
     if (!is_array($meta)) return null;
     $s = array('rev' => (int)($meta['rev'] ?? 0), 'tour_id' => (int)($meta['tour_id'] ?? 0));
@@ -180,6 +210,35 @@ function vd_store_write($s, $before) {
 }
 
 /**
+ * Copie les images du dossier default/media/ dans data/media/ (sans écraser les images existantes).
+ */
+function vd_copy_default_media() {
+    $src = vd_default_dir() . '/media';
+    if (!is_dir($src)) return;
+    $dst = vd_data_dir() . '/media';
+    if (!is_dir($dst)) @mkdir($dst, 0775, true);
+    foreach (glob($src . '/*') ?: array() as $p) {
+        if (is_file($p) && !is_file($dst . '/' . basename($p))) @copy($p, $dst . '/' . basename($p));
+    }
+}
+
+/**
+ * Remplace les types d'éléments donnés par ceux de la configuration par défaut, puis corrige les références des écrans (thème ou scène disparus).
+ *
+ * @param array $s état (par référence)
+ * @param string[] $kinds types à réinitialiser (themes, scenes, displays, banners, screens)
+ */
+function vd_reset_kinds(&$s, $kinds) {
+    $def = vd_default_state();
+    foreach ($kinds as $k) $s[$k] = $def[$k];
+    foreach ($s['screens'] as &$scr) {
+        if (vd_find($s['themes'], $scr['theme_id']) < 0) $scr['theme_id'] = $s['themes'][0]['id'];
+        if ($scr['scene_id'] !== '' && vd_find($s['scenes'], $scr['scene_id']) < 0) { $scr['scene_id'] = ''; $scr['hold'] = null; }
+    }
+    unset($scr);
+}
+
+/**
  * Lecture seule de l'état (crée le stockage au besoin).
  *
  * @return array
@@ -202,12 +261,14 @@ function vd_mutate($fn) {
     if (!$lock) throw new Exception('verrou inaccessible');
     flock($lock, LOCK_EX);
     $s = vd_store_read();
+    $fresh = ($s === null);
     if ($s === null || empty($s['screens'])) $s = vd_default_state();
     $before = unserialize(serialize($s));
     $res = $fn($s);
     if ($res !== false) {
         $s['rev'] = (int)($s['rev'] ?? 0) + 1;
         vd_store_write($s, $before);
+        if ($fresh) vd_copy_default_media();
     }
     flock($lock, LOCK_UN);
     fclose($lock);
@@ -241,14 +302,26 @@ function vd_active_steps($scene) {
 }
 
 /**
- * Durée en secondes de chaque pas actif ; 0 = attente manuelle.
+ * Durée effective d'un pas en secondes ; 0 = attente (manuelle, ou fin du défilement si le pas est réglé « fin de défilement » en mode défilement).
+ *
+ * @param array $st pas
+ * @return float
+ */
+function vd_step_duration($st) {
+    $mode = (isset($st['options']) && is_array($st['options'])) ? ($st['options']['mode'] ?? '') : '';
+    if (!empty($st['until_end']) && $mode === 'scroll') return 0;
+    return max(0, (float)($st['duration'] ?? 0));
+}
+
+/**
+ * Durée en secondes de chaque pas actif ; 0 = attente.
  *
  * @param array $scene
  * @return float[]
  */
 function vd_steps_durations($scene) {
     $d = array();
-    foreach (vd_active_steps($scene) as $st) $d[] = max(0, (float)($st['duration'] ?? 0));
+    foreach (vd_active_steps($scene) as $st) $d[] = vd_step_duration($st);
     return $d;
 }
 
@@ -314,12 +387,48 @@ function vd_player_payload($state, $screenId) {
 }
 
 /**
- * Note qu'un écran vient de se connecter (pour la pastille de statut de la régie).
+ * Note qu'un client (adresse IP + navigateur) vient de se connecter à un écran (pour la pastille de statut de la régie). Les clients inactifs depuis plus d'une minute sont oubliés.
  *
  * @param int $screenId
  */
 function vd_touch_seen($screenId) {
-    @file_put_contents(vd_data_dir() . '/seen_' . (int)$screenId . '.txt', (string)time());
+    $f = vd_data_dir() . '/seen_' . (int)$screenId . '.json';
+    $now = time();
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+    $list = json_decode((string)@file_get_contents($f), true);
+    if (!is_array($list)) $list = array();
+    foreach ($list as $k => $c) if (!is_array($c) || $now - (int)($c['t'] ?? 0) > 60) unset($list[$k]);
+    $list[md5($ip . '|' . $ua)] = array('ip' => $ip, 'ua' => vd_browser_label($ua), 't' => $now);
+    @file_put_contents($f, json_encode($list), LOCK_EX);
+}
+
+/**
+ * Nom court du navigateur d'après son User-Agent.
+ *
+ * @param string $ua
+ * @return string
+ */
+function vd_browser_label($ua) {
+    foreach (array('Edg' => 'Edge', 'OPR' => 'Opera', 'Firefox' => 'Firefox', 'Chrome' => 'Chrome', 'Safari' => 'Safari', 'Silk' => 'Silk', 'SMART-TV' => 'TV', 'Tizen' => 'Tizen TV', 'Web0S' => 'webOS TV') as $k => $n) {
+        if (stripos($ua, $k) !== false) return $n;
+    }
+    return $ua === '' ? '' : 'Navigateur';
+}
+
+/**
+ * Clients vus récemment sur un écran.
+ *
+ * @param int $screenId
+ * @param int $maxAge ancienneté maximale en secondes
+ * @return array liste de {ip, ua, t}
+ */
+function vd_seen_clients($screenId, $maxAge = 15) {
+    $list = json_decode((string)@file_get_contents(vd_data_dir() . '/seen_' . (int)$screenId . '.json'), true);
+    $out = array();
+    if (is_array($list)) foreach ($list as $c) if (is_array($c) && time() - (int)($c['t'] ?? 0) <= $maxAge) $out[] = $c;
+    usort($out, function ($x, $y) { return strcmp($x['ip'], $y['ip']); });
+    return $out;
 }
 
 /**
@@ -329,8 +438,36 @@ function vd_touch_seen($screenId) {
  * @return int horodatage Unix, 0 si jamais vu
  */
 function vd_last_seen($screenId) {
-    $f = vd_data_dir() . '/seen_' . (int)$screenId . '.txt';
-    return is_file($f) ? (int)file_get_contents($f) : 0;
+    $list = json_decode((string)@file_get_contents(vd_data_dir() . '/seen_' . (int)$screenId . '.json'), true);
+    $t = 0;
+    if (is_array($list)) foreach ($list as $c) if (is_array($c)) $t = max($t, (int)($c['t'] ?? 0));
+    return $t;
+}
+
+/**
+ * Applique un preset : chaque écran reçoit la scène prévue pour lui (ou celle de la ligne « autres écrans »), ou une page noire ; les écrans sans ligne ne sont pas modifiés.
+ *
+ * @param array $s état complet (par référence)
+ * @param array $preset
+ * @return int nombre d'écrans modifiés
+ */
+function vd_apply_preset(&$s, $preset) {
+    $byScreen = array(); $others = null;
+    foreach (($preset['entries'] ?? array()) as $e) {
+        if ((string)$e['screen'] === 'others') $others = $e['scene']; else $byScreen[(string)$e['screen']] = $e['scene'];
+    }
+    $n = 0;
+    foreach ($s['screens'] as &$scr) {
+        $target = array_key_exists((string)$scr['id'], $byScreen) ? $byScreen[(string)$scr['id']] : $others;
+        if ($target === null) continue;
+        if ($target === '__blank') { vd_apply_command($scr, $s, 'blank', array('on' => true)); $n++; continue; }
+        if (vd_find($s['scenes'], $target) < 0) continue;
+        vd_apply_command($scr, $s, 'blank', array('on' => false));
+        vd_apply_command($scr, $s, 'scene', array('scene_id' => $target));
+        $n++;
+    }
+    unset($scr);
+    return $n;
 }
 
 /**

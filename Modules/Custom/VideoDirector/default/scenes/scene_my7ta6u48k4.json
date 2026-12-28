@@ -1,0 +1,24 @@
+{
+    "id": "scene_my7ta6u48k4",
+    "name": "10 - Finale Indiv",
+    "loop": true,
+    "frame": {
+        "tl": false,
+        "tr": false,
+        "b": false
+    },
+    "steps": [
+        {
+            "id": "st_my7tar5pr39",
+            "widget": "bracket",
+            "options": {
+                "layout": "pan"
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 10,
+            "transition": "fade",
+            "transition_ms": 700
+        }
+    ]
+}

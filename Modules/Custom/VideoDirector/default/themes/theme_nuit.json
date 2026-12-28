@@ -1,0 +1,23 @@
+{
+    "id": "theme_nuit",
+    "name": "Bleu nuit moderne",
+    "vars": {
+        "bg": "#0f172a",
+        "bg_image": "",
+        "logo": "",
+        "logo_opacity": 0.12,
+        "panel": "#1e293b",
+        "panel_opacity": 0.95,
+        "panel_text": "#e2e8f0",
+        "text": "#f8fafc",
+        "accent": "#38bdf8",
+        "win": "#ffffff",
+        "lose_opacity": 0.45,
+        "font": "\"Segoe UI\",Roboto,Arial,sans-serif",
+        "title_weight": 300,
+        "radius": 14,
+        "frame_tl_h": 110,
+        "frame_tr_h": 110,
+        "frame_b_h": 100
+    }
+}

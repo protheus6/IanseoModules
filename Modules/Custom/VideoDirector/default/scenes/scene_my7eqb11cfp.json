@@ -1,0 +1,25 @@
+{
+    "id": "scene_my7eqb11cfp",
+    "name": "3 - Planning",
+    "loop": true,
+    "frame": {
+        "tl": false,
+        "tr": false,
+        "b": false
+    },
+    "steps": [
+        {
+            "id": "st_my7eqim84bd",
+            "widget": "schedule",
+            "options": {
+                "day": "all",
+                "show_events": "codes"
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 10,
+            "transition": "fade",
+            "transition_ms": 700
+        }
+    ]
+}

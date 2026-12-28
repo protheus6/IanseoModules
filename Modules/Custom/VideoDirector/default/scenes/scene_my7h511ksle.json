@@ -1,0 +1,27 @@
+{
+    "id": "scene_my7h511ksle",
+    "name": "1 - Liste cibles",
+    "loop": true,
+    "frame": {
+        "tl": false,
+        "tr": false,
+        "b": false
+    },
+    "steps": [
+        {
+            "id": "st_my7h55soek9",
+            "widget": "startlist",
+            "options": {
+                "session": "1",
+                "mode": "scroll",
+                "scroll_speed": 60,
+                "cols": "2"
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 10,
+            "transition": "slide-left",
+            "transition_ms": 700
+        }
+    ]
+}

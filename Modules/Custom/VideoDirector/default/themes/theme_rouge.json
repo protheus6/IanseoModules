@@ -1,0 +1,23 @@
+{
+    "id": "theme_rouge",
+    "name": "Rouge compétition",
+    "vars": {
+        "bg": "#1a0a0c",
+        "bg_image": "",
+        "logo": "",
+        "logo_opacity": 0.12,
+        "panel": "#9b1c2c",
+        "panel_opacity": 0.9,
+        "panel_text": "#ffffff",
+        "text": "#ffffff",
+        "accent": "#ffffff",
+        "win": "#ffffff",
+        "lose_opacity": 0.5,
+        "font": "\"Titillium Web\",\"Segoe UI\",Arial,sans-serif",
+        "title_weight": 600,
+        "radius": 2,
+        "frame_tl_h": 110,
+        "frame_tr_h": 110,
+        "frame_b_h": 100
+    }
+}
