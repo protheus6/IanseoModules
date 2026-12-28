@@ -224,5 +224,19 @@ VD.logoUrl = function (code) { return (window.VD_BASE || '') + 'logo.php?c=' + e
 VD.data = function (params) {
     if (VD.sampleOn && VD.sample) return Promise.resolve(VD.sample(params));
     var q = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
-    return fetch((window.VD_BASE || '') + 'data_api.php?' + q, { cache: 'no-store' }).then(function (r) { return r.json(); });
+    return fetch((window.VD_BASE || '') + 'data_api.php?' + q, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+        return (VD.sampleFallback && VD.sample && VD.dataEmpty(params, d)) ? VD.sample(params) : d;
+    });
+};
+
+/** Indique si une réponse de l'API ne contient aucune donnée à afficher (listes, tableaux, podiums, programme). */
+VD.dataEmpty = function (params, d) {
+    if (!d || d.status !== 'ok') return false;
+    switch (params.type) {
+        case 'results': case 'results_cat': return !(d.groups || []).some(function (g) { return g.rows && g.rows.length; });
+        case 'startlist': return !(d.rows || []).length;
+        case 'bracket': case 'podium': return !(d.events || []).some(function (e) { return e.known; });
+        case 'schedule': return !(d.days || []).length;
+    }
+    return false;
 };

@@ -5,13 +5,15 @@
         ['ROBERT Jules', 'Archers de Paris'], ['RICHARD Nathan', 'Arc Club Nantais'], ['DURAND Léo', 'Archers du Val'], ['MOREAU Enzo', 'Cie d\'Arc de Lyon'],
         ['SIMON Tom', 'Les Flèches Bleues'], ['LAURENT Maël', 'Arc Club Nantais']
     ];
-    /** Données d'exemple d'une liste de résultats. */
-    function results() {
+    /** Données d'exemple d'une liste de résultats (n groupes). */
+    function results(n) {
         var rows = ARCHERS.map(function (a, i) {
             var d1 = 345 - i * 4 - (i % 3), d2 = 342 - i * 5 + (i % 2);
             return { rank: i + 1, name: a[0], club: a[1], ccode: '', logo: 0, score: d1 + d2, hits: 72, live: (i === 1 || i === 4) ? 1 : 0, gold: 22 - i, xnine: 9 - Math.floor(i / 2), dists: [d1, d2] };
         });
-        return { status: 'ok', ndist: 2, groups: [{ event: 'RM', name: 'Arc Classique Hommes', nq: 4, rows: rows }] };
+        var names = ['Arc Classique Hommes', 'Arc Classique Femmes', 'Arc à Poulies Hommes', 'Arc à Poulies Femmes'], groups = [];
+        for (var g = 0; g < (n || 1); g++) groups.push({ event: 'G' + g, name: names[g % names.length], nq: 4, rows: rows.map(function (r) { return Object.assign({}, r, { live: g ? 0 : r.live }); }) });
+        return { status: 'ok', ndist: 2, groups: groups };
     }
     /** Données d'exemple d'un côté de match (archer, score, volées). */
     function side(i, name, club, score, total, win, ends) {
@@ -48,11 +50,31 @@
         return { status: 'ok', events: [{ event: 'RM', name: 'Arc Classique Hommes', team: 0, known: true,
             places: [p(1, ARCHERS[0][0], ARCHERS[0][1]), p(2, ARCHERS[1][0], ARCHERS[1][1]), p(3, ARCHERS[2][0], ARCHERS[2][1])] }] };
     }
+    /** Données d'exemple d'une liste de départ : archers de plusieurs catégories avec leur cible. */
+    function startlist() {
+        var cats = [['CL|SH', 'CL S1H', 'Arc Classique - Senior 1 Homme', 1], ['CL|SF', 'CL S1F', 'Arc Classique - Senior 1 Femme', 2], ['CO|SH', 'CO S1H', 'Arc à Poulies - Senior 1 Homme', 3]];
+        var rows = ARCHERS.map(function (a, i) {
+            var c = cats[i % cats.length];
+            return { session: 1 + (i % 2), target: (1 + Math.floor(i / 4)) + 'ABCD'.charAt(i % 4), tnum: 1 + Math.floor(i / 4), name: a[0], club: a[1], ccode: '', logo: 0, cat: c[1], catcode: c[0], catname: c[2], cord: c[3] };
+        });
+        return { status: 'ok', rows: rows };
+    }
+    /** Données d'exemple d'un programme sur un jour. */
+    function schedule() {
+        var t = new Date(), d = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+        /** Crée une ligne de programme d'exemple. */
+        function it(type, start, end, title, sub) { return { type: type, start: start, end: end, duration: 0, title: title, sub: sub || '', text: '', phase: '', ph: -1, comment: '', shift: 0, location: '', events: [] }; }
+        var fin = it('I', '14:00', '15:00', '', ''); fin.ph = 2; fin.events = [{ code: 'RM', name: 'Arc Classique Hommes' }, { code: 'RW', name: 'Arc Classique Femmes' }];
+        return { status: 'ok', days: [{ date: d, items: [it('Z', '08:00', '08:30', 'Accueil des archers'), it('Q', '08:30', '10:30', 'Qualifications', 'Départ 1'), it('Q', '11:00', '13:00', 'Qualifications', 'Départ 2'), it('Z', '13:00', '14:00', 'Pause'), fin, it('Z', '16:00', '16:30', 'Remise des médailles')] }] };
+    }
     /** Renvoie les données d'exemple correspondant à une requête de l'API (aperçu des thèmes). */
     VD.sample = function (params) {
         if (params.type === 'bracket') return bracket();
         if (params.type === 'podium') return podium();
-        return results();
+        if (params.type === 'startlist') return startlist();
+        if (params.type === 'schedule') return schedule();
+        if (params.type === 'results_cat') return results(3);
+        return results(1);
     };
 
     VD.sampleScreens = [
