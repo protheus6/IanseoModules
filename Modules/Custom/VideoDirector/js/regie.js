@@ -107,6 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (tab === 'scenes') renderScenes(false);
         if (tab === 'presets') renderPresets(false);
         VD.sampleOn = (tab === 'themes');
+        VD.sampleFallback = (tab === 'scenes');
         if (tab === 'displays') renderDisplays(false);
         if (tab === 'banners') renderBanners(false);
         if (tab === 'themes') renderThemes(false);
