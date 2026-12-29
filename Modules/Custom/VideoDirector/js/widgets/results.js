@@ -14,6 +14,7 @@
             { key: 'page_seconds', label: 'Secondes par page', type: 'number', default: 8 },
             VD.pageFields(['mode', 'pages'])[0], VD.pageFields(['mode', 'pages'])[1],
             { key: 'scroll_speed', label: 'Vitesse de défilement (px/s)', type: 'number', default: 50 },
+            { key: 'scroll_delay', label: 'Délai de défilement (s, avant le départ)', type: 'number', default: 2 },
             { key: 'row_height', label: 'Hauteur de ligne (défilement, px)', type: 'number', default: 64 },
             { key: 'columns', label: 'Colonnes (ordre)', type: 'columns', default: ['rank', 'name', 'club', 'dists', 'score'],
               choices: [['rank', 'Rang'], ['name', 'Archer'], ['club', 'Club'], ['dists', 'Score par distance'], ['tens', '10 / X'], ['avg', 'Moyenne par flèche'], ['score', 'Total']] },

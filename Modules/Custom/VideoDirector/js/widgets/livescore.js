@@ -35,6 +35,7 @@
             { key: 'page_seconds', label: 'Secondes par page', type: 'number', default: 10 },
             VD.pageFields(['mode', 'pages'])[0], VD.pageFields(['mode', 'pages'])[1],
             { key: 'scroll_speed', label: 'Vitesse de défilement (px/s)', type: 'number', default: 50 },
+            { key: 'scroll_delay', label: 'Délai de défilement (s, avant le départ)', type: 'number', default: 2 },
             { key: 'row_height', label: 'Hauteur de ligne (défilement, px)', type: 'number', default: 64 },
             { key: 'columns', label: 'Colonnes (ordre)', type: 'columns', default: ['target', 'name', 'arrows', 'end', 'dist', 'total', 'tens'], choices: COLUMN_CHOICES },
             { key: 'show_header', label: 'En-têtes de colonnes', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },

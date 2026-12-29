@@ -87,6 +87,8 @@ l'épreuve) et filtres par division, classe ou départ.
 **Source des flèches du score en direct** : le widget complète les flèches déjà enregistrées (`Qualifications`) par celles saisies dans ISK mais pas encore importées (table `IskData`, volées de qualification), comme le fait l'import d'ISK ; les 10 et X se comptent avec les caractères or / X du concours et de la cible de chaque archer, et les totaux concordent avec ceux d'Ianseo. Si ISK n'écrit les flèches dans `IskData` qu'à la fin de la volée (réglage d'ISK-NG), l'affichage se met à jour à ce rythme.
 
 En mode page par page, la **transition entre les pages** se choisit parmi les mêmes transitions que d'un pas à l'autre.
+Option **Délai de défilement** (2 s par défaut, listes de résultats, de départ, score en direct et Round Robin) : temps d'attente avant le départ du défilement, pour laisser lire les premières lignes. Elle s'applique au défilement continu (à chaque tour) et au défilement dans la page.
+
 Option **« Liste trop longue pour une page »** : au lieu de découper une liste (ou une catégorie) en plusieurs pages, la faire **défiler dans la page** (pause, défilement jusqu'à la fin, pause) ; la page reste affichée le temps du défilement, au minimum « Secondes par page ».
 
 ### Pastille verte « en train de tirer »

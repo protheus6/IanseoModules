@@ -16,6 +16,7 @@
                 "mode": "scroll",
                 "group_mode": "pack",
                 "scroll_speed": 80,
+                "scroll_delay": 4,
                 "columns": [
                     "name",
                     "club",
