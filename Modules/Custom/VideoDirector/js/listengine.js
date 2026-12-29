@@ -67,9 +67,11 @@
             if (!multi || !pack) {
                 groups.forEach(function (g) {
                     var items = markGroup(g);
-                    if (ovScroll) { out.push({ title: g.name, items: items, part: 1, parts: 1, scrolls: items.length > cap }); return; }
+                    /* titre personnalisé : le nom de la catégorie n'apparaît plus dans le titre, il est repris en en-tête de liste */
+                    var hd = (o.title && g.name) ? [head(g)] : [];
+                    if (ovScroll) { out.push({ title: g.name, items: hd.concat(items), part: 1, parts: 1, scrolls: items.length + hd.length > cap }); return; }
                     for (var i = 0; i < items.length; i += cap) {
-                        out.push({ title: g.name, items: items.slice(i, i + cap), part: i / cap + 1, parts: Math.ceil(items.length / cap) });
+                        out.push({ title: g.name, items: hd.concat(items.slice(i, i + cap)), part: i / cap + 1, parts: Math.ceil(items.length / cap) });
                     }
                 });
                 return out;
@@ -98,7 +100,7 @@
         function allItems() {
             var items = [], multi = groups.length > 1;
             groups.forEach(function (g) {
-                if (multi && g.name) items.push(head(g));
+                if ((multi || o.title) && g.name) items.push(head(g));
                 items = items.concat(markGroup(g));
             });
             return items;
@@ -106,7 +108,7 @@
 
         /** Construit l'élément d'une ligne (ou d'un en-tête) avec les colonnes choisies, le logo du club et la pastille de tir. */
         function rowEl(it) {
-            if (it.t === 'head') return VD.el('div', 'lw-ghead', it.name);
+            if (it.t === 'head') return VD.setLabel(VD.el('div', 'lw-ghead'), it.name);
             var cls = 'lw-row' + (it.alt ? ' lw-alt' : '') + (it.q ? ' lw-q' : '') + (it.cut ? ' lw-cut' : '');
             var r = it.r;
             if (top3 && r.rank >= 1 && r.rank <= 3) cls += ' lw-r' + r.rank;
@@ -138,10 +140,51 @@
             return row;
         }
         /** Renvoie la définition des colonnes de la grille CSS. */
-        function gridCols() {
-            var w = [];
-            colKeys.forEach(function (key) { if (defs[key]) w = w.concat(defs[key].w); });
+        function gridCols(items, fs) {
+            var w = [], cv = gridCols.cv || (gridCols.cv = document.createElement('canvas').getContext('2d')), fam = getComputedStyle(box).fontFamily;
+            colKeys.forEach(function (key) {
+                var df = defs[key];
+                if (!df) return;
+                df.w.forEach(function (wd, i) {
+                    var m = /^(\d+)px$/.exec(wd), fr = /^minmax\(0,([\d.]+)fr\)$/.exec(wd);
+                    if ((!m && !fr) || !items) { w.push(wd); return; }
+                    /* mesure du texte le plus long de la colonne */
+                    var need = 0, bold = false;
+                    items.forEach(function (it) {
+                        if (it.t !== 'row') return;
+                        var c = df.cell(it.r)[i];
+                        if (!c || c.t === undefined || c.t === null) return;
+                        bold = /c-score|c-rank|c-name/.test(c.cls || '');
+                        cv.font = (bold ? '800 ' : '400 ') + fs + 'px ' + fam;
+                        var tw = cv.measureText(String(c.t)).width + 24;
+                        if (c.club && showLogo) tw += fs * 2.1 + 14;
+                        if (c.live) tw += fs;
+                        need = Math.max(need, tw);
+                    });
+                    /* largeur fixe : élargie si besoin ; colonne souple : part proportionnelle à son texte */
+                    if (m) w.push(Math.max(+m[1], Math.ceil(need)) + 'px');
+                    else w.push('minmax(0,' + Math.max(1, Math.round(need)) + 'fr)');
+                });
+            });
             return w.join(' ');
+        }
+        /** Forme courte d'un nom « NOM Prénom » : « NOM P. » (null si le nom ne se décompose pas). */
+        function shortName(t) {
+            var parts = String(t).trim().split(/\s+/), i = 0;
+            while (i < parts.length && parts[i] === parts[i].toUpperCase() && /[A-ZÀ-Ý]/.test(parts[i])) i++;
+            if (i === 0 || i >= parts.length) return null;
+            return parts.slice(0, i).join(' ') + ' ' + parts[i].charAt(0).toUpperCase() + '.';
+        }
+        /** Remplace par « NOM P. » les noms trop longs pour leur colonne (une fois la mise en page faite). */
+        function fitNames(wrap) {
+            var n = 0;
+            (function run() {
+                if (!wrap.isConnected) { if (n++ < 30) requestAnimationFrame(run); return; }
+                Array.prototype.forEach.call(wrap.querySelectorAll('.c-name'), function (cell) {
+                    var tx = cell.querySelector('.c-txt') || cell;
+                    if (tx.scrollWidth > tx.clientWidth + 1) { var s = shortName(tx.textContent); if (s) tx.textContent = s; }
+                });
+            })();
         }
         /** Répartit les éléments sur une ou deux colonnes. */
         function splitCols(items, balanced) {
@@ -154,24 +197,25 @@
         /** Construit le bloc de lignes (une ou deux colonnes) à la hauteur de ligne donnée. */
         function stripsEl(items, rowH, balanced) {
             var wrap = VD.el('div', 'lw-cols lw-cols' + cols);
-            wrap.style.setProperty('--cols', gridCols());
+            var fsz = Math.round(rowH * 0.5 * (cols === 2 ? 0.88 : 1));
+            wrap.style.setProperty('--cols', gridCols(items, fsz));
             wrap.style.setProperty('--rowh', rowH + 'px');
-            wrap.style.setProperty('--rowfs', Math.round(rowH * 0.5 * (cols === 2 ? 0.88 : 1)) + 'px');
+            wrap.style.setProperty('--rowfs', fsz + 'px');
             splitCols(items, balanced).forEach(function (part) {
                 var c = VD.el('div', 'lw-rows');
                 part.forEach(function (it) { c.appendChild(rowEl(it)); });
                 wrap.appendChild(c);
             });
+            fitNames(wrap);
             return wrap;
         }
         /** Construit l'en-tête de page : titre et sous-titre. */
         function headEl(title, sub) {
             var h = VD.el('div', 'lw-head');
-            var t = VD.el('h1', 'lw-title', title);
-            var len = String(title).length;
-            if (len > 24) t.style.fontSize = Math.max(44, Math.floor(92 * 24 / len)) + 'px';
+            var t = VD.setLabel(VD.el('h1', 'lw-title'), title);
             h.appendChild(t);
             if (sub) h.appendChild(VD.el('div', 'lw-sub', sub));
+            VD.fitTitle(t);
             return h;
         }
 
@@ -234,7 +278,7 @@
             box.innerHTML = '';
             var items = allItems();
             if (!items.length) { box.appendChild(VD.el('div', 'lw-empty', cfg.emptyText || 'Aucune donnée')); noScroll(); return; }
-            box.appendChild(headEl(o.title || cfg.defaultTitle, cfg.subtitle({ part: 1, parts: 1, scroll: true })));
+            box.appendChild(headEl(o.title || (groups.length === 1 && groups[0].name) || cfg.defaultTitle, cfg.subtitle({ part: 1, parts: 1, scroll: true })));
             var view = VD.el('div', 'lw-view');
             var wrap = VD.el('div', 'lw-scrollwrap');
             var rowH = Math.max(28, Math.min(110, +o.row_height || 64));
@@ -295,7 +339,7 @@
                 if (cbands) cbands.forEach(function (cb) {
                     var cur = '';
                     for (var bi = 0; bi < cb.all.length; bi++) if (cb.all[bi].pos <= scrollY + 1) cur = cb.all[bi].name;
-                    if (cur !== cb.shown) { cb.shown = cur; cb.el.textContent = cur; cb.el.style.visibility = cur ? '' : 'hidden'; }
+                    if (cur !== cb.shown) { cb.shown = cur; VD.setLabel(cb.el, cur); cb.el.style.visibility = cur ? '' : 'hidden'; }
                 });
                 raf = requestAnimationFrame(frame);
             }
@@ -315,7 +359,7 @@
                 lastJson = js;
                 data = d;
                 defs = cfg.defs(d, k);
-                groups = cfg.groups(d);
+                groups = cfg.groups(d).map(function (g) { return (g.finals && o.show_finals !== '0' && o.show_finals !== false) ? Object.assign({}, g, { name: g.name + '\uE000' }) : g; });
                 if (!scroll) pages = buildPages();
                 draw(first);
             }).catch(function () {});

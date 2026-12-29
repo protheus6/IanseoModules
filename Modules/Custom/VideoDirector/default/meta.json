@@ -2,11 +2,40 @@
     "rev": 1,
     "tour_id": 0,
     "order": {
-        "themes": ["default", "theme_sombre", "theme_clair", "theme_or_noir", "theme_vert", "theme_rouge", "theme_contraste", "theme_nuit"],
-        "scenes": [],
-        "displays": [],
-        "banners": [],
-        "screens": ["1"],
-        "presets": []
+        "themes": [
+            "default",
+            "theme_sombre",
+            "theme_clair",
+            "theme_or_noir",
+            "theme_vert",
+            "theme_rouge",
+            "theme_contraste",
+            "theme_nuit"
+        ],
+        "scenes": [
+            "scene_my744c4fink",
+            "scene_my7dop4f45n",
+            "scene_my7eqb11cfp",
+            "scene_my7h511ksle",
+            "scene_my7rrzvdtmm",
+            "scene_my7ta6u48k4",
+            "scene_my7tbqr3xb3",
+            "scene_my8g424f7n5"
+        ],
+        "displays": [
+            "disp_bienvenue"
+        ],
+        "banners": [
+            "ban_my7h04wzrpm",
+            "ban_my7qui80oys"
+        ],
+        "screens": [
+            "1",
+            "2"
+        ],
+        "presets": [
+            "pre_my7qchoraou",
+            "pre_my7qder9lyi"
+        ]
     }
 }

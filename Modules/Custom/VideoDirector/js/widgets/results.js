@@ -68,7 +68,7 @@
 
     VD.register('results', {
         label: 'Résultats de qualification (par épreuve)',
-        fields: resultsFields({ key: 'events', label: 'Épreuves', type: 'events', default: [] }).concat(QUAL),
+        fields: resultsFields({ key: 'events', label: 'Épreuves', type: 'events', default: [] }).concat(QUAL, [{ key: 'show_finals', label: 'Pastille « Phases finales » sur le nom de l\'épreuve', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] }]),
         /** Affiche les résultats par épreuve. */
         render: function (el, o, ctx) { render(el, o, function (o) { return { type: 'results', event: VD.eventsOf(o).join(','), live: liveOf(o) }; }, ctx); }
     });

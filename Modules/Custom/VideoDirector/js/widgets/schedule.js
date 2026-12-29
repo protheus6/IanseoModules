@@ -75,7 +75,9 @@
             var pg = pages[pi];
             var inner = VD.el('div', 'lw-inner');
             var h = VD.el('div', 'lw-head');
-            h.appendChild(VD.el('h1', 'lw-title', o.title || 'Programme'));
+            var ht = VD.el('h1', 'lw-title', o.title || 'Programme');
+            h.appendChild(ht);
+            VD.fitTitle(ht);
             h.appendChild(VD.el('div', 'lw-sub', dayLabel(pg.date) + (pages.length > 1 ? '  ·  ' + (pi + 1) + '/' + pages.length : '')));
             inner.appendChild(h);
             var list = VD.el('div', 'sc-list');

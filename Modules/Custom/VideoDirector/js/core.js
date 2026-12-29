@@ -55,6 +55,7 @@
         ['text', 'Texte', 'color'],
         ['accent', 'Couleur d\'accent', 'color'],
         ['win', 'Texte du vainqueur', 'color'],
+        ['cut', 'Limite de qualification (ligne et texte)', 'color'],
         ['lose_opacity', 'Opacité du perdant (finales)', 'range:0.1:1:0.05'],
         ['font', 'Police', 'text'],
         ['title_weight', 'Graisse des titres', 'range:100:900:100'],
@@ -89,6 +90,7 @@
         s.setProperty('--text', vars.text || '#fff');
         s.setProperty('--accent', vars.accent || '#f5b301');
         s.setProperty('--win', vars.win || '#fff');
+        s.setProperty('--cut', vars.cut || '#ff5a4d');
         s.setProperty('--lose-opacity', vars.lose_opacity != null && vars.lose_opacity !== '' ? vars.lose_opacity : 0.5);
         s.setProperty('--font', vars.font || 'Arial, sans-serif');
         s.setProperty('--title-weight', vars.title_weight || 300);
@@ -210,6 +212,35 @@
     };
 
     /** Crée un élément HTML avec une classe et un texte facultatifs. */
+    /** Réduit la taille du titre d'un en-tête pour qu'il tienne en entier à côté du sous-titre (à appeler dès que le titre est créé). */
+    VD.fitTitle = function (t) {
+        var tries = 0;
+        /** Mesure et ajuste le titre une fois qu'il est dans la page. */
+        function run() {
+            if (!t.isConnected) { if (tries++ < 40) requestAnimationFrame(run); return; }
+            var head = t.parentNode, cs = getComputedStyle(head);
+            t.style.fontSize = ''; t.style.flex = 'none'; t.style.overflow = 'visible';
+            var natural = t.offsetWidth, avail = head.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), gap = parseFloat(cs.columnGap) || 0;
+            Array.prototype.forEach.call(head.children, function (s) { if (s !== t) avail -= s.offsetWidth + gap; });
+            t.style.flex = ''; t.style.overflow = '';
+            if (natural > avail && avail > 0) {
+                var base = parseFloat(getComputedStyle(t).fontSize) || 92;
+                t.style.fontSize = Math.max(18, Math.floor(base * avail / natural * 0.98)) + 'px';
+            }
+        }
+        requestAnimationFrame(run);
+        setTimeout(run, 400);
+    };
+
+    /** Écrit un libellé de groupe dans un élément ; le caractère \uE000 en fin de libellé ajoute la pastille « Phases finales ». */
+    VD.setLabel = function (el, text) {
+        text = String(text == null ? '' : text);
+        var fin = text.indexOf('\uE000') >= 0;
+        el.textContent = fin ? text.replace('\uE000', '') : text;
+        if (fin) { var b = document.createElement('span'); b.className = 'lw-fin'; b.textContent = 'Phases finales'; b.title = 'Cette épreuve a des phases finales'; el.appendChild(b); }
+        return el;
+    };
+
     VD.el = function (tag, cls, text) {
         var e = document.createElement(tag);
         if (cls) e.className = cls;
@@ -237,6 +268,7 @@ VD.dataEmpty = function (params, d) {
         case 'startlist': return !(d.rows || []).length;
         case 'bracket': case 'podium': return !(d.events || []).some(function (e) { return e.known; });
         case 'schedule': return !(d.days || []).length;
+        case 'rr': return !(d.events || []).some(function (e) { return e.levels.some(function (l) { return l.groups.some(function (g) { return g.participants.length; }); }); });
     }
     return false;
 };

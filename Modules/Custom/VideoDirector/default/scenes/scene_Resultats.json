@@ -22,22 +22,13 @@
                     "avg",
                     "tens"
                 ],
-                "events": [
-                    "U15FCO",
-                    "U15HCO",
-                    "U21FCO",
-                    "U21HCO",
-                    "S1FCO",
-                    "S1HCO",
-                    "S2FCO",
-                    "S2HCO",
-                    "S3FCO",
-                    "S3HCO"
-                ],
+                "events": [],
                 "group_mode": "pack",
                 "cols": "1",
                 "scroll_speed": 60,
-                "overflow": "scroll"
+                "overflow": "scroll",
+                "page_transition": "flip",
+                "qualified": "event"
             },
             "enabled": true,
             "until_end": false,
