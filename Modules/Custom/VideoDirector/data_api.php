@@ -61,8 +61,8 @@ function vd_name($fam, $giv) {
  */
 function vd_events($T, $team = 0) {
     $out = array();
-    $q = safe_r_sql("SELECT EvCode, EvEventName FROM Events WHERE EvTournament=$T AND EvTeamEvent=$team ORDER BY EvProgr");
-    while ($r = safe_fetch($q)) $out[$r->EvCode] = array('code' => $r->EvCode, 'name' => $r->EvEventName, 'div' => array(), 'cls' => array());
+    $q = safe_r_sql("SELECT EvCode, EvEventName, EvCodeParent, EvFinalFirstPhase, EvElimType FROM Events WHERE EvTournament=$T AND EvTeamEvent=$team ORDER BY EvProgr");
+    while ($r = safe_fetch($q)) $out[$r->EvCode] = array('code' => $r->EvCode, 'name' => $r->EvEventName, 'parent' => (string)$r->EvCodeParent, 'fph' => (int)$r->EvFinalFirstPhase, 'rr' => ((int)$r->EvElimType === 5 ? 1 : 0), 'div' => array(), 'cls' => array());
 
     $q = safe_r_sql("SELECT DISTINCT EcCode, EcDivision, EcClass FROM EventClass WHERE EcTournament=$T AND EcTeamEvent=$team");
     while ($r = safe_fetch($q)) {
@@ -189,6 +189,20 @@ switch ($type) {
         break;
     case 'bracket':
         $team = !empty($_GET['team']) ? 1 : 0;
+        if ($evIn !== '' && !empty($_GET['updown'])) {
+            // montante-descendante : ajoute les épreuves liées (descendants par EvCodeParent)
+            $par = array();
+            $qe = safe_r_sql("SELECT EvCode, EvCodeParent FROM Events WHERE EvTournament=$T AND EvTeamEvent=$team AND EvCodeParent<>''");
+            while ($re = safe_fetch($qe)) $par[$re->EvCode] = $re->EvCodeParent;
+            $sel = array_map('trim', explode(',', $evIn));
+            $have = array();
+            foreach ($sel as $x) $have[trim($x, "'")] = 1;
+            do {
+                $added = false;
+                foreach ($par as $c => $p) if (!isset($have[$c]) && isset($have[$p])) { $have[$c] = 1; $added = true; }
+            } while ($added);
+            $evIn = implode(',', array_map('StrSafe_DB', array_keys($have)));
+        }
         $lg = "EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=%s.CoCode AND FL.FlTournament=%s.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>''))";
         if (!$team) {
             $where = $evIn !== '' ? " AND f1.FinEvent IN ($evIn)" : '';
@@ -257,6 +271,8 @@ switch ($type) {
             if (!isset($out[$ev]['phases'][$ph])) $out[$ev]['phases'][$ph] = array();
             $out[$ev]['phases'][$ph][] = array('no' => (int)$r->mno, 'target' => ltrim((string)$r->tgt, '0'), 'status' => $status, 'bye' => $bye, 'a' => $a, 'b' => $b);
         }
+        $qm = safe_r_sql("SELECT EvCode, EvCodeParent, EvWinnerFinalRank, EvFinalFirstPhase FROM Events WHERE EvTournament=$T AND EvTeamEvent=$team");
+        while ($rm = safe_fetch($qm)) if (isset($out[$rm->EvCode])) { $out[$rm->EvCode]['parent'] = (string)$rm->EvCodeParent; $out[$rm->EvCode]['rank_start'] = (int)$rm->EvWinnerFinalRank; $out[$rm->EvCode]['fph'] = (int)$rm->EvFinalFirstPhase; }
         $res = array();
         foreach ($out as $e) {
             krsort($e['phases']);
@@ -266,6 +282,10 @@ switch ($type) {
             $res[] = $e;
         }
         echo json_encode(array('status' => 'ok', 'events' => $res));
+        break;
+    case 'rr':
+        require_once(__DIR__ . '/lib/vd_rr.php');
+        echo json_encode(array('status' => 'ok', 'events' => vd_rr_events($tourId, !empty($_GET['team']) ? 1 : 0, $evIn)), JSON_UNESCAPED_UNICODE);
         break;
     case 'startlist':
         $session = (int)($_GET['session'] ?? 0);

@@ -67,12 +67,34 @@
         var fin = it('I', '14:00', '15:00', '', ''); fin.ph = 2; fin.events = [{ code: 'RM', name: 'Arc Classique Hommes' }, { code: 'RW', name: 'Arc Classique Femmes' }];
         return { status: 'ok', days: [{ date: d, items: [it('Z', '08:00', '08:30', 'Accueil des archers'), it('Q', '08:30', '10:30', 'Qualifications', 'Départ 1'), it('Q', '11:00', '13:00', 'Qualifications', 'Départ 2'), it('Z', '13:00', '14:00', 'Pause'), fin, it('Z', '16:00', '16:30', 'Remise des médailles')] }] };
     }
+    /** Données d'exemple d'une épreuve en poules (Round Robin) : 6 participants, 5 tours dont 2 terminés. */
+    function rr(team) {
+        var n = 6, parts = [], i;
+        for (i = 0; i < n; i++) parts.push({ item: i + 1, id: i + 1, sub: 0, name: ARCHERS[i][team ? 1 : 0], club: ARCHERS[i][1], ccode: '', logo: 0, points: 0, rank: 0, irm: 0, tb: '0', played: 0, won: 0, drawn: 0, lost: 0 });
+        var ids = [0, 1, 2, 3, 4, 5], rounds = [];
+        for (var r = 0; r < n - 1; r++) {
+            var ms = [];
+            for (i = 0; i < n / 2; i++) {
+                var pa = parts[ids[i]], pb = parts[ids[n - 1 - i]], done = r < 2, sa = 5 + ((i + r) % 2), sb = done ? 2 + ((i + r) % 3) : 0;
+                var A = { known: true, name: pa.name, club: pa.club, ccode: '', logo: 0, score: done ? 55 + sa : 0, set: done ? sa : 0, win: done };
+                var B = { known: true, name: pb.name, club: pb.club, ccode: '', logo: 0, score: done ? 50 + sb : 0, set: done ? sb : 0, win: false };
+                if (done) { pa.played++; pb.played++; pa.won++; pb.lost++; pa.points += 2; pa.tb = String(+pa.tb + sa); pb.tb = String(+pb.tb + sb); }
+                ms.push({ no: i * 2, target: String(i * 2 + 1), date: '', time: '', a: A, b: B, bye: false, decided: done, live: r === 2 && i === 0 });
+            }
+            rounds.push({ round: r + 1, matches: ms });
+            ids.splice(1, 0, ids.pop());
+        }
+        parts.sort(function (x, y) { return y.points - x.points || +y.tb - +x.tb; });
+        parts.forEach(function (p, k) { p.rank = k + 1; });
+        return { status: 'ok', events: [{ event: team ? 'EQ' : 'RM', name: team ? 'Équipe Arc Classique Homme' : 'Arc Classique Hommes', team: team ? 1 : 0, levels: [{ level: 1, name: 'Aller', mode: 1, tb: 2, tb_label: 'Pts sets', groups: [{ group: 1, name: 'Groupe 1', participants: parts, rounds: rounds }] }] }] };
+    }
     /** Renvoie les données d'exemple correspondant à une requête de l'API (aperçu des thèmes). */
     VD.sample = function (params) {
         if (params.type === 'bracket') return bracket();
         if (params.type === 'podium') return podium();
         if (params.type === 'startlist') return startlist();
         if (params.type === 'schedule') return schedule();
+        if (params.type === 'rr') return rr(+params.team);
         if (params.type === 'results_cat') return results(3);
         return results(1);
     };

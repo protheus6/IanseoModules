@@ -515,7 +515,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }, 3000);
 
     /** Crée le champ de saisie d'une option de widget selon son type (texte, nombre, choix, épreuves, colonnes...). */
-    function fieldInput(f, value, onChange) {
+    function fieldInput(f, value, onChange, getOpt, onOptChange) {
         var inp;
         if (f.type === 'event' || f.type === 'session') {
             var opts = f.type === 'event'
@@ -533,6 +533,9 @@ document.addEventListener('DOMContentLoaded', function () {
             var rows = {};
             /** Indique si une épreuve passe les filtres par division et classe. */
             function visible(ev) {
+                if (f.only === 'phases' && (!(ev.fph > 0) || ev.rr)) return false;
+                if (f.only === 'rr' && !ev.rr) return false;
+                if (f.hideChildrenWhen && getOpt && ev.parent && (getOpt(f.hideChildrenWhen) === '1' || getOpt(f.hideChildrenWhen) === true)) return false;
                 return (!fDiv.length || ev.div.some(function (d) { return fDiv.indexOf(d) >= 0; }))
                     && (!fCls.length || ev.cls.some(function (c) { return fCls.indexOf(c) >= 0; }));
             }
@@ -583,6 +586,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 boxEv.appendChild(rows[ev.code]);
             });
             upd();
+            if (f.hideChildrenWhen && onOptChange) onOptChange(function () {
+                var before = sel.length;
+                if (getOpt(f.hideChildrenWhen) === '1' || getOpt(f.hideChildrenWhen) === true) {
+                    sel = sel.filter(function (c) { return !items.some(function (e) { return e.code === c && e.parent; }); });
+                    items.forEach(function (e) { if (e.parent) rows[e.code].querySelector('input').checked = false; });
+                    if (sel.length !== before) onChange(sel.slice());
+                }
+                applyFilter();
+            });
+            if (f.hideChildrenWhen || f.only) applyFilter();
             return h('div', {}, [
                 chips('Arme', META.divisions || [], fDiv, usedDiv),
                 chips('Catégorie', META.classes || [], fCls, usedCls),
@@ -709,18 +722,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 h('button', { class: 'dng', text: '✕', onclick: function () { d.steps.splice(idx, 1); stepPrev = 0; renderScenes(true); } })
             ]);
             var fields = h('div', { class: 'vd-fields vd-step-fields' });
-            var condNodes = [];
+            var condNodes = [], optHooks = [];
             /** Affiche ou masque les champs conditionnels (when: [clé, valeur]) selon la valeur actuelle du champ qui les commande. */
             function applyWhen() {
+                optHooks.forEach(function (fn) { fn(); });
                 condNodes.forEach(function (c) {
                     var cur = st.options && st.options[c.f.when[0]] !== undefined ? st.options[c.f.when[0]] : ((def.fields || []).filter(function (x) { return x.key === c.f.when[0]; })[0] || {}).default;
-                    c.nodes.forEach(function (n) { n.style.display = (cur === c.f.when[1]) ? '' : 'none'; });
+                    c.nodes.forEach(function (n) { n.style.display = (Array.isArray(c.f.when[1]) ? c.f.when[1].indexOf(cur) >= 0 : cur === c.f.when[1]) ? '' : 'none'; });
                 });
             }
             (def.fields || []).forEach(function (f) {
                 var v = st.options && st.options[f.key] !== undefined ? st.options[f.key] : f.default;
                 var lab = h('label', { text: f.label });
-                var inp = fieldInput(f, v, function (val) { st.options = st.options || {}; st.options[f.key] = val; applyWhen(); stepPrev = idx; showPrev(); });
+                var inp = fieldInput(f, v, function (val) { st.options = st.options || {}; st.options[f.key] = val; applyWhen(); stepPrev = idx; showPrev(); }, function (k) { return st.options && st.options[k] !== undefined ? st.options[k] : ((def.fields || []).filter(function (x) { return x.key === k; })[0] || {}).default; }, function (fn) { optHooks.push(fn); });
                 fields.appendChild(lab); fields.appendChild(inp);
                 if (f.when) condNodes.push({ f: f, nodes: [lab, inp] });
             });

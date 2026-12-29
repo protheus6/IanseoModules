@@ -168,10 +168,9 @@
         function headEl(title, sub) {
             var h = VD.el('div', 'lw-head');
             var t = VD.el('h1', 'lw-title', title);
-            var len = String(title).length;
-            if (len > 24) t.style.fontSize = Math.max(44, Math.floor(92 * 24 / len)) + 'px';
             h.appendChild(t);
             if (sub) h.appendChild(VD.el('div', 'lw-sub', sub));
+            VD.fitTitle(t);
             return h;
         }
 

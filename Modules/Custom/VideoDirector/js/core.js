@@ -210,6 +210,26 @@
     };
 
     /** Crée un élément HTML avec une classe et un texte facultatifs. */
+    /** Réduit la taille du titre d'un en-tête pour qu'il tienne en entier à côté du sous-titre (à appeler dès que le titre est créé). */
+    VD.fitTitle = function (t) {
+        var tries = 0;
+        /** Mesure et ajuste le titre une fois qu'il est dans la page. */
+        function run() {
+            if (!t.isConnected) { if (tries++ < 40) requestAnimationFrame(run); return; }
+            var head = t.parentNode, cs = getComputedStyle(head);
+            t.style.fontSize = ''; t.style.flex = 'none'; t.style.overflow = 'visible';
+            var natural = t.offsetWidth, avail = head.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), gap = parseFloat(cs.columnGap) || 0;
+            Array.prototype.forEach.call(head.children, function (s) { if (s !== t) avail -= s.offsetWidth + gap; });
+            t.style.flex = ''; t.style.overflow = '';
+            if (natural > avail && avail > 0) {
+                var base = parseFloat(getComputedStyle(t).fontSize) || 92;
+                t.style.fontSize = Math.max(18, Math.floor(base * avail / natural * 0.98)) + 'px';
+            }
+        }
+        requestAnimationFrame(run);
+        setTimeout(run, 400);
+    };
+
     VD.el = function (tag, cls, text) {
         var e = document.createElement(tag);
         if (cls) e.className = cls;
@@ -237,6 +257,7 @@ VD.dataEmpty = function (params, d) {
         case 'startlist': return !(d.rows || []).length;
         case 'bracket': case 'podium': return !(d.events || []).some(function (e) { return e.known; });
         case 'schedule': return !(d.days || []).length;
+        case 'rr': return !(d.events || []).some(function (e) { return e.levels.some(function (l) { return l.groups.some(function (g) { return g.participants.length; }); }); });
     }
     return false;
 };

@@ -12,6 +12,45 @@
         return '1/' + n + ' de finale';
     }
 
+    /** Regroupe les épreuves liées (montante-descendante) en un seul tableau : à chaque tour, les matchs de l'épreuve et de ses épreuves « perdants » sont placés dans la même colonne. */
+    function mergeUpdown(evs) {
+        var byCode = {};
+        evs.forEach(function (e) { byCode[e.event] = e; });
+        var kids = {}, roots = [];
+        evs.forEach(function (e) {
+            if (e.parent && e.parent !== e.event && byCode[e.parent]) (kids[e.parent] = kids[e.parent] || []).push(e);
+            else roots.push(e);
+        });
+        /** Liste l'épreuve et tous ses descendants. */
+        function tree(e) { var l = [e]; (kids[e.event] || []).forEach(function (k) { l = l.concat(tree(k)); }); return l; }
+        return roots.map(function (r) {
+            var list = tree(r);
+            if (list.length < 2) return r;
+            list.sort(function (a, b) { return (a.rank_start || 1) - (b.rank_start || 1); });
+            var phases = {}, known = false;
+            list.forEach(function (e, idx) {
+                known = known || e.known;
+                e.phases.forEach(function (p) {
+                    var key = p.n <= 1 ? 0 : p.n;
+                    var arr = phases[key] = phases[key] || [];
+                    p.matches.forEach(function (m) {
+                        var c = Object.assign({}, m);
+                        c.no = idx * 1000 + m.no + (p.n === 1 ? 500 : 0);
+                        if (p.n <= 1 && e.rank_start) c.tag = 'Place ' + (e.rank_start + (p.n === 1 ? 2 : 0));
+                        arr.push(c);
+                    });
+                });
+            });
+            var out = [];
+            Object.keys(phases).map(Number).sort(function (a, b) { return b - a; }).forEach(function (n) {
+                var ms = phases[n];
+                if (n === 0) ms.sort(function (a, b) { return (Math.floor(a.no / 1000) - Math.floor(b.no / 1000)) || (a.no - b.no); });
+                out.push({ n: n, matches: ms });
+            });
+            return { event: r.event, name: r.name, team: r.team, mode: r.mode, known: known, phases: out, updown: true };
+        });
+    }
+
     /** Construit la ligne d'un archer dans un match : rang, nom, club, score et volées. */
     function sideRow(s, other, m, showLogo, hasLogo, fs, showEnds, useShort, showLetter) {
         var row = VD.el('div', 'bk-row' + (showLetter ? ' bk-hascase' : '') + (s.winner ? ' bk-win' : (m.status === 'done' ? ' bk-lose' : '')));
@@ -151,6 +190,33 @@
         /** Définit le décalage de départ de l'animation d'un match. */
         function from(P) { P.dx = 0; P.dy = (animMode === 'advance') ? 0 : 34; return P; }
 
+        if (ev.updown) {
+            var ucols = ev.phases.slice();
+            if (lastN > 0 && +o.last_phases) ucols = ucols.slice(-Math.max(2, Math.min(6, +o.last_phases)));
+            else ucols = ucols.slice(-5);
+            var UN = ucols.length, ugap = 36, uw = Math.min(520, Math.floor((W - (UN - 1) * ugap) / UN)), ux = UN > 1 ? (W - UN * uw) / (UN - 1) : 0;
+            var maxM = 1; ucols.forEach(function (c) { maxM = Math.max(maxM, c.matches.length); });
+            var HTu = 64, slotU = (H - HTu) / maxM, hasTag = ucols.some(function (c) { return c.matches.some(function (m) { return m.tag; }); });
+            var bhU = Math.max(40, Math.min(110, Math.floor(slotU - (hasTag ? 22 : 10)))), tfU = Math.max(24, Math.min(40, Math.floor(bhU * 0.45)));
+            var prevCol = [];
+            ucols.forEach(function (c, i) {
+                var xx = i * (uw + ux), curCol = [];
+                c.matches.forEach(function (match, j) {
+                    var cy = HTu + (j + 0.5) * slotU + (hasTag ? 8 : 0);
+                    var P = from(base({ x: xx, cy: cy, w: uw, h: bhU, fsMax: 30, delay: i * stepMs }));
+                    if (i > 0) P.rowSrc = rowSources(match, P, prevCol);
+                    curCol.push({ x: xx, cy: cy, h: bhU, m: match });
+                    var bx = matchBox(match, P);
+                    if (match.tag) bx.appendChild(VD.el('span', 'bk-target', match.tag));
+                    area.appendChild(bx);
+                });
+                area.appendChild(title(c.n === 0 ? 'Finales' : phaseName(c.n), xx, 4, uw, tfU, { anim: doAnim, delay: i * stepMs, stepMs: stepMs }));
+                prevCol = curCol;
+            });
+            box.appendChild(area);
+            return;
+        }
+
         if (!halves) {
             var N = R + ((gm || bm) ? 1 : 0);
             var bw = Math.min(560, Math.floor((W - (N - 1) * 60) / N));
@@ -239,12 +305,14 @@
     }
     /** Liste des champs d'options du widget, avec le sélecteur d'épreuves voulu. */
     function fieldsFor(selector) {
+        selector.hideChildrenWhen = 'updown'; selector.only = 'phases';
         return [
             selector,
             { key: 'title', label: 'Titre (sinon nom de l\'épreuve)', type: 'text', default: '' },
             { key: 'last_phases', label: 'Nombre de colonnes (de la finale vers le 1er tour)', type: 'select', default: '0',
               options: [['0', 'Auto (depuis le premier tour joué)'], ['2', '2 (demis + finale)'], ['3', '3 (quarts, demis, finale)'], ['4', '4 (1/8 de finale…)'], ['5', '5 (1/16 de finale…)']] },
             { key: 'layout', label: 'Disposition', type: 'select', default: 'auto', options: [['auto', 'Auto (2 moitiés d\'arbre dès 4 colonnes)'], ['single', 'Une seule direction'], ['halves', 'Deux moitiés d\'arbre'], ['pan', 'Défilement horizontal (la vue suit les tuiles)']] },
+            { key: 'updown', label: 'Montante-descendante', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
             { key: 'animation', label: 'Animation', type: 'select', default: 'advance', options: [['advance', 'Les vainqueurs avancent de phase en phase'], ['phases', 'Les phases apparaissent l\'une après l\'autre'], ['none', 'Aucune']] },
             { key: 'anim_ms', label: 'Délai entre phases (ms)', type: 'number', default: 600 },
             { key: 'show_logo', label: 'Logo du club (s\'il existe)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
@@ -286,9 +354,8 @@
             var inner = VD.el('div', 'lw-inner' + (animate ? ' lw-anim' : ''));
             var h = VD.el('div', 'lw-head');
             var t = VD.el('h1', 'lw-title', o.title || ev.name);
-            var len = String(o.title || ev.name).length;
-            if (len > 24) t.style.fontSize = Math.max(44, Math.floor(92 * 24 / len)) + 'px';
             h.appendChild(t);
+            VD.fitTitle(t);
             h.appendChild(VD.el('div', 'lw-sub', 'Phases finales' + (events.length > 1 ? '  ·  ' + (idx + 1) + '/' + events.length : '')));
             inner.appendChild(h);
             box.appendChild(inner);
@@ -298,11 +365,13 @@
         /** Charge les données, redessine si nécessaire et programme le prochain rafraîchissement. */
         function load(first, advance) {
             var evs = VD.eventsOf(o).join(',');
-            VD.data({ type: 'bracket', team: team ? 1 : 0, event: evs }).then(function (d) {
+            VD.data({ type: 'bracket', team: team ? 1 : 0, event: evs, updown: (o.updown === '1' || o.updown === true) ? 1 : 0 }).then(function (d) {
                 if (dead) return;
                 if (d.status !== 'ok') { box.innerHTML = ''; box.appendChild(VD.el('div', 'lw-empty', d.message || 'Erreur de données')); return; }
                 var showEmpty = o.show_empty === '1' || o.show_empty === true;
-                events = d.events.filter(function (e) { return showEmpty || e.known; });
+                var dd = d.events;
+                if (o.updown === '1' || o.updown === true) dd = mergeUpdown(dd);
+                events = dd.filter(function (e) { return showEmpty || e.known; });
                 var ns = snap(events), live = null;
                 if (!first) { live = {}; for (var k in ns) if (ns[k] && ns[k] !== prev[k] && (k in prev)) live[k] = 1; }
                 prev = ns;

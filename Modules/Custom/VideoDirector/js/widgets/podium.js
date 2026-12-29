@@ -88,8 +88,8 @@
             var h = VD.el('div', 'lw-head');
             var title = o.title || (K === 1 ? group[0].name : 'Podium');
             var t = VD.el('h1', 'lw-title', title);
-            if (String(title).length > 24) t.style.fontSize = Math.max(44, Math.floor(92 * 24 / String(title).length)) + 'px';
             h.appendChild(t);
+            VD.fitTitle(t);
             h.appendChild(VD.el('div', 'lw-sub', (K === 1 ? 'Podium' : 'Podiums') + (pages() > 1 ? '  ·  ' + (pg + 1) + '/' + pages() : '')));
             inner.appendChild(h);
             var area = VD.el('div', 'pd-area' + (K > 1 ? ' pd-pair' : ''));
