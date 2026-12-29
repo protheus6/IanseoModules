@@ -747,7 +747,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 optHooks.forEach(function (fn) { fn(); });
                 condNodes.forEach(function (c) {
                     var cur = st.options && st.options[c.f.when[0]] !== undefined ? st.options[c.f.when[0]] : ((def.fields || []).filter(function (x) { return x.key === c.f.when[0]; })[0] || {}).default;
-                    c.nodes.forEach(function (n) { n.style.display = (Array.isArray(c.f.when[1]) ? c.f.when[1].indexOf(cur) >= 0 : cur === c.f.when[1]) ? '' : 'none'; });
+                    c.nodes.forEach(function (n) { n.style.display = (Array.isArray(c.f.when[1]) ? c.f.when[1].indexOf(String(cur)) >= 0 : String(cur) === c.f.when[1]) ? '' : 'none'; });
                 });
             }
             (def.fields || []).forEach(function (f) {

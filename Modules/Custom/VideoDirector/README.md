@@ -87,6 +87,8 @@ l'épreuve) et filtres par division, classe ou départ.
 **Source des flèches du score en direct** : le widget complète les flèches déjà enregistrées (`Qualifications`) par celles saisies dans ISK mais pas encore importées (table `IskData`, volées de qualification), comme le fait l'import d'ISK ; les 10 et X se comptent avec les caractères or / X du concours et de la cible de chaque archer, et les totaux concordent avec ceux d'Ianseo. Si ISK n'écrit les flèches dans `IskData` qu'à la fin de la volée (réglage d'ISK-NG), l'affichage se met à jour à ce rythme.
 
 En mode page par page, la **transition entre les pages** se choisit parmi les mêmes transitions que d'un pas à l'autre.
+Option **Colonnes d'affichage** : **1 Colonne**, **2 Colonnes, En alternance** — la catégorie (ou la cible, pour la liste des cibles et le score en direct) n°1 à gauche, la n°2 à droite, la n°3 à gauche… ; une catégorie ou une cible n'est jamais coupée entre deux colonnes ni deux pages ; pas d'alternance pour le tri alphabétique de la liste des cibles (pas de notion de cible) — ou **2 Colonnes, coupé au milieu** : la seconde moitié de la liste dans la colonne de droite.
+
 Option **Délai de défilement** (2 s par défaut, listes de résultats, de départ, score en direct et Round Robin) : temps d'attente avant le départ du défilement, pour laisser lire les premières lignes. Elle s'applique au défilement continu (à chaque tour) et au défilement dans la page.
 
 Option **« Liste trop longue pour une page »** : au lieu de découper une liste (ou une catégorie) en plusieurs pages, la faire **défiler dans la page** (pause, défilement jusqu'à la fin, pause) ; la page reste affichée le temps du défilement, au minimum « Secondes par page ».

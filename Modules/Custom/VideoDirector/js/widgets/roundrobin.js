@@ -51,7 +51,7 @@
             { key: 'rounds_mode', label: 'Tours du tableau', type: 'select', default: 'auto', options: [['auto', 'Autour du tour en cours'], ['all', 'Tous (une page par groupe de tours)']], when: ['view', 'rounds'] },
             { key: 'mode', label: 'Affichage', type: 'select', default: 'pages', options: [['pages', 'Page par page'], ['scroll', 'Défilement continu']] },
             { key: 'group_mode', label: 'Regroupement', type: 'select', default: 'one', options: [['one', 'Un groupe par page'], ['pack', 'Regrouper les petits groupes']] },
-            { key: 'cols', label: 'Colonnes d\'affichage', type: 'select', default: '1', options: [['1', '1 colonne'], ['2', '2 colonnes']] },
+            { key: 'cols', label: 'Colonnes d\'affichage', type: 'select', default: '1', options: [['1', '1 Colonne'], ['2', '2 Colonnes, En alternance'], ['2m', '2 Colonnes, coupé au milieu']] },
             { key: 'per_page', label: 'Lignes par colonne (page par page)', type: 'number', default: 10 },
             { key: 'overflow', label: 'Liste trop longue pour une page', type: 'select', default: 'split', options: [['split', 'La découper en plusieurs pages'], ['scroll', 'La faire défiler dans la page']], when: ['mode', 'pages'] },
             { key: 'page_seconds', label: 'Secondes par page', type: 'number', default: 8 },

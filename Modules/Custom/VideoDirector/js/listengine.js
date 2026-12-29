@@ -10,7 +10,9 @@
 
     /** Moteur commun des widgets de liste (résultats, liste de départ) : chargement, mise en pages, défilement et rafraîchissement automatique. */
     VD.listWidget = function (el, o, cfg) {
-        var cols = (+o.cols === 2) ? 2 : 1;
+        var cols = (String(o.cols).charAt(0) === '2') ? 2 : 1;
+        /* 2 colonnes : répartition alternée (cible / catégorie 1 à gauche, 2 à droite…) par défaut, ou liste coupée en deux moitiés */
+        var altMode = cols === 2 && String(o.cols) !== '2m';
         var scroll = o.mode === 'scroll';
         var perPage = Math.max(1, +o.per_page || 10);
         var pack = o.group_mode === 'pack';
@@ -48,8 +50,11 @@
             if (o.qualified === 'event') nq = g.nq || 0;
             else if (o.qualified === 'custom') nq = +o.qualified_n || 0;
             var items = [];
+            /* 2 colonnes et liste par cible : la cible 1 à gauche, la cible 2 à droite, la 3 à gauche… (cfg.altKey donne la clé de regroupement d'une ligne, null si désactivé) */
+            var altOn = altMode && cfg.altKey && g.rows.length && cfg.altKey(g.rows[0]) !== null, prevKey = null, blk = -1;
             g.rows.forEach(function (r, i) {
                 var it = { t: 'row', r: r, alt: i % 2 === 1 };
+                if (altOn) { var ak = cfg.altKey(r); if (ak !== prevKey || blk < 0) { blk++; prevKey = ak; } it.c = blk % 2; }
                 if (nq > 0 && r.rank !== undefined) {
                     if (r.rank <= nq) it.q = true;
                     else if (i > 0 && g.rows[i - 1].rank <= nq) it.cut = true;
@@ -72,12 +77,17 @@
                     /* titre personnalisé : le nom de la catégorie n'apparaît plus dans le titre, il est repris en en-tête de liste */
                     var hd = (o.title && g.name) ? [head(g)] : [];
                     if (ovScroll) { out.push({ title: g.name, items: hd.concat(items), part: 1, parts: 1, scrolls: items.length + hd.length > cap }); return; }
+                    if (items.length && items[0].c !== undefined) {
+                        altChunks(items).forEach(function (ch, pi, arr) { out.push({ title: g.name, items: hd.concat(ch), part: pi + 1, parts: arr.length }); });
+                        return;
+                    }
                     for (var i = 0; i < items.length; i += cap) {
                         out.push({ title: g.name, items: hd.concat(items.slice(i, i + cap)), part: i / cap + 1, parts: Math.ceil(items.length / cap) });
                     }
                 });
                 return out;
             }
+            if (altMode) return packAlternate();
             var cur = { title: null, items: [] };
             groups.forEach(function (g) {
                 var items = markGroup(g);
@@ -98,12 +108,48 @@
             return out;
         }
 
+        /** Découpe en pages des lignes déjà réparties par blocs (une cible, etc.) alternant entre les colonnes : un bloc n'est jamais coupé et chaque colonne reçoit au plus « par page » lignes. */
+        function altChunks(items) {
+            var pages = [], cur = [], n = [0, 0], nx = 0, i = 0;
+            while (i < items.length) {
+                var c0 = items[i].c, j = i;
+                while (j < items.length && items[j].c === c0) j++;
+                var blk = items.slice(i, j); i = j;
+                if (n[nx] + blk.length > perPage && cur.length) { pages.push(cur); cur = []; n = [0, 0]; nx = 0; }
+                blk.forEach(function (it) { it.c = nx; });
+                cur = cur.concat(blk); n[nx] += blk.length; nx = 1 - nx;
+            }
+            if (cur.length) pages.push(cur);
+            return pages;
+        }
+
+        /** Deux colonnes, plusieurs groupes : les groupes (catégories, cibles…) alternent entre les colonnes (1er à gauche, 2e à droite, 3e à gauche…) ; chaque colonne reçoit au plus « par page » lignes. */
+        function packAlternate() {
+            var out = [], cur = { title: null, items: [] }, n = [0, 0], nx = 0, cap = perPage * 2;
+            function flush() { if (cur.items.length) out.push(cur); cur = { title: null, items: [] }; n = [0, 0]; nx = 0; }
+            function place(block) {
+                if (n[nx] + block.length > perPage) flush();
+                block.forEach(function (it) { it.c = nx; });
+                cur.items = cur.items.concat(block);
+                n[nx] += block.length; nx = 1 - nx;
+            }
+            groups.forEach(function (g) {
+                var items = markGroup(g);
+                if (ovScroll && items.length + 1 > cap) { flush(); out.push({ title: g.name, items: items, part: 1, parts: 1, scrolls: true }); return; }
+                for (var i = 0; i < items.length; i += perPage - 1) place([head(g)].concat(items.slice(i, i + perPage - 1)));
+            });
+            flush();
+            return out;
+        }
+
         /** Renvoie tous les éléments (en-têtes et lignes) à la suite, pour le défilement continu. */
         function allItems() {
             var items = [], multi = groups.length > 1;
-            groups.forEach(function (g) {
-                if ((multi || o.title) && g.name) items.push(head(g));
-                items = items.concat(markGroup(g));
+            groups.forEach(function (g, gi) {
+                var blk = markGroup(g);
+                if ((multi || o.title) && g.name) blk.unshift(head(g));
+                if (multi && altMode) blk.forEach(function (it) { it.c = gi % 2; });
+                items = items.concat(blk);
             });
             return items;
         }
@@ -191,6 +237,7 @@
         /** Répartit les éléments sur une ou deux colonnes. */
         function splitCols(items, balanced) {
             if (cols === 1) return [items];
+            if (items.some(function (it) { return it.c !== undefined; })) return [items.filter(function (it) { return it.c !== 1; }), items.filter(function (it) { return it.c === 1; })];
             var per = (scroll || balanced) ? Math.ceil(items.length / 2) : perPage;
             var a = items.slice(0, per), b = items.slice(per);
             if (a.length && a[a.length - 1].t === 'head') b.unshift(a.pop());
@@ -335,7 +382,9 @@
             var cbands = null;
             if (groups.length > 1 && groups.every(function (g) { return g.name; })) {
                 var its = [], gOf = [];
-                groups.forEach(function (g) { var m = [head(g)].concat(markGroup(g)); m.forEach(function () { gOf.push(g.name); }); its = its.concat(m); });
+                groups.forEach(function (g, gi) { var m = [head(g)].concat(markGroup(g)); if (altMode) m.forEach(function (it) { it.c = gi % 2; }); m.forEach(function (it) { it.gn = g.name; }); its = its.concat(m); });
+                /* ordre des colonnes (gauche puis droite), comme à l'affichage */
+                (altMode ? its.filter(function (it) { return it.c !== 1; }).concat(its.filter(function (it) { return it.c === 1; })) : its).forEach(function (it) { gOf.push(it.gn); });
                 wrap.removeChild(strips);
                 strips = stripsEl(its, rowH);
                 wrap.appendChild(strips);
@@ -369,18 +418,26 @@
                 });
                 if (h <= vh + 2) { noScroll(); return; }
             }
-            var gap = 80;
-            var clone = strips.cloneNode(true);
-            clone.style.marginTop = gap + 'px';
-            wrap.appendChild(clone);
-            var loopLen = h + gap, speed = Math.max(5, +o.scroll_speed || 50), last = performance.now(), holdMs = scrollDelay(), holdUntil = last + holdMs;
-            if (cbands) cbands.forEach(function (cb) { cb.all = cb.bounds.concat(cb.bounds.map(function (b) { return { name: b.name, pos: b.pos + loopLen }; })); });
+            /* pas de bouclage : en bas de la liste on marque une pause, puis on rafraîchit les données (ou on passe au pas suivant) et on repart du haut */
+            var end = h - vh, speed = Math.max(5, +o.scroll_speed || 50), last = performance.now(), holdMs = scrollDelay(), holdUntil = last + holdMs, endMs = 2500;
+            if (cbands) cbands.forEach(function (cb) { cb.all = cb.bounds; });
             /** Image d'animation du défilement : avance la position selon le temps écoulé. */
             function frame(t) {
                 if (dead) return;
                 if (t < holdUntil) { last = t; raf = requestAnimationFrame(frame); return; }
-                scrollY += speed * (t - last) / 1000; last = t;
-                if (scrollY >= loopLen) { scrollY -= loopLen; finish(0); holdUntil = t + holdMs; }
+                if (scrollY >= end) {
+                    /* fin de liste atteinte et pause écoulée */
+                    /* pas réglé « fin de défilement » : on passe au pas suivant et la liste reste en bas pendant la transition */
+                    if (ctx && ctx.untilEnd && ctx.finish) { finish(0); return; }
+                    scrollY = 0; last = t; holdUntil = t + holdMs;
+                    wrap.style.transform = 'translateY(0px)';
+                    if (cbands) cbands.forEach(function (cb) { cb.shown = ''; VD.setLabel(cb.el, ''); cb.el.style.visibility = 'hidden'; });
+                    load(false, true);
+                    raf = requestAnimationFrame(frame);
+                    return;
+                }
+                scrollY = Math.min(end, scrollY + speed * (t - last) / 1000); last = t;
+                if (scrollY >= end) holdUntil = t + endMs;
                 wrap.style.transform = 'translateY(' + (-scrollY) + 'px)';
                 if (cbands) cbands.forEach(function (cb) {
                     var cur = '';
@@ -395,13 +452,15 @@
         /** Affiche les données selon le mode choisi (défilement ou page par page). */
         function draw(animate) { if (scroll) drawScroll(); else drawPage(animate); }
 
-        /** Charge les données depuis l'API, redessine si elles ont changé et programme le prochain rafraîchissement. */
-        function load(first) {
+        /** Charge les données depuis l'API (force : fin de la liste en défilement continu, on applique les nouvelles données), redessine si elles ont changé et programme le prochain rafraîchissement. */
+        function load(first, force) {
             VD.data(cfg.params(o)).then(function (d) {
                 if (dead) return;
                 if (d.status !== 'ok') { box.innerHTML = ''; box.appendChild(VD.el('div', 'lw-empty', d.message || 'Erreur de données')); return; }
                 var js = JSON.stringify(d);
                 if (!first && js === lastJson) return;
+                /* défilement continu en cours : les nouvelles données attendent la fin de la liste (pas de saut en cours de route) */
+                if (!first && !force && scroll && raf) return;
                 lastJson = js;
                 data = d;
                 defs = cfg.defs(d, k);
