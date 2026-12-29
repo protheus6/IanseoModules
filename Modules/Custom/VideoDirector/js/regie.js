@@ -450,7 +450,10 @@ document.addEventListener('DOMContentLoaded', function () {
             h('div', { class: 'vd-row' }, [h('label', { text: '' }), c.bText, c.bBtn, c.bOff]),
             h('div', { class: 'vd-row vd-mos-only' }, [h('label', { text: '' }), c.bAllLbl]),
             h('div', { class: 'vd-row vd-clockrow' }, [h('label', { text: 'Date / heure' }), c.cPos,
-                h('label', { class: 'vd-chk' }, [c.cDate, ' date']), h('label', { class: 'vd-chk' }, [c.cTime, ' heure']), h('label', { class: 'vd-chk' }, [c.cSec, ' sec.']), c.cBtn])
+                h('label', { class: 'vd-chk' }, [c.cDate, ' date']), h('label', { class: 'vd-chk' }, [c.cTime, ' heure']), h('label', { class: 'vd-chk' }, [c.cSec, ' sec.']), c.cBtn]),
+            h('div', { class: 'vd-row vd-perfrow' }, [
+                c.lite = h('button', { onclick: function () { cmd(sc.id, 'lite', { on: !c.liteOn }); } }),
+                c.compat = h('button', { onclick: function () { cmd(sc.id, 'compat', { on: !c.compatOn }); } })])
         ]);
         c.el = h('div', { class: 'vd-card' }, [c.headEl, c.prev, c.ctrl]);
         c.tdot = h('span', { class: 'vd-dot' });
@@ -473,7 +476,15 @@ document.addEventListener('DOMContentLoaded', function () {
         fillSelect(c.scene, S.scenes, sc.scene_id, true);
         fillSelect(c.theme, S.themes, sc.theme_id, false);
         c.off = !!sc.blank;
-        c.power.textContent = c.off ? '⏻ Rallumer l\'écran' : '⏻ Éteindre l\'écran (page noire)';
+        c.liteOn = !!sc.lite;
+        c.lite.textContent = c.liteOn ? '⚡ Mode lite : activé' : '⚡ Mode lite';
+        c.lite.className = c.liteOn ? 'on' : '';
+        c.lite.title = 'Mode allégé pour les navigateurs peu puissants : transitions et effets coûteux (flou, ombres, halos, rotations) remplacés par des équivalents légers, défilement à 30 images/s. Peut aussi être forcé par l\'URL : player.php?s=N&lite=1 (ou lite=0 pour le désactiver).';
+        c.compatOn = !!sc.compat;
+        c.compat.textContent = c.compatOn ? '🧓 Mode compatible : activé' : '🧓 Mode compatible';
+        c.compat.className = c.compatOn ? 'on' : '';
+        c.compat.title = 'Pour les navigateurs anciens ou simples (vieille TV, box Android…) : inclut le mode lite, supprime toutes les transitions et animations, remplace la grille CSS et l\'espacement flex par des mises en page de secours et interroge le serveur à intervalle régulier au lieu du flux temps réel. Peut aussi être forcé par l\'URL : player.php?s=N&compat=1 (compat=0 pour le désactiver). Changer de mode recharge l\'écran.';
+        c.power.textContent = c.off ? '⏻ Rallumer l\'écran' : '⏻ Éteindre l\'écran';
         c.power.className = c.off ? 'dng on' : '';
         c.tile.classList.toggle('off', c.off);
         c.tname.textContent = sc.name + (c.off ? '  ·  ÉTEINT' : '');
@@ -747,7 +758,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 optHooks.forEach(function (fn) { fn(); });
                 condNodes.forEach(function (c) {
                     var cur = st.options && st.options[c.f.when[0]] !== undefined ? st.options[c.f.when[0]] : ((def.fields || []).filter(function (x) { return x.key === c.f.when[0]; })[0] || {}).default;
-                    c.nodes.forEach(function (n) { n.style.display = (Array.isArray(c.f.when[1]) ? c.f.when[1].indexOf(cur) >= 0 : cur === c.f.when[1]) ? '' : 'none'; });
+                    c.nodes.forEach(function (n) { n.style.display = (Array.isArray(c.f.when[1]) ? c.f.when[1].indexOf(String(cur)) >= 0 : String(cur) === c.f.when[1]) ? '' : 'none'; });
                 });
             }
             (def.fields || []).forEach(function (f) {

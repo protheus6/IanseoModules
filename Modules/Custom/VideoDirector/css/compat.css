@@ -1,0 +1,30 @@
+/** VideoDirector - Compatibilité navigateurs anciens : mises en page de secours quand la grille CSS ou le « gap » des boîtes flex
+ *  sont absents (classes posées sur <html> par js/compat.js), et réglages du mode compatible (body.vd-compat). */
+
+/* ---- grille CSS absente : les lignes de liste passent en boîte flex (largeurs posées par le script) ---- */
+.vd-nogrid .lw-row { display: -webkit-box; display: flex; }
+.vd-nogrid .lw-row > div { box-sizing: border-box; min-width: 0; flex: 1 1 0; }
+
+/* ---- « gap » des boîtes flex absent : espacement par des marges ---- */
+.vd-nogap .lw-head { gap: 0; } .vd-nogap .lw-head > * + * { margin-left: 40px; }
+.vd-nogap .lw-rows { gap: 0; } .vd-nogap .lw-rows > * + * { margin-top: 6px; }
+.vd-nogap .lw-cols { gap: 0; } .vd-nogap .lw-cols > * + * { margin-left: 40px; }
+.vd-nogap .c-clubcell { gap: 0; } .vd-nogap .c-clubcell > * + * { margin-left: 14px; }
+.vd-nogap .c-livecell { gap: 0; } .vd-nogap .c-livecell > * + * { margin-left: .45em; }
+.vd-nogap .bk-row { gap: 0; } .vd-nogap .bk-row > * + * { margin-left: 6px; } .vd-nogap .bk-compact .bk-row > * + * { margin-left: 3px; }
+.vd-nogap .bk-ends { gap: 0; } .vd-nogap .bk-ends > * + * { margin-left: 4px; }
+.vd-nogap .bk-info { gap: 0; } .vd-nogap .bk-info > * + * { margin-top: 2px; }
+.vd-nogap .pd-area { gap: 0; } .vd-nogap .pd-area > * + * { margin-left: 44px; }
+.vd-nogap .pd-stage { gap: 0; } .vd-nogap .pd-stage > * + * { margin-left: 44px; }
+.vd-nogap .pd-pair { gap: 0; } .vd-nogap .pd-pair > * + * { margin-left: 70px; }
+.vd-nogap .pd-pair .pd-stage > * + * { margin-left: 14px; }
+.vd-nogap .sc-row { gap: 0; } .vd-nogap .sc-row > * + * { margin-left: calc(36px * var(--u, 1)); }
+.vd-nogap .sc-compact .sc-time { gap: 0; } .vd-nogap .sc-compact .sc-time > * + * { margin-left: 10px; }
+.vd-nogap .sc-compact .sc-txt { gap: 0; } .vd-nogap .sc-compact .sc-txt > * + * { margin-left: 22px; }
+.vd-nogap .cd-col { gap: 0; } .vd-nogap .cd-col > * + * { margin-top: 22px; }
+.vd-nogap .rr-col > * + * { margin-top: 16px; }
+
+/* ---- mode compatible : ni animation ni effet, rien qui demande un navigateur récent ---- */
+.vd-compat .c-new, .vd-compat .c-live, .vd-compat .bk-anim { -webkit-animation: none !important; animation: none !important; }
+.vd-compat .vd-stage, .vd-compat .lw-scrollwrap { will-change: auto; }
+.vd-compat .lw-row { contain: none; }

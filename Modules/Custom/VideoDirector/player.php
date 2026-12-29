@@ -3,7 +3,7 @@
  * VideoDirector - Page affichée sur un écran : player.php?s=<numéro>. Aucune authentification (réseau local).
  */
 $screen = max(1, (int)($_GET['s'] ?? 1));
-$v = '110';
+$v = '121';
 ?><!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -11,6 +11,7 @@ $v = '110';
 <title>Écran <?= $screen ?></title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="css/player.css?v=<?= $v ?>">
+<link rel="stylesheet" href="css/compat.css?v=<?= $v ?>">
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}.vd-stage{left:50%;top:50%;position:absolute}</style>
 </head>
 <body>
@@ -22,6 +23,7 @@ $v = '110';
   <div id="vd-overlays"></div>
   <div id="vd-status"></div>
 </div>
+<script src="js/compat.js?v=<?= $v ?>"></script>
 <script src="js/core.js?v=<?= $v ?>"></script>
 <script src="js/listengine.js?v=<?= $v ?>"></script>
 <script src="js/widgets/results.js?v=<?= $v ?>"></script>

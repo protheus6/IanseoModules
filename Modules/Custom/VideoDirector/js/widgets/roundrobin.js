@@ -51,7 +51,7 @@
             { key: 'rounds_mode', label: 'Tours du tableau', type: 'select', default: 'auto', options: [['auto', 'Autour du tour en cours'], ['all', 'Tous (une page par groupe de tours)']], when: ['view', 'rounds'] },
             { key: 'mode', label: 'Affichage', type: 'select', default: 'pages', options: [['pages', 'Page par page'], ['scroll', 'Défilement continu']] },
             { key: 'group_mode', label: 'Regroupement', type: 'select', default: 'one', options: [['one', 'Un groupe par page'], ['pack', 'Regrouper les petits groupes']] },
-            { key: 'cols', label: 'Colonnes d\'affichage', type: 'select', default: '1', options: [['1', '1 colonne'], ['2', '2 colonnes']] },
+            { key: 'cols', label: 'Colonnes d\'affichage', type: 'select', default: '1', options: [['1', '1 Colonne'], ['2', '2 Colonnes, En alternance'], ['2m', '2 Colonnes, coupé au milieu']] },
             { key: 'per_page', label: 'Lignes par colonne (page par page)', type: 'number', default: 10 },
             { key: 'overflow', label: 'Liste trop longue pour une page', type: 'select', default: 'split', options: [['split', 'La découper en plusieurs pages'], ['scroll', 'La faire défiler dans la page']], when: ['mode', 'pages'] },
             { key: 'page_seconds', label: 'Secondes par page', type: 'number', default: 8 },
@@ -77,7 +77,7 @@
         row.appendChild(VD.el('span', 'bk-case', s === m.a ? (m.target || '').replace(/^0+/, '') : ''));
         if (showLogo) {
             var slot = VD.el('span', 'bk-logo');
-            if (s.logo) { var img = document.createElement('img'); img.src = VD.logoUrl(s.ccode); img.onerror = function () { img.remove(); }; slot.appendChild(img); }
+            if (s.logo) { var img = Object.assign(document.createElement('img'), { decoding: 'async' }); img.src = VD.logoUrl(s.ccode); img.onerror = function () { img.remove(); }; slot.appendChild(img); }
             row.appendChild(slot);
         }
         var nameEl = VD.el('span', 'bk-name', s.known ? s.name : '—');
@@ -178,6 +178,11 @@
                 var n = p.cols[0].matches.length, cc = n > 3 ? 2 : 1, rows = Math.ceil(n / cc), ch0 = Math.min(150, Math.floor((846 - (rows - 1) * gap) / rows));
                 area.style.cssText = 'top:144px;height:846px;display:grid;gap:' + gap + 'px;grid-template-columns:repeat(' + cc + ',1fr);align-content:start';
                 p.cols[0].matches.forEach(function (m, j) { card(area, m, ch0, 0, j); });
+                if (VD.noGrid) {
+                    /* sans grille CSS : cartes en boîtes flex à la ligne */
+                    area.style.cssText = 'top:144px;height:846px;display:flex;flex-wrap:wrap;align-content:flex-start';
+                    Array.prototype.forEach.call(area.children, function (c, j) { c.style.width = 'calc((100% - ' + ((cc - 1) * gap) + 'px) / ' + cc + ')'; c.style.marginRight = ((j % cc) < cc - 1 ? gap : 0) + 'px'; c.style.marginBottom = gap + 'px'; });
+                }
             } else {
                 var maxN = Math.max.apply(null, p.cols.map(function (c) { return c.matches.length; })), tH = 64, g2 = 16;
                 var ch1 = Math.min(150, Math.floor((846 - tH - (maxN - 1) * g2) / Math.max(1, maxN)));
@@ -199,6 +204,10 @@
                     prevPos = curPos;
                     area.appendChild(col);
                 });
+                if (VD.noGrid) {
+                    area.style.cssText = 'top:144px;height:846px;display:flex;align-items:flex-start';
+                    Array.prototype.forEach.call(area.children, function (c, j) { c.style.width = 'calc((100% - ' + ((p.cols.length - 1) * 40) + 'px) / ' + p.cols.length + ')'; c.style.marginRight = (j < p.cols.length - 1 ? 40 : 0) + 'px'; });
+                }
             }
             prevK = curK;
             inner.appendChild(area);

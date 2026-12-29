@@ -17,7 +17,7 @@
     function layoutFields(defaultColumns) {
         return [
             { key: 'mode', label: 'Affichage', type: 'select', default: 'pages', options: [['pages', 'Page par page'], ['scroll', 'Défilement continu']] },
-            { key: 'cols', label: 'Colonnes d\'affichage', type: 'select', default: '1', options: [['1', '1 colonne'], ['2', '2 colonnes']] },
+            { key: 'cols', label: 'Colonnes d\'affichage', type: 'select', default: '1', options: [['1', '1 Colonne'], ['2', '2 Colonnes, En alternance'], ['2m', '2 Colonnes, coupé au milieu']] },
             { key: 'per_page', label: 'Lignes par colonne (page par page)', type: 'number', default: 12 },
             { key: 'overflow', label: 'Liste trop longue pour une page', type: 'select', default: 'split', options: [['split', 'La découper en plusieurs pages'], ['scroll', 'La faire défiler dans la page']], when: ['mode', 'pages'] },
             { key: 'page_seconds', label: 'Secondes par page', type: 'number', default: 8 },
@@ -58,6 +58,8 @@
                     var rows = d.rows.slice().sort(o.sort === 'alpha' ? byName : byTarget);
                     return [{ name: null, rows: rows }];
                 },
+                /** Par cible : une cible entière par colonne, en alternance. */
+                altKey: function (r) { return o.sort === 'alpha' ? null : r.session + '|' + r.tnum; },
                 defaultColumns: ['target', 'name', 'club', 'cat'],
                 defaultTitle: 'Liste des cibles',
                 emptyText: 'Aucun archer',

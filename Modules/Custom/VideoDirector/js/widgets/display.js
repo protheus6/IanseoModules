@@ -44,7 +44,7 @@
                 if (b.src === 'theme') {
                     var tl = VD.el('div', 'cd-themelogo'); tl.style.height = (b.height || 300) + 'px'; tl.style.width = Math.round((b.height || 300) * 1.6) + 'px'; n.appendChild(tl);
                 } else if (src) {
-                    var img = document.createElement('img');
+                    var img = Object.assign(document.createElement('img'), { decoding: 'async' });
                     img.src = src; img.style.height = (b.height || 300) + 'px';
                     img.onerror = function () { img.remove(); };
                     n.appendChild(img);

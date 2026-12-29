@@ -2,6 +2,13 @@
 (function () {
     var SCREEN = window.VD_SCREEN;
     var PREVIEW = /[?&]preview=1/.test(location.search);
+    /* mode lite : forcé par l'URL (lite=1 / lite=0), sinon réglage de l'écran dans la régie */
+    var LITE_URL = (/[?&]lite=(\w+)/.exec(location.search) || [])[1];
+    LITE_URL = LITE_URL === undefined ? null : !(LITE_URL === '0' || LITE_URL === 'false' || LITE_URL === 'off');
+    /* mode compatible (navigateurs anciens ou simples) : même principe, compat=1 / compat=0 */
+    var COMPAT_URL = (/[?&]compat=(\w+)/.exec(location.search) || [])[1];
+    COMPAT_URL = COMPAT_URL === undefined ? null : !(COMPAT_URL === '0' || COMPAT_URL === 'false' || COMPAT_URL === 'off');
+    var compatSeen = null;
     var API = 'player_api.php?screen=' + SCREEN + (PREVIEW ? '&preview=1' : '');
     var stage = document.getElementById('vd-stage');
     var layersEl = document.getElementById('vd-layers');
@@ -50,7 +57,18 @@
         VD.banners = p.banners || [];
         var rv = p.screen.reveal || { n: 0, step: -1 };
         if (!VD.reveal || VD.reveal.n !== rv.n || VD.reveal.step !== rv.step || VD.reveal.at !== rv.at) { VD.reveal = rv; document.dispatchEvent(new Event('vd-reveal')); }
+        var firstApply = !document.body.classList.contains('vd-ready');
+        if (firstApply) document.body.classList.add('vd-first');
         document.body.classList.toggle('vd-off', !!p.screen.blank);
+        if (firstApply) { document.body.classList.add('vd-ready'); requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.remove('vd-first'); }); }); }
+        VD.compat = COMPAT_URL !== null ? COMPAT_URL : !!p.screen.compat;
+        /* le mode compatible inclut le mode lite ; un changement de mode recharge la page (mises en page de secours) */
+        if (compatSeen !== null && compatSeen !== VD.compat) { location.reload(); return; }
+        if (compatSeen === null) { compatSeen = VD.compat; VD.forceFallback && VD.forceFallback(VD.compat); }
+        VD.lite = VD.compat || (LITE_URL !== null ? LITE_URL : !!p.screen.lite);
+        document.body.classList.toggle('vd-lite', VD.lite);
+        document.body.classList.toggle('vd-compat', VD.compat);
+        if (VD.compat && !pollTimer && !PREVIEW) startPolling();
         VD.applyTheme(stage, p.theme && p.theme.vars);
         VD.applyFrame(stage, layersEl, document.getElementById('vd-frame'), p.scene && p.scene.frame);
         syncOverlays(p.screen.overlays || []);
@@ -111,8 +129,8 @@
 
         Array.prototype.slice.call(layersEl.children).forEach(function (c) { if (c !== old) c.remove(); });
 
-        var tr = step ? step.transition : 'none';
-        var ms = step ? +step.transition_ms : 0;
+        var tr = (step && !VD.compat) ? step.transition : 'none';
+        var ms = (step && !VD.compat) ? +step.transition_ms : 0;
         if (!old || !tr || tr === 'none' || !ms) {
             if (old) destroy(old);
             layersEl.appendChild(layer);
@@ -157,7 +175,7 @@
     }
     /** Ouvre le flux d'événements du serveur ; bascule en interrogation après plusieurs échecs. */
     function startStream() {
-        if (!window.EventSource || PREVIEW) return startPolling();
+        if (!window.EventSource || PREVIEW || COMPAT_URL) return startPolling();
         es = new EventSource(API + '&mode=stream');
         es.onopen = function () { fails = 0; };
         es.addEventListener('state', function (e) { lastEvent = Date.now(); apply(JSON.parse(e.data)); });
