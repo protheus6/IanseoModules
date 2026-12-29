@@ -55,6 +55,7 @@
         ['text', 'Texte', 'color'],
         ['accent', 'Couleur d\'accent', 'color'],
         ['win', 'Texte du vainqueur', 'color'],
+        ['cut', 'Limite de qualification (ligne et texte)', 'color'],
         ['lose_opacity', 'Opacité du perdant (finales)', 'range:0.1:1:0.05'],
         ['font', 'Police', 'text'],
         ['title_weight', 'Graisse des titres', 'range:100:900:100'],
@@ -89,6 +90,7 @@
         s.setProperty('--text', vars.text || '#fff');
         s.setProperty('--accent', vars.accent || '#f5b301');
         s.setProperty('--win', vars.win || '#fff');
+        s.setProperty('--cut', vars.cut || '#ff5a4d');
         s.setProperty('--lose-opacity', vars.lose_opacity != null && vars.lose_opacity !== '' ? vars.lose_opacity : 0.5);
         s.setProperty('--font', vars.font || 'Arial, sans-serif');
         s.setProperty('--title-weight', vars.title_weight || 300);
@@ -228,6 +230,15 @@
         }
         requestAnimationFrame(run);
         setTimeout(run, 400);
+    };
+
+    /** Écrit un libellé de groupe dans un élément ; le caractère \uE000 en fin de libellé ajoute la pastille « Phases finales ». */
+    VD.setLabel = function (el, text) {
+        text = String(text == null ? '' : text);
+        var fin = text.indexOf('\uE000') >= 0;
+        el.textContent = fin ? text.replace('\uE000', '') : text;
+        if (fin) { var b = document.createElement('span'); b.className = 'lw-fin'; b.textContent = 'Phases finales'; b.title = 'Cette épreuve a des phases finales'; el.appendChild(b); }
+        return el;
     };
 
     VD.el = function (tag, cls, text) {

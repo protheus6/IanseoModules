@@ -493,7 +493,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function clientsLabel(id) {
         var l = isOnline(id) ? (clients[id] || []) : [];
         if (!l.length) return isOnline(id) ? 'Écran connecté' : 'Aucun écran connecté';
-        return l.length + ' client' + (l.length > 1 ? 's' : '') + ' connecté' + (l.length > 1 ? 's' : '') + ' :\n' + l.map(function (c) { return '• ' + c.ip + (c.ua ? ' (' + c.ua + ')' : ''); }).join('\n');
+        return l.length + ' client' + (l.length > 1 ? 's' : '') + ' connecté' + (l.length > 1 ? 's' : '') + ' :\n' + l.map(function (c) { return '• ' + (c.host ? c.host + ' · ' : '') + c.ip + (c.ua ? ' (' + c.ua + ')' : ''); }).join('\n');
     }
     /** Indique si un écran s'est connecté récemment. */
     function isOnline(id) { return seen[id] && (srvNow() / 1000 - seen[id]) < 15; }

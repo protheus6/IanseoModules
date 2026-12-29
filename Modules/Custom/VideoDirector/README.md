@@ -27,6 +27,10 @@ La compétition affichée par les écrans est celle qui était sélectionnée à
 | **Affichage personnalisé** | Page libre (titres, textes, images) utilisable comme pas de scène. |
 | **Bandeau** | Message prédéfini avec son style, affiché par-dessus la scène. |
 
+Dans les listes groupées (résultats…), le nom de la catégorie ou de l'épreuve est toujours visible : en titre quand aucun titre n'est saisi (y compris en défilement continu avec une seule catégorie), sinon en en-tête de liste sous le titre personnalisé.
+
+Dans les listes, les colonnes de chiffres (scores, moyenne, 10 / X…) s'élargissent automatiquement pour ne jamais être tronquées ; c'est le nom qui cède de la place : s'il ne tient pas dans sa colonne, il est abrégé en « NOM P. » (première lettre du prénom), puis tronqué en dernier recours.
+
 Le titre de chaque widget (résultats, listes, finales, podium, programme, poules) réduit automatiquement sa taille pour tenir toujours en entier sur une ligne, à côté du sous-titre.
 
 ## Onglet Écrans
@@ -45,7 +49,7 @@ Le bloc de contrôle permet, pour chaque écran :
 
 En haut : ajout d'un écran (le plus petit numéro libre est utilisé), lancement d'une scène sur tous les écrans,
 rafraîchissement général, **Page noire sur tous les écrans** / **Tout rallumer**. En mosaïque, les actions de
-bandeau ont une case « sur tous les écrans ». Un écran affiche une pastille verte tant qu'il est connecté.
+bandeau ont une case « sur tous les écrans ». Un écran affiche une pastille verte tant qu'il est connecté ; le survol de la pastille (cartes et mosaïque) liste les clients connectés : nom de la machine, adresse IP et navigateur.
 
 ## Scènes
 
@@ -72,7 +76,7 @@ transition d'entrée et sa durée. Les pas peuvent être **réordonnés** (gliss
 
 Les listes de résultats et de départ proposent : mode **page par page** ou **défilement continu**, regroupement des
 petits groupes, 1 ou 2 colonnes, choix et ordre des colonnes (rang, nom, club, distances, **moyenne par flèche**,
-total, 10/X…), logos de club, top 3 mis en évidence, **ligne de coupure** des qualifiés (nombre fixé ou issu de
+total, 10/X…), logos de club, top 3 mis en évidence, pastille « Phases finales » à côté du nom des épreuves qui ont des phases finales (option du pas), **ligne de coupure** des qualifiés (double trait et étiquette centrée « Limite de qualification » dans la couleur « Limite de qualification » du thème, rouge par défaut) (nombre fixé ou issu de
 l'épreuve) et filtres par division, classe ou départ.
 
 En mode page par page, la **transition entre les pages** se choisit parmi les mêmes transitions que d'un pas à l'autre.
@@ -119,7 +123,7 @@ besoin, puis **Afficher**, **Mettre à jour** ou **Retirer**. Modifier le style 
 
 ## Thèmes
 
-Onglet d'édition des thèmes : fond (couleur, image), logo, panneaux, textes, accent, police, graisse du titre,
+Onglet d'édition des thèmes : fond (couleur, image), logo, panneaux, textes, accent, limite de qualification, police, graisse du titre,
 arrondi, opacité des perdants en finale, hauteur des images du cadre. L'aperçu montre **quatre écrans d'exemple**
 (affichage personnalisé, liste, finale, podium) avec des données fictives ; il s'agrandit au survol.
 Plusieurs thèmes sont fournis (Bleu classique, Sombre, Clair, Noir et or, Vert forêt, Rouge compétition,

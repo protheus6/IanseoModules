@@ -12,7 +12,7 @@
             return { rank: i + 1, name: a[0], club: a[1], ccode: '', logo: 0, score: d1 + d2, hits: 72, live: (i === 1 || i === 4) ? 1 : 0, gold: 22 - i, xnine: 9 - Math.floor(i / 2), dists: [d1, d2] };
         });
         var names = ['Arc Classique Hommes', 'Arc Classique Femmes', 'Arc à Poulies Hommes', 'Arc à Poulies Femmes'], groups = [];
-        for (var g = 0; g < (n || 1); g++) groups.push({ event: 'G' + g, name: names[g % names.length], nq: 4, rows: rows.map(function (r) { return Object.assign({}, r, { live: g ? 0 : r.live }); }) });
+        for (var g = 0; g < (n || 1); g++) groups.push({ event: 'G' + g, name: names[g % names.length], nq: 4, finals: 1, rows: rows.map(function (r) { return Object.assign({}, r, { live: g ? 0 : r.live }); }) });
         return { status: 'ok', ndist: 2, groups: groups };
     }
     /** Données d'exemple d'un côté de match (archer, score, volées). */

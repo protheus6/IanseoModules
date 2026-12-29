@@ -68,8 +68,10 @@
 .vd-mos-panel { flex: none; width: 440px; position: sticky; top: 8px; }
 .vd-tile { position: relative; cursor: pointer; background: #000; }
 .vd-tile .vd-prev { margin: 0; border-radius: 0; }
-.vd-tile.sel { outline: 4px solid #f5b301; outline-offset: -4px; z-index: 2; }
+.vd-tile.sel { z-index: 2; }
+.vd-tile.sel::before { content: ""; position: absolute; inset: 0; border: 3px solid #1fc94f; pointer-events: none; z-index: 5; }
 .vd-tile-bar { position: absolute; left: 0; right: 0; top: 0; padding: 4px 8px; display: flex; align-items: center; gap: 6px; color: #fff; font-size: 13px; font-weight: 600; background: rgba(0,0,0,.62); pointer-events: none; z-index: 3; }
+.vd-tile-bar .vd-dot { pointer-events: auto; cursor: help; }
 .vd-tile-name { text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 900px) { .vd-mosaic { flex-direction: column; } .vd-mos-panel { width: auto; position: static; } .vd-mos-grid { width: 100%; } }
 .vd-tile.off .vd-tile-bar { background: rgba(160,20,20,.85); }

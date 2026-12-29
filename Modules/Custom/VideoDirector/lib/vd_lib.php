@@ -42,6 +42,7 @@ function vd_default_theme() {
             'text' => '#ffffff',
             'accent' => '#f5b301',
             'win' => '#ffffff',
+            'cut' => '#ff5a4d',
             'lose_opacity' => 0.5,
             'font' => '"Titillium Web","Segoe UI",Arial,sans-serif',
             'title_weight' => 300,
@@ -404,6 +405,31 @@ function vd_touch_seen($screenId) {
 }
 
 /**
+ * Nom de la machine d'un client d'après son adresse IP (résolution inverse), vide si inconnu.
+ * Résultat mis en cache par adresse (une heure en cas d'échec) ; la résolution peut durer plusieurs secondes
+ * quand l'adresse n'a pas de nom : elle n'est donc faite que pour la régie, une seule fois par appel.
+ *
+ * @param string $ip
+ * @return string
+ */
+function vd_client_host($ip) {
+    static $budget = 1;
+    if ($ip === '') return '';
+    if ($ip === '::1' || strpos($ip, '127.') === 0) return (string)gethostname();
+    $f = vd_data_dir() . '/hosts.json';
+    $cache = json_decode((string)@file_get_contents($f), true);
+    if (!is_array($cache)) $cache = array();
+    if (isset($cache[$ip]) && ($cache[$ip]['host'] !== '' || time() - (int)$cache[$ip]['t'] < 3600)) return (string)$cache[$ip]['host'];
+    if ($budget <= 0) return '';
+    $budget--;
+    $h = @gethostbyaddr($ip);
+    $host = (!$h || $h === $ip || filter_var($h, FILTER_VALIDATE_IP)) ? '' : preg_replace('/\..*$/', '', $h);
+    $cache[$ip] = array('host' => $host, 't' => time());
+    @file_put_contents($f, json_encode($cache), LOCK_EX);
+    return $host;
+}
+
+/**
  * Nom court du navigateur d'après son User-Agent.
  *
  * @param string $ua
@@ -426,7 +452,7 @@ function vd_browser_label($ua) {
 function vd_seen_clients($screenId, $maxAge = 15) {
     $list = json_decode((string)@file_get_contents(vd_data_dir() . '/seen_' . (int)$screenId . '.json'), true);
     $out = array();
-    if (is_array($list)) foreach ($list as $c) if (is_array($c) && time() - (int)($c['t'] ?? 0) <= $maxAge) $out[] = $c;
+    if (is_array($list)) foreach ($list as $c) if (is_array($c) && time() - (int)($c['t'] ?? 0) <= $maxAge) { $c['host'] = vd_client_host((string)($c['ip'] ?? '')); $out[] = $c; }
     usort($out, function ($x, $y) { return strcmp($x['ip'], $y['ip']); });
     return $out;
 }

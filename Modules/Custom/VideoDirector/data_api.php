@@ -135,7 +135,7 @@ switch ($type) {
         $groups = array();
         $q = safe_r_sql($sql);
         while ($r = safe_fetch($q)) {
-            if (!isset($groups[$r->ev])) $groups[$r->ev] = array('event' => $r->ev, 'name' => $r->evname, 'nq' => 2 * (int)$r->fph, 'rows' => array());
+            if (!isset($groups[$r->ev])) $groups[$r->ev] = array('event' => $r->ev, 'name' => $r->evname, 'nq' => 2 * (int)$r->fph, 'finals' => ((int)$r->fph > 0 ? 1 : 0), 'rows' => array());
             $row = array(
                 'rank' => (int)$r->rk, 'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo,
                 'score' => (int)$r->sc, 'hits' => (int)$r->hits, 'live' => (int)$r->lv, 'gold' => (int)$r->gold, 'xnine' => (int)$r->xn, 'dists' => array(),
