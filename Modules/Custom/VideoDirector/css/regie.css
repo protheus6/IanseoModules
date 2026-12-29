@@ -46,6 +46,7 @@
 .vd-prev-small { max-width: 480px; }
 .vd-row label.vd-chk { min-width: 0; display: inline-flex; align-items: center; gap: 3px; color: #234; }
 .vd-row.vd-clockrow { flex-wrap: nowrap; gap: 4px; }
+.vd-row.vd-perfrow { flex-wrap: nowrap; gap: 4px; } .vd-row.vd-perfrow button { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 .vd-clockrow > label:first-child { min-width: 90px; flex: none; }
 .vd-clockrow select { min-width: 0; flex: 0 1 auto; padding-left: 4px; padding-right: 4px; }
 .vd-clockrow label.vd-chk { flex: none; font-size: 12px; }

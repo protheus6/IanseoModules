@@ -178,6 +178,11 @@
                 var n = p.cols[0].matches.length, cc = n > 3 ? 2 : 1, rows = Math.ceil(n / cc), ch0 = Math.min(150, Math.floor((846 - (rows - 1) * gap) / rows));
                 area.style.cssText = 'top:144px;height:846px;display:grid;gap:' + gap + 'px;grid-template-columns:repeat(' + cc + ',1fr);align-content:start';
                 p.cols[0].matches.forEach(function (m, j) { card(area, m, ch0, 0, j); });
+                if (VD.noGrid) {
+                    /* sans grille CSS : cartes en boîtes flex à la ligne */
+                    area.style.cssText = 'top:144px;height:846px;display:flex;flex-wrap:wrap;align-content:flex-start';
+                    Array.prototype.forEach.call(area.children, function (c, j) { c.style.width = 'calc((100% - ' + ((cc - 1) * gap) + 'px) / ' + cc + ')'; c.style.marginRight = ((j % cc) < cc - 1 ? gap : 0) + 'px'; c.style.marginBottom = gap + 'px'; });
+                }
             } else {
                 var maxN = Math.max.apply(null, p.cols.map(function (c) { return c.matches.length; })), tH = 64, g2 = 16;
                 var ch1 = Math.min(150, Math.floor((846 - tH - (maxN - 1) * g2) / Math.max(1, maxN)));
@@ -199,6 +204,10 @@
                     prevPos = curPos;
                     area.appendChild(col);
                 });
+                if (VD.noGrid) {
+                    area.style.cssText = 'top:144px;height:846px;display:flex;align-items:flex-start';
+                    Array.prototype.forEach.call(area.children, function (c, j) { c.style.width = 'calc((100% - ' + ((p.cols.length - 1) * 40) + 'px) / ' + p.cols.length + ')'; c.style.marginRight = (j < p.cols.length - 1 ? 40 : 0) + 'px'; });
+                }
             }
             prevK = curK;
             inner.appendChild(area);

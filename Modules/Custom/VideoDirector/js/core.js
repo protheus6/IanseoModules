@@ -27,7 +27,7 @@
 
     /** Remplace le contenu d'un widget par une nouvelle page avec la transition choisie (options page_transition et page_transition_ms). */
     VD.swapPage = function (box, inner, o, animate) {
-        var tr = o.page_transition || 'fade';
+        var tr = VD.compat ? 'none' : (o.page_transition || 'fade');
         var ms = (o.page_transition_ms === undefined || o.page_transition_ms === '') ? 500 : Math.max(0, +o.page_transition_ms || 0);
         var olds = Array.prototype.slice.call(box.children);
         inner.classList.add('vd-pg');
@@ -220,7 +220,7 @@
             if (!t.isConnected) { if (tries++ < 40) requestAnimationFrame(run); return; }
             var head = t.parentNode, cs = getComputedStyle(head);
             t.style.fontSize = ''; t.style.flex = 'none'; t.style.overflow = 'visible';
-            var natural = t.offsetWidth, avail = head.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), gap = parseFloat(cs.columnGap) || 0;
+            var natural = t.offsetWidth, avail = head.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), gap = (parseFloat(cs.columnGap) || (VD.noGap ? 40 : 0)) || 0;
             Array.prototype.forEach.call(head.children, function (s) { if (s !== t) avail -= s.offsetWidth + gap; });
             t.style.flex = ''; t.style.overflow = '';
             if (natural > avail && avail > 0) {

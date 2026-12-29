@@ -154,6 +154,18 @@
             return items;
         }
 
+        /* navigateur sans grille CSS : les largeurs de colonnes (px ou fr) deviennent des largeurs de boîtes flex */
+        var curTokens = null;
+        function flexCells(row) {
+            if (!VD.noGrid || !curTokens) return;
+            for (var i = 0; i < row.children.length && i < curTokens.length; i++) {
+                var t = curTokens[i], st = row.children[i].style, m;
+                if ((m = /^([\d.]+)px$/.exec(t))) { st.flex = '0 0 ' + m[1] + 'px'; st.width = m[1] + 'px'; }
+                else if ((m = /([\d.]+)fr/.exec(t))) { st.flex = m[1] + ' 1 0px'; }
+                else st.flex = '1 1 0px';
+            }
+        }
+
         /** Construit l'élément d'une ligne (ou d'un en-tête) avec les colonnes choisies, le logo du club et la pastille de tir. */
         function rowEl(it) {
             if (it.t === 'head') return VD.setLabel(VD.el('div', 'lw-ghead'), it.name);
@@ -185,6 +197,7 @@
                     row.appendChild(cell);
                 });
             });
+            flexCells(row);
             return row;
         }
         /** Renvoie la définition des colonnes de la grille CSS. */
@@ -250,7 +263,10 @@
         function stripsEl(items, rowH, balanced) {
             var wrap = VD.el('div', 'lw-cols lw-cols' + cols);
             var fsz = Math.round(rowH * 0.5 * (cols === 2 ? 0.88 : 1));
-            wrap.style.setProperty('--cols', gridCols(items, fsz));
+            var colsDef = gridCols(items, fsz);
+            wrap.style.setProperty('--cols', colsDef);
+            wrap._tokens = colsDef.match(/minmax\([^)]*\)|\S+/g) || [];
+            curTokens = wrap._tokens;
             wrap.style.setProperty('--rowh', rowH + 'px');
             wrap.style.setProperty('--rowfs', fsz + 'px');
             wrap._fs = fsz;
@@ -267,6 +283,7 @@
             var wrap = VD.el('div', 'lw-cols lw-cols' + cols + ' lw-colheads');
             var fs = strips._fs || 30;
             wrap.style.setProperty('--cols', strips.style.getPropertyValue('--cols'));
+            curTokens = strips._tokens || null;
             wrap.style.setProperty('--rowh', HEAD_COL_H + 'px');
             wrap.style.setProperty('--rowfs', Math.max(16, Math.round(fs * 0.55)) + 'px');
             var sample = null;
@@ -283,6 +300,7 @@
                         row.appendChild(cell);
                     });
                 });
+                flexCells(row);
                 rowsEl.appendChild(row);
                 wrap.appendChild(rowsEl);
             }
