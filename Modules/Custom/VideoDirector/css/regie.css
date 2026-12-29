@@ -103,3 +103,11 @@
 .vd-xf-reset { border-top: 1px solid #c6d2de; margin-top: 18px; padding-top: 10px; }
 .vd-xf-kinds { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
 .vd-presetbar { margin-top: 6px; }
+
+/* onglet Calage */
+.vd-cal-row { display: flex; align-items: center; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+.vd-cal-row > label { font-size: 13px; color: #456; min-width: 150px; }
+.vd-cal-row label.vd-chk { min-width: 0; }
+.vd-cal-row input[type=number] { width: 84px; } .vd-cal-row input[type=range] { width: 280px; }
+.vd-cal-status { font-size: 13px; margin-left: 10px; } .vd-cal-status.dirty { color: #b3261e; font-weight: 700; } .vd-cal-status.ok { color: #1a7a3a; }
+.vd-cal-actions { margin-top: 18px; }

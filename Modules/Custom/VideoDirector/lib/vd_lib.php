@@ -674,6 +674,7 @@ function vd_player_payload($state, $screenId) {
         'missing' => false,
         'tour_id' => (int)($state['tour_id'] ?? 0),
         'screen' => $screen,
+        'calib' => isset($screen['calib']) ? vd_calib_clean($screen['calib']) : (vd_calib_saved_all((int)($state['tour_id'] ?? 0))[(int)$screenId] ?? vd_calib_neutral()),
         'scene' => $scene,
         'theme' => $theme,
         'displays' => array_values($state['displays'] ?? array()),
@@ -847,6 +848,15 @@ function vd_apply_command(&$screen, $state, $cmd, $args) {
         case 'compat':
             $screen['compat'] = !empty($args['on']);   // mode compatible : player simplifié pour navigateurs anciens ou simples
             break;
+        case 'calib':    // calage en direct (non enregistré) ; clear = revenir au calage enregistré dans le concours
+            if (!empty($args['clear'])) unset($screen['calib']);
+            else $screen['calib'] = vd_calib_clean($args);
+            break;
+        case 'mire':     // mire de réglage : simple (contrastée), full (quadrillage), light (repères sur la page) ou vide
+            $m = (string)($args['mode'] ?? '');
+            if ($m === 'simple' || $m === 'full' || $m === 'light') { $screen['mire'] = $m; $screen['mire_until'] = $now + 20 * 60000; }   // s'éteint seule au bout de 20 min (renouvelée par la régie tant que l'onglet Calage est ouvert)
+            else { unset($screen['mire']); unset($screen['mire_until']); }
+            break;
         case 'lite':
             $screen['lite'] = !empty($args['on']);   // mode allégé (effets coûteux remplacés par des équivalents légers) pour les navigateurs peu puissants
             break;
@@ -876,4 +886,52 @@ function vd_apply_command(&$screen, $state, $cmd, $args) {
             $screen['overlays'] = $out;
             break;
     }
+}
+
+/* ---------- Calage de l'écran (taille et position de la page sur le téléviseur), enregistré par concours ---------- */
+
+/** Calage neutre : page à 100 % de la taille, sans décalage. */
+function vd_calib_neutral() { return array('sx' => 100, 'sy' => 100, 'dx' => 0, 'dy' => 0); }
+
+/**
+ * Nettoie un calage : échelles en % (50 à 150, une décimale) et décalages en pixels de la scène 1920x1080 (-960 à 960).
+ *
+ * @param mixed $c
+ * @return array
+ */
+function vd_calib_clean($c) {
+    $n = vd_calib_neutral();
+    if (!is_array($c)) return $n;
+    foreach (array('sx', 'sy') as $k) if (isset($c[$k]) && is_numeric($c[$k])) $n[$k] = round(max(50, min(150, (float)$c[$k])), 1);
+    foreach (array('dx', 'dy') as $k) if (isset($c[$k]) && is_numeric($c[$k])) $n[$k] = (int)round(max(-960, min(960, (float)$c[$k])));
+    return $n;
+}
+
+/**
+ * Calages enregistrés dans le concours (table ModulesParameters, paramètre « ca.<écran> »), par numéro d'écran.
+ *
+ * @param int $tour
+ * @return array
+ */
+function vd_calib_saved_all($tour) {
+    $out = array();
+    $q = safe_r_sql("SELECT MpParameter, MpValue FROM ModulesParameters WHERE MpModule='VideoDirector' AND MpTournament=" . (int)$tour . " AND MpParameter LIKE 'ca.%'");
+    while ($r = safe_fetch($q)) {
+        $v = json_decode((string)$r->MpValue, true);
+        if (is_array($v)) $out[(int)substr((string)$r->MpParameter, 3)] = vd_calib_clean($v);
+    }
+    return $out;
+}
+
+/**
+ * Enregistre (ou supprime s'il est neutre) le calage d'un écran pour le concours.
+ *
+ * @param int $tour
+ * @param int $screenId
+ * @param array $c calage déjà nettoyé
+ */
+function vd_calib_put($tour, $screenId, $c) {
+    $p = 'ca.' . (int)$screenId;
+    if ($c == vd_calib_neutral()) vd_db_del($tour, $p);
+    else vd_db_put($tour, $p, json_encode($c));
 }

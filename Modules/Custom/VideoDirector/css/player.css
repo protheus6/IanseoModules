@@ -298,3 +298,9 @@ body.vd-first #vd-blank { transition: none; }
 .vd-lite .c-live { animation: none; }
 .vd-lite .c-new { animation: vd-arrow-new-lite 1.6s ease-out 1; }
 @keyframes vd-arrow-new-lite { 0% { opacity: .2; } 100% { opacity: 1; } }
+
+/* mire de réglage du calage */
+.vd-mire { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 9000; pointer-events: none; }
+.vd-mire svg { display: block; width: 1920px; height: 1080px; }
+.vd-mire-vp { position: fixed; left: 0; top: 0; right: 0; bottom: 0; border: 4px dashed #ff00d4; box-sizing: border-box; z-index: 9998; pointer-events: none; }
+.vd-mire-vp span { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); background: #ff00d4; color: #fff; font: 700 14px sans-serif; padding: 2px 10px; letter-spacing: .06em; }
