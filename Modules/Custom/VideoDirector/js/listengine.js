@@ -26,7 +26,7 @@
         var box = VD.el('div', 'lw');
         el.appendChild(box);
         var data = null, defs = null, groups = [], pages = [], idx = 0;
-        var timers = [], raf = null, dead = false, scrollY = 0, pageTimer = null, lastJson = '';
+        var timers = [], raf = null, dead = false, scrollY = 0, pageTimer = null, lastJson = '', pageDue = 0, keepDue = false;
 
         /** Demande le passage au pas suivant (pas réglé « fin de défilement »), une seule fois par présentation du pas. */
         function finish(afterMs) {
@@ -228,7 +228,7 @@
                     if (!d) return;
                     var cells = sample ? d.cell(sample) : [];
                     d.w.forEach(function (wd, i) {
-                        var cell = VD.el('div', d.hr ? 'c-hr' : '', (d.h && d.h[i]) || '');
+                        var cell = VD.el('div', d.hr ? 'c-hr' : (d.hc ? 'c-hc' : ''), (d.h && d.h[i]) || '');
                         if (cells[i] && cells[i].club && showLogo) cell.style.paddingLeft = Math.round(fs * 2.1 + 14) + 'px';
                         row.appendChild(cell);
                     });
@@ -303,6 +303,10 @@
         /** Programme le passage à la page suivante (ou le rejeu de la page seule si elle défile). */
         function schedulePage(ms, replay) {
             clearTimeout(pageTimer);
+            /* nouvelle donnée : la page est redessinée mais garde son échéance, sinon des données qui changent sans cesse empêcheraient de tourner les pages */
+            if (keepDue && !replay && pageDue > Date.now()) ms = Math.max(300, pageDue - Date.now());
+            keepDue = false;
+            pageDue = Date.now() + ms;
             if (pages.length > 1) pageTimer = setTimeout(function () { idx = (idx + 1) % pages.length; drawPage(true); }, ms);
             else if (replay) pageTimer = setTimeout(function () { drawPage(false); }, ms);
         }
@@ -399,12 +403,13 @@
                 defs = cfg.defs(d, k);
                 groups = cfg.groups(d).map(function (g) { return (g.finals && o.show_finals !== '0' && o.show_finals !== false) ? Object.assign({}, g, { name: g.name + '\uE000' }) : g; });
                 if (!scroll) pages = buildPages();
+                keepDue = !first;
                 draw(first);
             }).catch(function () {});
         }
 
         load(true);
-        timers.push(setInterval(function () { load(false); }, Math.max(5, +o.refresh || 20) * 1000));
+        timers.push(setInterval(function () { load(false); }, Math.max(cfg.minRefresh || 5, +o.refresh || 20) * 1000));
         /** Libère les minuteries et l'animation quand le widget est retiré de l'écran. */
         el._destroy = function () { dead = true; timers.forEach(clearInterval); clearTimeout(pageTimer); stopScroll(); };
     };

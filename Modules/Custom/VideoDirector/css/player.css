@@ -82,12 +82,21 @@ body.vd-off #vd-blank { display: block; }
 .lw-scrollwrap { will-change: transform; }
 .lw-ghead { height: var(--rowh); display: flex; align-items: flex-end; padding: 0 26px 6px; font-size: calc(var(--rowfs) * 0.95);
     font-weight: var(--title-weight); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); border-bottom: 3px solid var(--accent); box-sizing: border-box; }
+/* score en direct : flèches colorées selon la valeur */
+.lw-row > div.c-arrow { padding: 0 !important; margin: 0 5px; height: 76%; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: 800; font-variant-numeric: tabular-nums; text-overflow: clip; box-sizing: border-box; }
+.c-a-g { background: #ffd54a; color: #111; } .c-a-r { background: #e0463b; color: #fff; } .c-a-b { background: #2f7de1; color: #fff; }
+.c-a-k { background: #2b2b2b; color: #fff; } .c-a-w { background: #f2f2f2; color: #111; } .c-a-m { background: #7a7f87; color: #fff; }
+.lw-row > div.c-a-e { background: rgba(255,255,255,.08); border: 2px dashed rgba(255,255,255,.28); }
+.c-endsc { font-weight: 700; color: var(--accent); }
+.c-new { animation: vd-arrow-new 1.6s ease-out 1; }
+@keyframes vd-arrow-new { 0% { transform: scale(1.5); box-shadow: 0 0 0 0 var(--accent), 0 0 28px 6px var(--accent); } 60% { transform: scale(1); box-shadow: 0 0 0 6px transparent, 0 0 16px 3px var(--accent); } 100% { transform: none; box-shadow: none; } }
 /* en-têtes de colonnes */
 .lw-colheads { margin-bottom: 6px; }
 .lw-colheads-abs { position: absolute; left: 0; right: 0; top: 144px; margin-bottom: 0; }
 .lw-row.lw-colhead { background: transparent; color: var(--accent); border-radius: 0; border-bottom: 3px solid var(--accent); box-sizing: border-box; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .lw-row.lw-colhead > div { font-size: 1em; opacity: 1; }
 .lw-row.lw-colhead > div.c-hr { text-align: right; padding-right: 10px; }
+.lw-row.lw-colhead > div.c-hc { text-align: center; padding-right: 0; }
 .lw-row.lw-q { box-shadow: inset 10px 0 0 var(--accent); }
 .lw-row.lw-cut { margin-top: 30px; position: relative; }
 .lw-row.lw-cut::before { content: ""; position: absolute; left: 0; right: 0; top: -19px; height: 4px; border-top: 3px solid var(--cut, #ff5a4d); border-bottom: 3px solid var(--cut, #ff5a4d); }

@@ -627,7 +627,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (f.type === 'columns') {
             var enabled = Array.isArray(value) && value.length ? value.slice() : f.default.slice();
             var wrap = h('div', { style: 'border:1px solid #9ab;border-radius:4px;padding:4px 8px;background:#fff' });
-            var label = {}; f.choices.forEach(function (c) { label[c[0]] = c[1]; });
+            var label = {}; f.choices.forEach(function (c) { label[c[0]] = (c[0] === 'tens' && META.golds) ? VD.tensLabel(META) : c[1]; });
             /** Ordre complet des colonnes : cochées d'abord, puis les autres. */
             function order() { return enabled.concat(f.choices.map(function (c) { return c[0]; }).filter(function (k) { return enabled.indexOf(k) < 0; })); }
             /** Affiche la liste des colonnes avec cases à cocher et boutons de déplacement. */

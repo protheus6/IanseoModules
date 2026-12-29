@@ -45,7 +45,7 @@
             name: { w: ['minmax(0,1.5fr)'], h: ['Archer'], cell: function (r) { return [{ t: r.name, cls: 'c-name', live: !!r.live }]; } },
             club: { w: ['minmax(0,0.7fr)'], h: ['Club'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
             dists: nd > 1 ? { w: dw, h: dh, hr: true, cell: function (r) { return r.dists.map(function (s) { return { t: s, cls: 'c-dist' }; }); } } : null,
-            tens: { w: [VD.px(130, k)], h: ['10 / X'], hr: true, cell: function (r) { return [{ t: r.gold + ' / ' + r.xnine, cls: 'c-dist' }]; } },
+            tens: { w: [VD.px(130, k)], h: [VD.tensLabel(d)], hr: true, cell: function (r) { return [{ t: r.gold + ' / ' + r.xnine, cls: 'c-dist' }]; } },
             avg: { w: [VD.px(120, k)], h: ['Moy.'], hr: true, cell: function (r) { return [{ t: r.hits > 0 ? (r.score / r.hits).toFixed(2).replace('.', ',') : '–', cls: 'c-dist' }]; } },
             score: { w: [VD.px(140, k)], h: ['Total'], hr: true, cell: function (r) { return [{ t: r.score, cls: 'c-score' }]; } }
         };
