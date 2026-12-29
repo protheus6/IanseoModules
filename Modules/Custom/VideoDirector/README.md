@@ -28,8 +28,12 @@ La compétition affichée par les écrans est celle qui était sélectionnée à
 | **Bandeau** | Message prédéfini avec son style, affiché par-dessus la scène. |
 
 Dans les listes groupées (résultats…), le nom de la catégorie ou de l'épreuve est toujours visible : en titre quand aucun titre n'est saisi (y compris en défilement continu avec une seule catégorie), sinon en en-tête de liste sous le titre personnalisé.
+Option **En-têtes de colonnes** (Non par défaut) sur toutes les listes (résultats, liste des cibles, liste des archers, classement Round Robin) : une ligne de titres (Rang, Archer, Club, Dist. 1…, Total…) alignée sur les colonnes choisies, qui reste fixe pendant le défilement.
 
-Dans les listes, les colonnes de chiffres (scores, moyenne, 10 / X…) s'élargissent automatiquement pour ne jamais être tronquées ; c'est le nom qui cède de la place : s'il ne tient pas dans sa colonne, il est abrégé en « NOM P. » (première lettre du prénom), puis tronqué en dernier recours.
+
+Le libellé de la colonne des **10 et X** (« 10 / 9 », « 10+X / X », « X / 10 », « 11 / 10 »…) est celui qu'Ianseo définit pour le concours (`ToGolds` / `ToXNine`), jamais écrit en dur ; il sert aux en-têtes de colonnes et au choix des colonnes dans la régie.
+
+Dans les listes, les colonnes de chiffres (scores, moyenne, 10 et X…) s'élargissent automatiquement pour ne jamais être tronquées ; c'est le nom qui cède de la place : s'il ne tient pas dans sa colonne, il est abrégé en « NOM P. » (première lettre du prénom), puis tronqué en dernier recours.
 
 Le titre de chaque widget (résultats, listes, finales, podium, programme, poules) réduit automatiquement sa taille pour tenir toujours en entier sur une ligne, à côté du sous-titre.
 
@@ -68,6 +72,7 @@ transition d'entrée et sa durée. Les pas peuvent être **réordonnés** (gliss
 | **Résultats de qualification (par catégorie)** | Classement par arme + sexe + classe d'âge (rang de catégorie, `QuClRank`). |
 | **Liste des cibles** | Tous les archers d'un départ avec leur cible, triés par cible ou par ordre alphabétique (pas de choix d'épreuve : tous sont concernés). |
 | **Liste des archers (par catégorie)** | Les archers regroupés par catégorie (arme, classe d'âge, sexe), éventuellement filtrés (tous départs confondus) ; tri alphabétique ou par cible dans chaque catégorie. |
+| **Score en direct (liste des cibles)** | Tous les archers d'un départ avec, au fil de la saisie dans ISK : les **flèches de la volée en cours** (colorées selon la valeur : or, rouge, bleu, noir, blanc ; vide tant que la flèche n'est pas saisie), le **score de la volée**, le **score de la série** (la distance en cours), le **total** et le nombre de **10 / X**, plus l'avancement (distance · volée). Colonnes, tri (cible ou alphabétique), pages ou défilement, 2 colonnes, en-têtes et logos réglables ; actualisation toutes les 3 s par défaut (2 s au minimum). Les flèches nouvelles clignotent quelques secondes, et les pages continuent de tourner même quand les données changent sans cesse. |
 | **Phases finales (individuel / équipes)** | La liste des épreuves ne propose que celles qui ont au moins une phase finale. Option « Montante-descendante » (Oui/Non ; à Oui, la liste des épreuves ne propose que les épreuves principales) pour les concours dont les perdants continuent dans des épreuves liées (EvCodeParent) : un seul tableau, avec à chaque tour le même nombre de matchs (épreuve + épreuves liées dans la même colonne, repères « Place N » sur les finales). Tableau des finales : scores, volées, cibles, matchs en direct, vainqueurs qui avancent. |
 | **Poules - Round Robin (individuel / équipes)** | La liste ne propose que les épreuves en poules. Épreuves en poules (type « Round Robin » d'Ianseo, ex. championnat de France D1) : **classement des poules** (rang, équipe ou archer avec logo, matchs joués, points, départage) ou **tableau des rencontres de chaque tour** (plusieurs tours côte à côte, 2 à 4, autour du tour en cours ou tous par groupes de tours) ou **rencontres d'un tour** présentées comme les matchs des finales (cartes à deux lignes : cible, logo, nom, points par volée, score, vainqueur en évidence, cadre « EN DIRECT » pour un match en cours). Choix du niveau (Aller, Retour… ou automatique : le plus avancé) et du tour (en cours ou tous). Mêmes options de pagination, défilement, deux colonnes et bandeau de catégorie que les listes. Animations identiques à celles des finales (« les équipes avancent de tour en tour » : chaque équipe glisse depuis sa position du tour précédent ; « les tours apparaissent l'un après l'autre » ; aucune), délai réglable ; une carte dont le score change est ré-animée au rafraîchissement. |
 | **Podium (individuel / équipes)** | Podiums avec révélation manuelle ou automatique, podiums mixtes côte à côte. |
@@ -78,6 +83,8 @@ Les listes de résultats et de départ proposent : mode **page par page** ou **d
 petits groupes, 1 ou 2 colonnes, choix et ordre des colonnes (rang, nom, club, distances, **moyenne par flèche**,
 total, 10/X…), logos de club, top 3 mis en évidence, pastille « Phases finales » à côté du nom des épreuves qui ont des phases finales (option du pas), **ligne de coupure** des qualifiés (double trait et étiquette centrée « Limite de qualification » dans la couleur « Limite de qualification » du thème, rouge par défaut) (nombre fixé ou issu de
 l'épreuve) et filtres par division, classe ou départ.
+
+**Source des flèches du score en direct** : le widget complète les flèches déjà enregistrées (`Qualifications`) par celles saisies dans ISK mais pas encore importées (table `IskData`, volées de qualification), comme le fait l'import d'ISK ; les 10 et X se comptent avec les caractères or / X du concours et de la cible de chaque archer, et les totaux concordent avec ceux d'Ianseo. Si ISK n'écrit les flèches dans `IskData` qu'à la fin de la volée (réglage d'ISK-NG), l'affichage se met à jour à ce rythme.
 
 En mode page par page, la **transition entre les pages** se choisit parmi les mêmes transitions que d'un pas à l'autre.
 Option **« Liste trop longue pour une page »** : au lieu de découper une liste (ou une catégorie) en plusieurs pages, la faire **défiler dans la page** (pause, défilement jusqu'à la fin, pause) ; la page reste affichée le temps du défilement, au minimum « Secondes par page ».
@@ -147,27 +154,36 @@ L'onglet **Import / Export** sauvegarde et restaure la configuration, **en total
 
 Le contenu importé est nettoyé et validé comme à l'enregistrement normal.
 
-- **Réinitialiser** : un bouton remplace les types cochés (thèmes, scènes, affichages, bandeaux, presets, écrans) par la
-  [configuration par défaut](#configuration-par-défaut). Les éléments actuels de ces types sont supprimés (confirmation
-  demandée) : pense à exporter une sauvegarde avant.
+- **Réinitialiser** : un bouton supprime, **pour le concours actif**, les éléments personnalisés des types cochés
+  (thèmes, scènes, affichages, bandeaux, presets) : seuls les éléments [Default](#configuration-par-défaut-et-personnalisée) restent.
+  Pour les écrans, la configuration par défaut est restaurée. Confirmation demandée : pense à exporter une sauvegarde avant.
 
-## Configuration par défaut
+## Configuration par défaut et personnalisée
 
-Le dossier `default/` du module contient la configuration fournie avec le module, **sur la même structure que `data/`**
-(`meta.json`, `themes/`, `scenes/`, `displays/`, `banners/`, `presets/`, `screens/`, `media/`) :
+L'export ne propose que les éléments personnalisés : les éléments Default sont déjà fournis avec le module.
 
-- il est utilisé automatiquement à la **première ouverture** de la régie, quand `data/` n'existe pas encore ;
-- il sert aussi au bouton **Réinitialiser** de l'onglet Import / Export ;
-- il est suivi par git (contrairement à `data/`), donc livré avec le module. Il contient aujourd'hui les 8 thèmes
-  et un écran ; pour fournir d'autres éléments par défaut (scènes, affichages, bandeaux, presets), il suffit d'y déposer leurs
-  fichiers JSON, par exemple ceux d'un export, dans le sous-dossier correspondant (et de les ajouter à `order` dans `default/meta.json`) ;
-- les images de `default/media/` sont copiées dans `data/media/` à la création et à la réinitialisation.
-
+- **Éléments Default** : le dossier `default/` du module (suivi par git, donc livré avec lui) contient les thèmes, scènes,
+  affichages, bandeaux et presets fournis, au format JSON (`meta.json`, `themes/`, `scenes/`, `displays/`, `banners/`,
+  `presets/`, `screens/`, `media/`). Ils apparaissent dans les listes avec la pastille **Default** et sont **en lecture seule**
+  (le serveur refuse aussi leur modification et leur suppression). Pour en fournir d'autres, il suffit d'y déposer leurs
+  fichiers JSON (par exemple ceux d'un export) dans le sous-dossier correspondant, et de les ajouter à `order` dans `default/meta.json`.
+- **Éléments personnalisés** : on personnalise un Default avec **Dupliquer**. La copie est enregistrée en JSON dans la table
+  Ianseo `ModulesParameters` (module `VideoDirector`, une ligne par élément : paramètre `sc.<id>` pour une scène, `th.` thème,
+  `di.` affichage, `ba.` bandeau, `pr.` preset ; `o.<code>` pour l'ordre), **propre à chaque concours** (`MpTournament`) :
+  elle suit la base du concours (sauvegarde, export…). Les identifiants sont limités à 27 caractères (limite de 30 du nom de paramètre).
+  Un élément personnalisé de même identifiant qu'un Default le remplace ; le supprimer fait réapparaître le Default.
+- **Concours actif** : commun à tous les écrans (les écrans sont publics, sans session Ianseo) ; c'est le concours ouvert
+  dans la régie. Au changement de concours, les éléments personnalisés du nouveau concours sont chargés ; un écran dont la scène
+  ou le thème n'existe pas dans ce concours est remis à zéro.
+- **Fichiers restant dans `data/`** (exclu de git) : les écrans (`screens/`), l'état de pilotage et la révision (`meta.json`),
+  les clients connectés (`seen_N.json`), le cache des noms de machine (`hosts.json`) et les images (`media/`).
+- **Nettoyage automatique de `data/`** : au plus une fois par jour (déclenché à l'arrivée sur la page principale de la régie, mémorisé dans `data/.clean`), le module supprime les fichiers temporaires abandonnés (> 1 h), les fichiers « clients connectés » (`seen_N`) des écrans supprimés ou inactifs depuis plus de 7 jours (ancien format `.txt` compris), les noms de machine en cache depuis plus de 30 jours et les images de plus de 30 jours qui ne sont utilisées par aucun élément (Default, ou personnalisé de n'importe quel concours). Les sauvegardes de migration (`data/_migre_fichiers/`) ne sont jamais supprimées automatiquement.
+- **Migration** : à la première ouverture après la mise à jour, les anciens fichiers de `data/` (scènes, thèmes…) différents des
+  Default sont copiés dans `ModulesParameters` pour le concours actif, puis déplacés dans `data/_migre_fichiers/` (sauvegarde).
+- Les images de `default/media/` sont copiées dans `data/media/` à la création.
 ## Fonctionnement technique
 
-- **Données de la régie** : un fichier JSON par élément dans `data/` (`themes/`, `scenes/`, `displays/`,
-  `banners/`, `screens/`, `media/` pour les images, `meta.json` pour l'ordre et la révision). Ce dossier est
-  exclu de git. Les écritures sont atomiques et protégées par un verrou.
+- **Données de la régie** : voir [Configuration par défaut et personnalisée](#configuration-par-défaut-et-personnalisée). Les écritures sont atomiques et protégées par un verrou (`data/.lock`).
 - **Mise à jour des écrans** : flux d'événements (SSE) sur `player_api.php` ; les aperçus de la régie interrogent
   le serveur toutes les 2 secondes pour ne pas saturer les connexions du navigateur.
 - **Données Ianseo** : `data_api.php`, en lecture seule, réutilise les classements calculés par Ianseo

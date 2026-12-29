@@ -62,6 +62,7 @@
               choices: [['rank', 'Rang'], ['name', 'Équipe / archer'], ['club', 'Club (individuel)'], ['played', 'Matchs joués'], ['wdl', 'Victoires - nuls - défaites'], ['points', 'Points'], ['tb', 'Départage']] },
             { key: 'animation', label: 'Animation', type: 'select', default: 'advance', options: [['advance', 'Les équipes avancent de tour en tour'], ['phases', 'Les tours apparaissent l\'un après l\'autre'], ['none', 'Aucune']], when: ['view', ['rounds', 'matches']] },
             { key: 'anim_ms', label: 'Délai entre tours (ms)', type: 'number', default: 600, when: ['view', ['rounds', 'matches']] },
+            { key: 'show_header', label: 'En-têtes de colonnes', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']], when: ['view', 'standings'] },
             { key: 'show_logo', label: 'Logo (s\'il existe)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'top3', label: 'Mettre en évidence le top 3', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']], when: ['view', 'standings'] },
             { key: 'refresh', label: 'Rafraîchir toutes les (s)', type: 'number', default: 20 }
@@ -255,13 +256,13 @@
             defs: function (d, k) {
                 if (!matches) {
                     return {
-                        rank: { w: [VD.px(90, k)], cell: function (r) { return [{ t: r.rank, cls: 'c-rank' }]; } },
-                        name: { w: ['minmax(0,1.5fr)'], cell: function (r) { return [team ? { t: r.name, cls: 'c-name', club: true, logo: r.logo ? r.ccode : '' } : { t: r.name, cls: 'c-name' }]; } },
-                        club: { w: ['minmax(0,0.9fr)'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
-                        played: { w: [VD.px(120, k)], cell: function (r) { return [{ t: r.played + ' J', cls: 'c-dist' }]; } },
-                        wdl: { w: [VD.px(250, k)], cell: function (r) { return [{ t: r.won + ' V · ' + r.drawn + ' N · ' + r.lost + ' D', cls: 'c-dist' }]; } },
-                        points: { w: [VD.px(150, k)], cell: function (r) { return [{ t: r.points + ' pts', cls: 'c-score' }]; } },
-                        tb: { w: [VD.px(230, k)], cell: function (r) { return [{ t: (r.lv && r.lv.tb_label ? r.lv.tb_label + ' ' : '') + r.tb, cls: 'c-dist' }]; } }
+                        rank: { w: [VD.px(90, k)], h: ['Rang'], cell: function (r) { return [{ t: r.rank, cls: 'c-rank' }]; } },
+                        name: { w: ['minmax(0,1.5fr)'], h: [team ? 'Équipe' : 'Archer'], cell: function (r) { return [team ? { t: r.name, cls: 'c-name', club: true, logo: r.logo ? r.ccode : '' } : { t: r.name, cls: 'c-name' }]; } },
+                        club: { w: ['minmax(0,0.9fr)'], h: ['Club'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
+                        played: { w: [VD.px(120, k)], h: ['Joués'], hr: true, cell: function (r) { return [{ t: r.played + ' J', cls: 'c-dist' }]; } },
+                        wdl: { w: [VD.px(250, k)], h: ['V · N · D'], hr: true, cell: function (r) { return [{ t: r.won + ' V · ' + r.drawn + ' N · ' + r.lost + ' D', cls: 'c-dist' }]; } },
+                        points: { w: [VD.px(150, k)], h: ['Points'], hr: true, cell: function (r) { return [{ t: r.points + ' pts', cls: 'c-score' }]; } },
+                        tb: { w: [VD.px(230, k)], h: ['Départage'], hr: true, cell: function (r) { return [{ t: (r.lv && r.lv.tb_label ? r.lv.tb_label + ' ' : '') + r.tb, cls: 'c-dist' }]; } }
                     };
                 }
                 /** Cellule du nom d'un côté du match, mise en évidence si vainqueur. */

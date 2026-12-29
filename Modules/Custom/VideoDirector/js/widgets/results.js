@@ -17,6 +17,7 @@
             { key: 'row_height', label: 'Hauteur de ligne (défilement, px)', type: 'number', default: 64 },
             { key: 'columns', label: 'Colonnes (ordre)', type: 'columns', default: ['rank', 'name', 'club', 'dists', 'score'],
               choices: [['rank', 'Rang'], ['name', 'Archer'], ['club', 'Club'], ['dists', 'Score par distance'], ['tens', '10 / X'], ['avg', 'Moyenne par flèche'], ['score', 'Total']] },
+            { key: 'show_header', label: 'En-têtes de colonnes', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
             { key: 'show_logo', label: 'Logo du club (s\'il existe)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'show_live', label: 'Pastille verte : archer en train de tirer (points saisis, feuille de marque non validée)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'top3', label: 'Mettre en évidence le top 3', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
@@ -38,15 +39,15 @@
     /** Définition des colonnes disponibles (rang, nom, club, distances, moyenne, total...) à la taille donnée. */
     function defs(d, k) {
         var nd = d.ndist;
-        var dw = []; for (var i = 0; i < nd; i++) dw.push(VD.px(130, k));
+        var dw = [], dh = []; for (var i = 0; i < nd; i++) { dw.push(VD.px(130, k)); dh.push('Dist. ' + (i + 1)); }
         return {
-            rank: { w: [VD.px(90, k)], cell: function (r) { return [{ t: r.rank, cls: 'c-rank' }]; } },
-            name: { w: ['minmax(0,1.5fr)'], cell: function (r) { return [{ t: r.name, cls: 'c-name', live: !!r.live }]; } },
-            club: { w: ['minmax(0,0.7fr)'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
-            dists: nd > 1 ? { w: dw, cell: function (r) { return r.dists.map(function (s) { return { t: s, cls: 'c-dist' }; }); } } : null,
-            tens: { w: [VD.px(130, k)], cell: function (r) { return [{ t: r.gold + ' / ' + r.xnine, cls: 'c-dist' }]; } },
-            avg: { w: [VD.px(120, k)], cell: function (r) { return [{ t: r.hits > 0 ? (r.score / r.hits).toFixed(2).replace('.', ',') : '–', cls: 'c-dist' }]; } },
-            score: { w: [VD.px(140, k)], cell: function (r) { return [{ t: r.score, cls: 'c-score' }]; } }
+            rank: { w: [VD.px(90, k)], h: ['Rang'], cell: function (r) { return [{ t: r.rank, cls: 'c-rank' }]; } },
+            name: { w: ['minmax(0,1.5fr)'], h: ['Archer'], cell: function (r) { return [{ t: r.name, cls: 'c-name', live: !!r.live }]; } },
+            club: { w: ['minmax(0,0.7fr)'], h: ['Club'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
+            dists: nd > 1 ? { w: dw, h: dh, hr: true, cell: function (r) { return r.dists.map(function (s) { return { t: s, cls: 'c-dist' }; }); } } : null,
+            tens: { w: [VD.px(130, k)], h: [VD.tensLabel(d)], hr: true, cell: function (r) { return [{ t: r.gold + ' / ' + r.xnine, cls: 'c-dist' }]; } },
+            avg: { w: [VD.px(120, k)], h: ['Moy.'], hr: true, cell: function (r) { return [{ t: r.hits > 0 ? (r.score / r.hits).toFixed(2).replace('.', ',') : '–', cls: 'c-dist' }]; } },
+            score: { w: [VD.px(140, k)], h: ['Total'], hr: true, cell: function (r) { return [{ t: r.score, cls: 'c-score' }]; } }
         };
     }
 

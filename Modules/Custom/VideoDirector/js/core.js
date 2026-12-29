@@ -260,12 +260,15 @@ VD.data = function (params) {
     });
 };
 
+/** Libellé de la colonne des 10 et X : celui d'Ianseo pour le concours (réponse de l'API ou méta), « 10 / X » à défaut. */
+VD.tensLabel = function (d) { return ((d && d.golds) || '10') + ' / ' + ((d && d.xnine) || 'X'); };
+
 /** Indique si une réponse de l'API ne contient aucune donnée à afficher (listes, tableaux, podiums, programme). */
 VD.dataEmpty = function (params, d) {
     if (!d || d.status !== 'ok') return false;
     switch (params.type) {
         case 'results': case 'results_cat': return !(d.groups || []).some(function (g) { return g.rows && g.rows.length; });
-        case 'startlist': return !(d.rows || []).length;
+        case 'startlist': case 'live': return !(d.rows || []).length;
         case 'bracket': case 'podium': return !(d.events || []).some(function (e) { return e.known; });
         case 'schedule': return !(d.days || []).length;
         case 'rr': return !(d.events || []).some(function (e) { return e.levels.some(function (l) { return l.groups.some(function (g) { return g.participants.length; }); }); });

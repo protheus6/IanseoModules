@@ -44,20 +44,38 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (j) { S = j.state; sortByName(S); S.scenes.forEach(function (sc) { (sc.steps || []).forEach(function (st) { if (!st.options || Array.isArray(st.options)) st.options = {}; }); }); VD.displays = S.displays || []; VD.banners = S.banners || []; seen = j.seen; clients = j.clients || {}; srvOffset = j.now - Date.now(); if (!quiet) refresh(); return j; })
             .catch(function (e) { toast(e.message, true); throw e; });
     }
-    /** Trie par nom (sans tenir compte de la casse ni des accents) les listes affichées : scènes, affichages, bandeaux, presets et thèmes. */
+    /** Trie les listes (éléments Default d'abord, puis par nom sans tenir compte de la casse ni des accents) affichées : scènes, affichages, bandeaux, presets et thèmes. */
     function sortByName(st) {
         ['scenes', 'displays', 'banners', 'presets', 'themes'].forEach(function (k) {
-            if (st[k]) st[k].sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'fr', { sensitivity: 'base', numeric: true }); });
+            if (st[k]) st[k].sort(function (a, b) { return (b.default ? 1 : 0) - (a.default ? 1 : 0) || String(a.name || '').localeCompare(String(b.name || ''), 'fr', { sensitivity: 'base', numeric: true }); });
         });
     }
     /** Duplique un élément (scène, affichage, bandeau, preset ou thème) tel qu'il est dans l'éditeur : copie renommée « (copie) », enregistrée aussitôt puis sélectionnée. */
     function duplicate(action, key, prefix, draft, select) {
         var copy = clone(draft);
-        delete copy._src;
+        delete copy._src; delete copy.default;
         copy.id = uid(prefix);
         copy.name = (copy.name || '') + ' (copie)';
         var body = { action: action }; body[key] = copy;
         call(body, true).then(function () { select(copy.id); toast('Copie créée : ' + copy.name); refresh(); });
+    }
+    /** Ajoute la pastille « Default » aux éléments Default d'une liste (les éléments suivent l'ordre de la liste affichée). */
+    function tagList(list, items) {
+        var els = list.querySelectorAll('.it');
+        items.forEach(function (x, i) { if (x.default && els[i]) els[i].appendChild(h('span', { class: 'vd-tag', text: 'Default' })); });
+    }
+    /** Éditeur en lecture seule pour un élément Default : champs désactivés, seul « Dupliquer » reste actif (les aperçus restent utilisables). */
+    function lockDefault(ed, d) {
+        if (!d || !d.default) return;
+        ed.classList.add('vd-ro');
+        Array.prototype.forEach.call(ed.querySelectorAll('input,select,textarea,button'), function (c) {
+            if (c.closest('.vd-prev-sticky, .vd-prev, .vd-fold')) return;
+            var bar = c.closest('.vd-bar'), t = c.textContent || '';
+            if (bar && /^Dupliquer/.test(t)) return;
+            if (bar && (c.classList.contains('pri') || c.classList.contains('dng') || c.id === 'vd-addw' || /^\+ Ajouter/.test(t))) { c.style.display = 'none'; return; }
+            c.disabled = true;
+        });
+        ed.insertBefore(h('div', { class: 'vd-ro-note', text: 'Élément Default : lecture seule. Cliquez sur « Dupliquer » pour créer votre propre version, modifiable et propre à ce concours.' }), ed.firstChild);
     }
     /** Envoie une commande de pilotage (scène, pas, bandeau...) à un écran ou à tous. */
     function cmd(screen, c, args) { return call({ action: 'cmd', screen: screen, cmd: c, args: args || {} }); }
@@ -176,7 +194,7 @@ document.addEventListener('DOMContentLoaded', function () {
         pane.innerHTML = '';
         xferBuilt = true;
 
-        var tree = selTree(function (k) { return S[k]; });
+        var tree = selTree(function (k) { return (S[k] || []).filter(function (x) { return !x.default; }); });
         var exp = h('div', { class: 'vd-panel' }, [
             h('h3', { text: 'Exporter' }),
             h('p', { class: 'vd-xf-help', text: 'Sauvegarde dans un fichier la configuration cochée (tout ou partie). Les images téléversées utilisées par les éléments sont incluses. L\'état en cours des écrans (page noire, bandeau affiché…) n\'est pas exporté.' }),
@@ -221,7 +239,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var resetChecks = {};
         var resetBox = h('div', { class: 'vd-xf-reset' }, [
             h('h3', { text: 'Réinitialiser' }),
-            h('p', { class: 'vd-xf-help', text: 'Remplace les types cochés par la configuration par défaut fournie avec le module (dossier default/). Les éléments actuels de ces types sont supprimés.' }),
+            h('p', { class: 'vd-xf-help', text: 'Supprime, pour ce concours, les éléments personnalisés des types cochés : seuls les éléments Default (dossier default/ du module) restent. Pour les écrans, la configuration par défaut est restaurée.' }),
             h('div', { class: 'vd-xf-kinds' }, KIND_ORDER.map(function (k) {
                 var cb = h('input', { type: 'checkbox' });
                 cb.checked = true; resetChecks[k] = cb;
@@ -230,7 +248,7 @@ document.addEventListener('DOMContentLoaded', function () {
             h('div', { class: 'vd-row' }, [h('button', { class: 'dng', text: '↺ Réinitialiser la configuration', onclick: function () {
                 var kinds = KIND_ORDER.filter(function (k) { return resetChecks[k].checked; });
                 if (!kinds.length) { toast('Cochez au moins un type', true); return; }
-                if (!confirm('Remplacer par la configuration par défaut : ' + kinds.map(function (k) { return KIND_LABEL[k].replace(/ \(.*\)/, ''); }).join(', ') + ' ?\n\nLes éléments actuels de ces types seront SUPPRIMÉS. Pensez à exporter une sauvegarde avant.')) return;
+                if (!confirm('Supprimer les éléments personnalisés de ce concours : ' + kinds.map(function (k) { return KIND_LABEL[k].replace(/ \(.*\)/, ''); }).join(', ') + ' ?\n\nVos copies personnalisées de ces types seront SUPPRIMÉES (les éléments Default restent). Pensez à exporter une sauvegarde avant.')) return;
                 call({ action: 'reset', kinds: kinds }).then(function () { toast('Configuration réinitialisée'); xferBundle = null; renderTransfer(); });
             } })])
         ]);
@@ -609,7 +627,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (f.type === 'columns') {
             var enabled = Array.isArray(value) && value.length ? value.slice() : f.default.slice();
             var wrap = h('div', { style: 'border:1px solid #9ab;border-radius:4px;padding:4px 8px;background:#fff' });
-            var label = {}; f.choices.forEach(function (c) { label[c[0]] = c[1]; });
+            var label = {}; f.choices.forEach(function (c) { label[c[0]] = (c[0] === 'tens' && META.golds) ? VD.tensLabel(META) : c[1]; });
             /** Ordre complet des colonnes : cochées d'abord, puis les autres. */
             function order() { return enabled.concat(f.choices.map(function (c) { return c[0]; }).filter(function (k) { return enabled.indexOf(k) < 0; })); }
             /** Affiche la liste des colonnes avec cases à cocher et boutons de déplacement. */
@@ -679,6 +697,7 @@ document.addEventListener('DOMContentLoaded', function () {
         S.scenes.forEach(function (sc) {
             list.appendChild(h('div', { class: 'it' + (sceneSel === sc.id ? ' on' : ''), text: sc.name + ' (' + VD.activeSteps(sc).length + (VD.activeSteps(sc).length !== sc.steps.length ? '/' + sc.steps.length : '') + ')', onclick: function () { sceneSel = sc.id; sceneDraft = null; renderScenes(false); } }));
         });
+        tagList(list, S.scenes);
         var ed = h('div', { class: 'vd-panel' });
         pane.appendChild(h('div', { class: 'vd-split' }, [list, ed]));
         if (!sceneDraft) { ed.appendChild(h('p', { text: 'Créez une scène pour commencer.' })); return; }
@@ -779,6 +798,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (confirm('Supprimer cette scène ?')) call({ action: 'scene_delete', id: d.id }, true).then(function () { sceneDraft = null; sceneSel = null; refresh(); });
             } })
         ]));
+        lockDefault(ed, d);
         showPrev();
     }
 
@@ -799,6 +819,7 @@ document.addEventListener('DOMContentLoaded', function () {
             dispSel = '__new'; renderDisplays(true);
         } })]);
         all.forEach(function (x) { list.appendChild(h('div', { class: 'it' + (dispSel === x.id ? ' on' : ''), text: x.name, onclick: function () { dispSel = x.id; dispDraft = null; renderDisplays(false); } })); });
+        tagList(list, all);
         var ed = h('div', { class: 'vd-panel' });
         pane.appendChild(h('div', { class: 'vd-split' }, [list, ed]));
         var d = dispDraft;
@@ -903,6 +924,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (confirm('Supprimer cet affichage ?')) call({ action: 'display_delete', id: d.id }, true).then(function () { dispDraft = null; dispSel = null; refresh(); });
             } })
         ]));
+        lockDefault(ed, d);
         showPrev();
     }
 
@@ -922,6 +944,7 @@ document.addEventListener('DOMContentLoaded', function () {
             preDraft = { id: uid('pre'), name: 'Nouveau preset', entries: [], _src: '__new' }; preSel = '__new'; renderPresets(true);
         } })]);
         all.forEach(function (x) { list.appendChild(h('div', { class: 'it' + (preSel === x.id ? ' on' : ''), text: x.name, onclick: function () { preSel = x.id; preDraft = null; renderPresets(false); } })); });
+        tagList(list, all);
         var ed = h('div', { class: 'vd-panel' });
         pane.appendChild(h('div', { class: 'vd-split' }, [list, ed]));
         var d = preDraft;
@@ -958,6 +981,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (confirm('Supprimer ce preset ?')) call({ action: 'preset_delete', id: d.id }, true).then(function () { preDraft = null; preSel = null; refresh(); });
             } })
         ]));
+        lockDefault(ed, d);
     }
 
     var banSel = null, banDraft = null;
@@ -977,6 +1001,7 @@ document.addEventListener('DOMContentLoaded', function () {
             banDraft = Object.assign(clone(BAN_DEFAULT), { id: uid('ban'), _src: '__new' }); banSel = '__new'; renderBanners(true);
         } })]);
         all.forEach(function (x) { list.appendChild(h('div', { class: 'it' + (banSel === x.id ? ' on' : ''), text: x.name, onclick: function () { banSel = x.id; banDraft = null; renderBanners(false); } })); });
+        tagList(list, all);
         var ed = h('div', { class: 'vd-panel' });
         pane.appendChild(h('div', { class: 'vd-split' }, [list, ed]));
         var d = banDraft;
@@ -1029,6 +1054,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (confirm('Supprimer ce bandeau ?')) call({ action: 'banner_delete', id: d.id }, true).then(function () { banDraft = null; banSel = null; refresh(); });
             } })
         ]));
+        lockDefault(ed, d);
         showPrev();
     }
 
@@ -1046,6 +1072,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var t = clone(themeDraft || S.themes[0]); t.id = uid('theme'); t.name = 'Nouveau thème'; t._src = '__new'; themeDraft = t; themeSel = '__new'; renderThemes(true);
         } })]);
         S.themes.forEach(function (t) { list.appendChild(h('div', { class: 'it' + (themeSel === t.id ? ' on' : ''), text: t.name, onclick: function () { themeSel = t.id; themeDraft = null; renderThemes(false); } })); });
+        tagList(list, S.themes);
         var ed = h('div', { class: 'vd-panel' });
         pane.appendChild(h('div', { class: 'vd-split' }, [list, ed]));
         var d = themeDraft;
@@ -1083,6 +1110,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (confirm('Supprimer ce thème ?')) call({ action: 'theme_delete', id: d.id }, true).then(function () { themeDraft = null; themeSel = null; refresh(); });
             } })
         ]));
+        lockDefault(ed, d);
         showPrev();
     }
 

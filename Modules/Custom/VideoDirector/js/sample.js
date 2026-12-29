@@ -59,6 +59,17 @@
         });
         return { status: 'ok', rows: rows };
     }
+    /** Données d'exemple du score en direct : archers avec la volée en cours (certaines flèches pas encore saisies). */
+    function live() {
+        var vals = ['X', '10', '9', '9', '8', '7', '6', 'M', '10'], pts = { X: 10, M: 0 };
+        var rows = ARCHERS.map(function (a, i) {
+            var arr = [vals[(i * 2) % 9], vals[(i * 3 + 1) % 9], i % 3 === 0 ? '' : vals[(i + 4) % 9]];
+            var ea = arr.reduce(function (s, v) { return s + (v === '' ? 0 : (v in pts ? pts[v] : +v)); }, 0), end = 3 + (i % 6), ds = end * 25 - (i % 5) * 3;
+            return { id: i + 1, session: 1, target: (1 + Math.floor(i / 4)) + 'ABCD'.charAt(i % 4), tnum: 1 + Math.floor(i / 4), name: a[0], club: a[1], ccode: '', logo: 0, cat: 'CL S1H', catcode: 'CL|SH', catname: 'Arc Classique - Senior 1 Homme', cord: 1,
+                arrows: arr, end: end, ends: 10, enda: ea, dist: 1, dscore: ds, score: ds, gold: 2 + (i % 5), xnine: i % 3, last: 0 };
+        });
+        return { status: 'ok', rows: rows, narrows: 3, ndist: 1 };
+    }
     /** Données d'exemple d'un programme sur un jour. */
     function schedule() {
         var t = new Date(), d = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
@@ -93,6 +104,7 @@
         if (params.type === 'bracket') return bracket();
         if (params.type === 'podium') return podium();
         if (params.type === 'startlist') return startlist();
+        if (params.type === 'live') return live();
         if (params.type === 'schedule') return schedule();
         if (params.type === 'rr') return rr(+params.team);
         if (params.type === 'results_cat') return results(3);

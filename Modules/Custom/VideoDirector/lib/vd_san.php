@@ -8,7 +8,7 @@
  * @param mixed $s
  * @return string
  */
-function vd_clean_id($s) { return preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$s); }
+function vd_clean_id($s) { return substr(preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$s), 0, 27); }
 /**
  * Génère un nouvel identifiant unique avec un préfixe.
  *
@@ -195,6 +195,7 @@ function vd_san_display($d) {
 function vd_put(&$s, $kind, $new) {
     if (!isset($s[$kind])) $s[$kind] = array();
     $i = vd_find($s[$kind], $new['id']);
+    if ($i >= 0) vd_guard_default($s, $kind, $new['id']);
     if ($i >= 0) $s[$kind][$i] = $new; else $s[$kind][] = $new;
 }
 

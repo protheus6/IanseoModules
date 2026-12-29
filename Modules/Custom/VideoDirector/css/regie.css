@@ -26,6 +26,11 @@
 .vd-split { display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
 .vd-list { background: #fff; border: 1px solid #c6d2de; border-radius: 8px; padding: 8px; }
 .vd-list .it { padding: 8px 10px; border-radius: 5px; cursor: pointer; }
+.vd-tag { display: inline-block; margin-left: 8px; padding: 0 7px; font-size: 11px; line-height: 17px; border-radius: 9px; background: #d8e4f0; color: #10568c; vertical-align: middle; }
+.vd-list .it.on .vd-tag { background: #fff; }
+.vd-ro-note { background: #fff7df; border: 1px solid #f0d58a; padding: 8px 10px; border-radius: 6px; margin-bottom: 8px; }
+.vd-ro .vd-handle { display: none; }
+.vd-ro .vd-fields, .vd-ro .vd-step-fields { pointer-events: none; opacity: .85; }
 .vd-list .it:hover { background: #eef3f8; } .vd-list .it.on { background: #10568c; color: #fff; }
 .vd-panel { background: #fff; border: 1px solid #c6d2de; border-radius: 8px; padding: 14px; }
 .vd-step { border: 1px solid #c6d2de; border-radius: 6px; padding: 10px; margin: 10px 0; background: #f9fbfd; }

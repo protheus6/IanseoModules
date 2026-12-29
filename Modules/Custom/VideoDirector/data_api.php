@@ -18,6 +18,10 @@ if ($tourId <= 0) {
     exit;
 }
 $T = StrSafe_DB($tourId);
+/* libellés des 10 et X du concours (ils varient selon le type : 10 / 9, 10+X / X, X / 10, 11 / 10...) : ceux d'Ianseo, jamais écrits en dur */
+$goldsLbl = '10'; $xnineLbl = 'X';
+$q = safe_r_sql("SELECT ToGolds, ToXNine FROM Tournament WHERE ToId=$T");
+if ($r = safe_fetch($q)) { if (trim($r->ToGolds) !== '') $goldsLbl = trim($r->ToGolds); if (trim($r->ToXNine) !== '') $xnineLbl = trim($r->ToXNine); }
 $type = (string)($_GET['type'] ?? 'meta');
 
 $events = array();
@@ -112,7 +116,7 @@ switch ($type) {
             LEFT JOIN Classes C ON C.ClId=En.EnClass AND C.ClTournament=En.EnTournament
             WHERE En.EnTournament=$T ORDER BY D.DivViewOrder, C.ClViewOrder");
         while ($r = safe_fetch($q)) $categories[] = array('code' => $r->dv . '|' . $r->cl, 'name' => trim($r->dd . ' - ' . $r->cd), 'div' => array($r->dv), 'cls' => array($r->cl));
-        echo json_encode(array('status' => 'ok', 'events' => vd_events($T), 'team_events' => vd_events($T, 1), 'divisions' => $divs, 'classes' => $cls, 'categories' => $categories, 'sessions' => $sessions));
+        echo json_encode(array('status' => 'ok', 'events' => vd_events($T), 'team_events' => vd_events($T, 1), 'divisions' => $divs, 'classes' => $cls, 'categories' => $categories, 'sessions' => $sessions, 'golds' => $goldsLbl, 'xnine' => $xnineLbl));
         break;
 
     case 'results':
@@ -148,7 +152,7 @@ switch ($type) {
             unset($row);
         }
         unset($g);
-        echo json_encode(array('status' => 'ok', 'ndist' => $nd, 'groups' => array_values($groups)));
+        echo json_encode(array('status' => 'ok', 'ndist' => $nd, 'golds' => $goldsLbl, 'xnine' => $xnineLbl, 'groups' => array_values($groups)));
         break;
 
     case 'results_cat':
@@ -185,7 +189,7 @@ switch ($type) {
             unset($row);
         }
         unset($g);
-        echo json_encode(array('status' => 'ok', 'ndist' => $nd, 'groups' => array_values($groups)));
+        echo json_encode(array('status' => 'ok', 'ndist' => $nd, 'golds' => $goldsLbl, 'xnine' => $xnineLbl, 'groups' => array_values($groups)));
         break;
     case 'bracket':
         $team = !empty($_GET['team']) ? 1 : 0;
@@ -311,6 +315,96 @@ switch ($type) {
             );
         }
         echo json_encode(array('status' => 'ok', 'rows' => $rows));
+        break;
+
+    case 'live':
+        /* Score en direct : flèches de la volée en cours, scores de volée, de distance et total, 10/X. Les flèches saisies dans ISK mais pas encore importées (table IskData) complètent celles déjà enregistrées (Qualifications), comme le fait l'import d'ISK. */
+        require_once('Common/Lib/ArrTargets.inc.php');
+        $session = (int)($_GET['session'] ?? 0);
+        $nd = 1;
+        $q = safe_r_sql("SELECT ToNumDist FROM Tournament WHERE ToId=$T");
+        if ($r = safe_fetch($q)) $nd = max(1, min(8, (int)$r->ToNumDist));
+        $di = array();
+        $maxArr = 1;
+        $q = safe_r_sql("SELECT DiSession, DiDistance, DiEnds, DiArrows FROM DistanceInformation WHERE DiTournament=$T AND DiType='Q'");
+        while ($r = safe_fetch($q)) { $di[(int)$r->DiSession][(int)$r->DiDistance] = array((int)$r->DiEnds, (int)$r->DiArrows); $maxArr = max($maxArr, (int)$r->DiArrows); }
+        $isk = array();
+        $iskAt = array();
+        $q = safe_r_sql("SELECT IskDtTargetNo k, IskDtDistance d, IskDtEndNo e, IskDtArrowstring s, IskDtUpdate u FROM IskData WHERE IskDtTournament=$T AND IskDtType='Q' AND IskDtMatchNo=0 AND IskDtEvent='' AND IskDtTeamInd=0");
+        while ($r = safe_fetch($q)) {
+            $isk[$r->k][(int)$r->d][(int)$r->e] = (string)$r->s;
+            $iskAt[$r->k] = max($iskAt[$r->k] ?? 0, (int)strtotime($r->u));
+        }
+        $cols = '';
+        for ($i = 1; $i <= $nd; $i++) {
+            $cols .= ", Q.QuD{$i}Arrowstring a$i"
+                . ", IF(IFNULL(TF.TfGoldsChars$i,'')='', IF(IFNULL(TF.TfGoldsChars,'')='', T.ToGoldsChars, TF.TfGoldsChars), TF.TfGoldsChars$i) g$i"
+                . ", IF(IFNULL(TF.TfXNineChars$i,'')='', IF(IFNULL(TF.TfXNineChars,'')='', T.ToXNineChars, TF.TfXNineChars), TF.TfXNineChars$i) x$i";
+        }
+        $where = "En.EnTournament=$T AND Q.QuTarget>0";
+        if ($session > 0) $where .= " AND Q.QuSession=$session";
+        if ($catIn !== '') $where .= " AND CONCAT(En.EnDivision,'|',En.EnClass) IN ($catIn)";
+        $sql = "SELECT Q.QuSession ses, Q.QuTarget tg, Q.QuLetter lt, Q.QuId qid, Q.QuTimestamp ts, En.EnFirstName fam, En.EnName giv, En.EnDivision div_, En.EnClass cl, D.DivDescription dd, Cl.ClDescription cd, (IFNULL(D.DivViewOrder,0)*1000+IFNULL(Cl.ClViewOrder,0)) cord,
+                C.CoName club, C.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=C.CoCode AND FL.FlTournament=C.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo $cols
+            FROM Qualifications Q
+            JOIN Entries En ON En.EnId=Q.QuId
+            JOIN Tournament T ON T.ToId=En.EnTournament
+            LEFT JOIN TargetFaces TF ON TF.TfId=En.EnTargetFace AND TF.TfTournament=En.EnTournament
+            LEFT JOIN Divisions D ON D.DivId=En.EnDivision AND D.DivTournament=En.EnTournament
+            LEFT JOIN Classes Cl ON Cl.ClId=En.EnClass AND Cl.ClTournament=En.EnTournament
+            LEFT JOIN Countries C ON C.CoId=En.EnCountry AND C.CoTournament=En.EnTournament
+            WHERE $where
+            ORDER BY Q.QuSession, Q.QuTarget, Q.QuLetter";
+        $rows = array();
+        $q = safe_r_sql($sql);
+        while ($r = safe_fetch($q)) {
+            $ses = (int)$r->ses;
+            $key = $ses . '.' . $r->tg . $r->lt;
+            $total = 0; $gT = 0; $xT = 0;
+            $curD = 0; $curE = 0; $curEnds = 0; $curStr = ''; $curDs = 0;
+            for ($d = 1; $d <= $nd; $d++) {
+                if (!isset($di[$ses][$d])) continue;
+                list($ends, $arrows) = $di[$ses][$d];
+                if ($ends <= 0 || $arrows <= 0) continue;
+                if ($curD === 0) { $curD = $d; $curEnds = $ends; }
+                $str = str_pad((string)$r->{"a$d"}, $ends * $arrows);
+                foreach (($isk[$key][$d] ?? array()) as $e => $es) {
+                    if ($e < 1 || $e > $ends) continue;
+                    for ($i = 0; $i < $arrows; $i++) if (isset($es[$i]) && $es[$i] !== ' ') $str[($e - 1) * $arrows + $i] = $es[$i];
+                }
+                $G = str_split(strtoupper((string)$r->{"g$d"})); $X = str_split(strtoupper((string)$r->{"x$d"}));
+                $sc = 0; $hits = 0;
+                for ($p = 0, $n = strlen($str); $p < $n; $p++) {
+                    $u = strtoupper($str[$p]);
+                    if ($u === ' ' || !isset($LetterPoint[$u])) continue;
+                    $sc += (int)$LetterPoint[$u]['N'];
+                    $hits++;
+                    if (in_array($u, $G, true)) $gT++;
+                    if (in_array($u, $X, true)) $xT++;
+                }
+                $total += $sc;
+                if ($hits > 0) {
+                    $last = 1;
+                    for ($e = $ends; $e >= 1; $e--) if (trim(substr($str, ($e - 1) * $arrows, $arrows)) !== '') { $last = $e; break; }
+                    $curD = $d; $curEnds = $ends; $curE = $last; $curDs = $sc;
+                    $curStr = str_pad(substr($str, ($last - 1) * $arrows, $arrows), $arrows);
+                }
+            }
+            $arr = array(); $ea = 0;
+            for ($i = 0; $i < $maxArr; $i++) {
+                $ch = ($curStr !== '' && isset($curStr[$i])) ? strtoupper($curStr[$i]) : ' ';
+                if ($ch !== ' ' && isset($LetterPoint[$ch])) { $arr[] = (string)$LetterPoint[$ch]['P']; $ea += (int)$LetterPoint[$ch]['N']; } else $arr[] = '';
+            }
+            $last = max((int)($iskAt[$key] ?? 0), (int)strtotime((string)$r->ts));
+            $rows[] = array(
+                'id' => (int)$r->qid, 'session' => $ses, 'target' => ((int)$r->tg) . (string)$r->lt, 'tnum' => (int)$r->tg,
+                'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo,
+                'cat' => trim($r->div_ . ' ' . $r->cl), 'catcode' => $r->div_ . '|' . $r->cl, 'catname' => trim($r->dd . ' - ' . $r->cd), 'cord' => (int)$r->cord,
+                'arrows' => $arr, 'end' => $curE, 'ends' => $curEnds, 'enda' => $ea, 'dist' => $curD, 'dscore' => $curDs,
+                'score' => $total, 'gold' => $gT, 'xnine' => $xT, 'last' => $last,
+            );
+        }
+        echo json_encode(array('status' => 'ok', 'rows' => $rows, 'narrows' => $maxArr, 'ndist' => $nd, 'golds' => $goldsLbl, 'xnine' => $xnineLbl));
         break;
 
     case 'podium':
