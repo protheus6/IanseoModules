@@ -433,7 +433,8 @@ document.addEventListener('DOMContentLoaded', function () {
             h('div', { class: 'vd-url' }, [h('a', { href: url, target: '_blank', text: url }), ' ',
                 h('button', { text: 'Copier', onclick: function () { navigator.clipboard && navigator.clipboard.writeText(url); toast('URL copiée'); } })]),
             h('div', { class: 'vd-row' }, [h('label', { text: 'Scène' }), c.scene, c.info]),
-            h('div', { class: 'vd-row' }, [h('label', { text: 'Affichage' }), c.power = h('button', { onclick: function () { cmd(sc.id, 'blank', { on: !c.off }); } })]),
+            h('div', { class: 'vd-row' }, [h('label', { text: 'Affichage' }), c.power = h('button', { onclick: function () { cmd(sc.id, 'blank', { on: !c.off }); } }),
+                c.lite = h('button', { onclick: function () { cmd(sc.id, 'lite', { on: !c.liteOn }); } })]),
             h('div', { class: 'vd-row' }, [h('label', { text: 'Contrôle' }),
                 h('button', { text: '⏮', title: 'Pas précédent', onclick: function () { cmd(sc.id, 'prev'); } }),
                 c.hold,
@@ -473,7 +474,11 @@ document.addEventListener('DOMContentLoaded', function () {
         fillSelect(c.scene, S.scenes, sc.scene_id, true);
         fillSelect(c.theme, S.themes, sc.theme_id, false);
         c.off = !!sc.blank;
-        c.power.textContent = c.off ? '⏻ Rallumer l\'écran' : '⏻ Éteindre l\'écran (page noire)';
+        c.liteOn = !!sc.lite;
+        c.lite.textContent = c.liteOn ? '⚡ Mode lite : activé' : '⚡ Mode lite';
+        c.lite.className = c.liteOn ? 'on' : '';
+        c.lite.title = 'Mode allégé pour les navigateurs peu puissants : transitions et effets coûteux (flou, ombres, halos, rotations) remplacés par des équivalents légers, défilement à 30 images/s. Peut aussi être forcé par l\'URL : player.php?s=N&lite=1 (ou lite=0 pour le désactiver).';
+        c.power.textContent = c.off ? '⏻ Rallumer l\'écran' : '⏻ Éteindre l\'écran';
         c.power.className = c.off ? 'dng on' : '';
         c.tile.classList.toggle('off', c.off);
         c.tname.textContent = sc.name + (c.off ? '  ·  ÉTEINT' : '');

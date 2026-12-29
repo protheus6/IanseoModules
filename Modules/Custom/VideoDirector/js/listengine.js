@@ -175,7 +175,7 @@
                     var cell = VD.el('div', (c.cls || '') + ' c-clubcell');
                     var slot = VD.el('span', 'c-logo');
                     if (c.logo) {
-                        var img = document.createElement('img');
+                        var img = Object.assign(document.createElement('img'), { decoding: 'async' });
                         img.src = VD.logoUrl(c.logo);
                         img.onerror = function () { img.remove(); };
                         slot.appendChild(img);
@@ -228,10 +228,13 @@
             var n = 0;
             (function run() {
                 if (!wrap.isConnected) { if (n++ < 30) requestAnimationFrame(run); return; }
+                /* une passe de lecture (un seul calcul de mise en page), puis une passe d'écriture : pas d'aller-retour lecture/écriture par cellule */
+                var cut = [];
                 Array.prototype.forEach.call(wrap.querySelectorAll('.c-name'), function (cell) {
                     var tx = cell.querySelector('.c-txt') || cell;
-                    if (tx.scrollWidth > tx.clientWidth + 1) { var s = shortName(tx.textContent); if (s) tx.textContent = s; }
+                    if (tx.scrollWidth > tx.clientWidth + 1) cut.push(tx);
                 });
+                cut.forEach(function (tx) { var s = shortName(tx.textContent); if (s) tx.textContent = s; });
             })();
         }
         /** Répartit les éléments sur une ou deux colonnes. */
@@ -338,12 +341,14 @@
             if (dist <= 2) return 0;
             var speed = Math.max(5, +o.scroll_speed || 50), pause = 2000, delay = scrollDelay();
             var total = delay + pause + dist / speed * 1000;
-            var t0 = performance.now();
+            var t0 = performance.now(), lastPaint = 0;
             /** Image d'animation : position selon le temps écoulé. */
             function frame(t) {
                 if (dead) return;
+                if (VD.lite && t - lastPaint < 33) { raf = requestAnimationFrame(frame); return; }
+                lastPaint = t;
                 var y = Math.max(0, Math.min(dist, (t - t0 - delay) / 1000 * speed));
-                m.wrap.style.transform = 'translateY(' + (-y) + 'px)';
+                m.wrap.style.transform = 'translate3d(0,' + (-y) + 'px,0)';
                 if (t - t0 < total) raf = requestAnimationFrame(frame);
             }
             raf = requestAnimationFrame(frame);
@@ -419,18 +424,20 @@
                 if (h <= vh + 2) { noScroll(); return; }
             }
             /* pas de bouclage : en bas de la liste on marque une pause, puis on rafraîchit les données (ou on passe au pas suivant) et on repart du haut */
-            var end = h - vh, speed = Math.max(5, +o.scroll_speed || 50), last = performance.now(), holdMs = scrollDelay(), holdUntil = last + holdMs, endMs = 2500;
+            var end = h - vh, speed = Math.max(5, +o.scroll_speed || 50), last = performance.now(), holdMs = scrollDelay(), holdUntil = last + holdMs, endMs = 2500, lastPaint = 0;
             if (cbands) cbands.forEach(function (cb) { cb.all = cb.bounds; });
             /** Image d'animation du défilement : avance la position selon le temps écoulé. */
             function frame(t) {
                 if (dead) return;
                 if (t < holdUntil) { last = t; raf = requestAnimationFrame(frame); return; }
+                if (VD.lite && t - lastPaint < 33 && scrollY < end) { raf = requestAnimationFrame(frame); return; }
+                lastPaint = t;
                 if (scrollY >= end) {
                     /* fin de liste atteinte et pause écoulée */
                     /* pas réglé « fin de défilement » : on passe au pas suivant et la liste reste en bas pendant la transition */
                     if (ctx && ctx.untilEnd && ctx.finish) { finish(0); return; }
                     scrollY = 0; last = t; holdUntil = t + holdMs;
-                    wrap.style.transform = 'translateY(0px)';
+                    wrap.style.transform = 'translate3d(0,0,0)';
                     if (cbands) cbands.forEach(function (cb) { cb.shown = ''; VD.setLabel(cb.el, ''); cb.el.style.visibility = 'hidden'; });
                     load(false, true);
                     raf = requestAnimationFrame(frame);
@@ -438,7 +445,7 @@
                 }
                 scrollY = Math.min(end, scrollY + speed * (t - last) / 1000); last = t;
                 if (scrollY >= end) holdUntil = t + endMs;
-                wrap.style.transform = 'translateY(' + (-scrollY) + 'px)';
+                wrap.style.transform = 'translate3d(0,' + (-scrollY) + 'px,0)';
                 if (cbands) cbands.forEach(function (cb) {
                     var cur = '';
                     for (var bi = 0; bi < cb.all.length; bi++) if (cb.all[bi].pos <= scrollY + 1) cur = cb.all[bi].name;

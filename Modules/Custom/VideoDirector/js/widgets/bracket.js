@@ -60,7 +60,7 @@
         if (showLogo && hasLogo) {
             var slot = VD.el('span', 'bk-logo');
             if (s.logo) {
-                var img = document.createElement('img');
+                var img = Object.assign(document.createElement('img'), { decoding: 'async' });
                 img.src = VD.logoUrl(s.ccode);
                 img.onerror = function () { img.remove(); };
                 slot.appendChild(img);

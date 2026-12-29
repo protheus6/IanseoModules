@@ -173,7 +173,7 @@
         }
         [['tl', 'L', 'vd-fr-tl'], ['tr', 'R', 'vd-fr-tr'], ['b', 'B', 'vd-fr-b']].forEach(function (p) {
             if (!f[p[0]] || H[p[0]] <= 0) return;
-            var img = document.createElement('img');
+            var img = Object.assign(document.createElement('img'), { decoding: 'async' });
             img.className = 'vd-fr ' + p[2];
             img.onload = layout;
             img.onerror = function () { img.remove(); st[p[0]] = null; layout(); };

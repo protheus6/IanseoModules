@@ -77,7 +77,7 @@
         row.appendChild(VD.el('span', 'bk-case', s === m.a ? (m.target || '').replace(/^0+/, '') : ''));
         if (showLogo) {
             var slot = VD.el('span', 'bk-logo');
-            if (s.logo) { var img = document.createElement('img'); img.src = VD.logoUrl(s.ccode); img.onerror = function () { img.remove(); }; slot.appendChild(img); }
+            if (s.logo) { var img = Object.assign(document.createElement('img'), { decoding: 'async' }); img.src = VD.logoUrl(s.ccode); img.onerror = function () { img.remove(); }; slot.appendChild(img); }
             row.appendChild(slot);
         }
         var nameEl = VD.el('span', 'bk-name', s.known ? s.name : '—');

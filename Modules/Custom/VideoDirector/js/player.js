@@ -2,6 +2,9 @@
 (function () {
     var SCREEN = window.VD_SCREEN;
     var PREVIEW = /[?&]preview=1/.test(location.search);
+    /* mode lite : forcé par l'URL (lite=1 / lite=0), sinon réglage de l'écran dans la régie */
+    var LITE_URL = (/[?&]lite=(\w+)/.exec(location.search) || [])[1];
+    LITE_URL = LITE_URL === undefined ? null : !(LITE_URL === '0' || LITE_URL === 'false' || LITE_URL === 'off');
     var API = 'player_api.php?screen=' + SCREEN + (PREVIEW ? '&preview=1' : '');
     var stage = document.getElementById('vd-stage');
     var layersEl = document.getElementById('vd-layers');
@@ -50,7 +53,12 @@
         VD.banners = p.banners || [];
         var rv = p.screen.reveal || { n: 0, step: -1 };
         if (!VD.reveal || VD.reveal.n !== rv.n || VD.reveal.step !== rv.step || VD.reveal.at !== rv.at) { VD.reveal = rv; document.dispatchEvent(new Event('vd-reveal')); }
+        var firstApply = !document.body.classList.contains('vd-ready');
+        if (firstApply) document.body.classList.add('vd-first');
         document.body.classList.toggle('vd-off', !!p.screen.blank);
+        if (firstApply) { document.body.classList.add('vd-ready'); requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.remove('vd-first'); }); }); }
+        VD.lite = LITE_URL !== null ? LITE_URL : !!p.screen.lite;
+        document.body.classList.toggle('vd-lite', VD.lite);
         VD.applyTheme(stage, p.theme && p.theme.vars);
         VD.applyFrame(stage, layersEl, document.getElementById('vd-frame'), p.scene && p.scene.frame);
         syncOverlays(p.screen.overlays || []);

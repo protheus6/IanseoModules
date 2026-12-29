@@ -844,6 +844,9 @@ function vd_apply_command(&$screen, $state, $cmd, $args) {
         case 'blank':
             $screen['blank'] = !empty($args['on']);
             break;
+        case 'lite':
+            $screen['lite'] = !empty($args['on']);   // mode allégé (effets coûteux remplacés par des équivalents légers) pour les navigateurs peu puissants
+            break;
         case 'reveal':
             $rv = (isset($screen['reveal']) && is_array($screen['reveal']) && (int)($screen['reveal']['step'] ?? -1) === $cur) ? (int)$screen['reveal']['n'] : 0;
             $mode = (string)($args['mode'] ?? 'next');

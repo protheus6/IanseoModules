@@ -15,7 +15,7 @@
         if (p) {
             if (hasLogo && o.show_logo !== '0' && o.show_logo !== false) {
                 var lg = VD.el('div', 'pd-logo');
-                if (p.logo) { var img = document.createElement('img'); img.src = VD.logoUrl(p.ccode); img.onerror = function () { img.remove(); }; lg.appendChild(img); }
+                if (p.logo) { var img = Object.assign(document.createElement('img'), { decoding: 'async' }); img.src = VD.logoUrl(p.ccode); img.onerror = function () { img.remove(); }; lg.appendChild(img); }
                 card.appendChild(lg);
             }
             var nm = VD.el('div', 'pd-name', p.name);
