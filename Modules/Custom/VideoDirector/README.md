@@ -28,6 +28,8 @@ La compétition affichée par les écrans est celle qui était sélectionnée à
 | **Bandeau** | Message prédéfini avec son style, affiché par-dessus la scène. |
 
 Dans les listes groupées (résultats…), le nom de la catégorie ou de l'épreuve est toujours visible : en titre quand aucun titre n'est saisi (y compris en défilement continu avec une seule catégorie), sinon en en-tête de liste sous le titre personnalisé.
+Option **En-têtes de colonnes** (Non par défaut) sur toutes les listes (résultats, liste des cibles, liste des archers, classement Round Robin) : une ligne de titres (Rang, Archer, Club, Dist. 1…, Total…) alignée sur les colonnes choisies, qui reste fixe pendant le défilement.
+
 
 Dans les listes, les colonnes de chiffres (scores, moyenne, 10 / X…) s'élargissent automatiquement pour ne jamais être tronquées ; c'est le nom qui cède de la place : s'il ne tient pas dans sa colonne, il est abrégé en « NOM P. » (première lettre du prénom), puis tronqué en dernier recours.
 

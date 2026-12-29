@@ -82,6 +82,12 @@ body.vd-off #vd-blank { display: block; }
 .lw-scrollwrap { will-change: transform; }
 .lw-ghead { height: var(--rowh); display: flex; align-items: flex-end; padding: 0 26px 6px; font-size: calc(var(--rowfs) * 0.95);
     font-weight: var(--title-weight); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); border-bottom: 3px solid var(--accent); box-sizing: border-box; }
+/* en-têtes de colonnes */
+.lw-colheads { margin-bottom: 6px; }
+.lw-colheads-abs { position: absolute; left: 0; right: 0; top: 144px; margin-bottom: 0; }
+.lw-row.lw-colhead { background: transparent; color: var(--accent); border-radius: 0; border-bottom: 3px solid var(--accent); box-sizing: border-box; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.lw-row.lw-colhead > div { font-size: 1em; opacity: 1; }
+.lw-row.lw-colhead > div.c-hr { text-align: right; padding-right: 10px; }
 .lw-row.lw-q { box-shadow: inset 10px 0 0 var(--accent); }
 .lw-row.lw-cut { margin-top: 30px; position: relative; }
 .lw-row.lw-cut::before { content: ""; position: absolute; left: 0; right: 0; top: -19px; height: 4px; border-top: 3px solid var(--cut, #ff5a4d); border-bottom: 3px solid var(--cut, #ff5a4d); }

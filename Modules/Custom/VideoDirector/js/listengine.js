@@ -16,6 +16,8 @@
         var pack = o.group_mode === 'pack';
         var ovScroll = !scroll && o.overflow === 'scroll';
         var colKeys = (Array.isArray(o.columns) && o.columns.length) ? o.columns : cfg.defaultColumns;
+        var showHead = o.show_header === '1' || o.show_header === true;
+        var HEAD_COL_H = 44;
         var top3 = o.top3 !== '0' && o.top3 !== false;
         var showLogo = o.show_logo !== '0' && o.show_logo !== false;
         var k = cols === 2 ? 0.75 : 1;
@@ -201,12 +203,39 @@
             wrap.style.setProperty('--cols', gridCols(items, fsz));
             wrap.style.setProperty('--rowh', rowH + 'px');
             wrap.style.setProperty('--rowfs', fsz + 'px');
+            wrap._fs = fsz;
             splitCols(items, balanced).forEach(function (part) {
                 var c = VD.el('div', 'lw-rows');
                 part.forEach(function (it) { c.appendChild(rowEl(it)); });
                 wrap.appendChild(c);
             });
             fitNames(wrap);
+            return wrap;
+        }
+        /** Construit la ligne d'en-têtes de colonnes, sur la même grille que les lignes du bloc donné. */
+        function colHeadEl(strips, items) {
+            var wrap = VD.el('div', 'lw-cols lw-cols' + cols + ' lw-colheads');
+            var fs = strips._fs || 30;
+            wrap.style.setProperty('--cols', strips.style.getPropertyValue('--cols'));
+            wrap.style.setProperty('--rowh', HEAD_COL_H + 'px');
+            wrap.style.setProperty('--rowfs', Math.max(16, Math.round(fs * 0.55)) + 'px');
+            var sample = null;
+            for (var s = 0; s < items.length; s++) if (items[s].t === 'row') { sample = items[s].r; break; }
+            for (var ci = 0; ci < cols; ci++) {
+                var rowsEl = VD.el('div', 'lw-rows'), row = VD.el('div', 'lw-row lw-colhead');
+                colKeys.forEach(function (key) {
+                    var d = defs[key];
+                    if (!d) return;
+                    var cells = sample ? d.cell(sample) : [];
+                    d.w.forEach(function (wd, i) {
+                        var cell = VD.el('div', d.hr ? 'c-hr' : '', (d.h && d.h[i]) || '');
+                        if (cells[i] && cells[i].club && showLogo) cell.style.paddingLeft = Math.round(fs * 2.1 + 14) + 'px';
+                        row.appendChild(cell);
+                    });
+                });
+                rowsEl.appendChild(row);
+                wrap.appendChild(rowsEl);
+            }
             return wrap;
         }
         /** Construit l'en-tête de page : titre et sous-titre. */
@@ -229,7 +258,8 @@
             var p = pages[idx];
             var inner = VD.el('div', 'lw-inner');
             inner.appendChild(headEl(o.title || p.title || cfg.defaultTitle, cfg.subtitle(p)));
-            var rowH = Math.max(24, Math.min(90, Math.floor((AREA_H - 6 * (perPage - 1)) / perPage)));
+            var hh = showHead ? HEAD_COL_H + 6 : 0;
+            var rowH = Math.max(24, Math.min(90, Math.floor((AREA_H - hh - 6 * (perPage - 1)) / perPage)));
             var pageMs = Math.max(2, +o.page_seconds || 8) * 1000;
             var move = null;
             if (p.scrolls) {
@@ -238,9 +268,14 @@
                 var strips = stripsEl(p.items, rowH, true);
                 swrap.appendChild(strips);
                 view.appendChild(swrap);
+                if (showHead) { var ph = colHeadEl(strips, p.items); ph.classList.add('lw-colheads-abs'); inner.appendChild(ph); view.style.top = (144 + hh) + 'px'; }
                 inner.appendChild(view);
                 move = { view: view, wrap: swrap, strips: strips };
-            } else inner.appendChild(stripsEl(p.items, rowH));
+            } else {
+                var st = stripsEl(p.items, rowH);
+                if (showHead) inner.appendChild(colHeadEl(st, p.items));
+                inner.appendChild(st);
+            }
             VD.swapPage(box, inner, o, animate);
             if (move) pageMs = Math.max(pageMs, startPageScroll(move, pageMs));
             schedulePage(pageMs, !!move);
@@ -285,6 +320,8 @@
             var strips = stripsEl(items, rowH);
             wrap.appendChild(strips);
             view.appendChild(wrap);
+            var hd = null, hh = showHead ? HEAD_COL_H + 6 : 0;
+            if (showHead) { hd = colHeadEl(strips, items); hd.classList.add('lw-colheads-abs'); box.appendChild(hd); view.style.top = (144 + hh) + 'px'; }
             box.appendChild(view);
             var h = strips.offsetHeight, vh = view.clientHeight;
             if (h <= vh + 2) { noScroll(); return; }
@@ -295,7 +332,8 @@
                 wrap.removeChild(strips);
                 strips = stripsEl(its, rowH);
                 wrap.appendChild(strips);
-                view.style.top = (144 + rowH) + 'px';
+                view.style.top = (144 + rowH + hh) + 'px';
+                if (hd) hd.style.top = (144 + rowH) + 'px';
                 h = strips.offsetHeight; vh = view.clientHeight;
                 var wr = wrap.getBoundingClientRect(), sc = wr.height / (wrap.offsetHeight || 1) || 1;
                 cbands = [];

@@ -4,11 +4,11 @@
     /** Définition des colonnes communes (cible, archer, club, catégorie) à la taille donnée. */
     function defs(d, k) {
         return {
-            target: { w: [VD.px(130, k)], cell: function (r) { return [{ t: r.target, cls: 'c-target' }]; } },
-            name: { w: ['minmax(0,1.5fr)'], cell: function (r) { return [{ t: r.name, cls: 'c-name' }]; } },
-            club: { w: ['minmax(0,0.7fr)'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
-            cat: { w: [VD.px(170, k)], cell: function (r) { return [{ t: r.cat, cls: 'c-cat' }]; } },
-            session: { w: [VD.px(190, k)], cell: function (r) { return [{ t: 'Départ ' + r.session, cls: 'c-cat' }]; } }
+            target: { w: [VD.px(130, k)], h: ['Cible'], cell: function (r) { return [{ t: r.target, cls: 'c-target' }]; } },
+            name: { w: ['minmax(0,1.5fr)'], h: ['Archer'], cell: function (r) { return [{ t: r.name, cls: 'c-name' }]; } },
+            club: { w: ['minmax(0,0.7fr)'], h: ['Club'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
+            cat: { w: [VD.px(170, k)], h: ['Catégorie'], cell: function (r) { return [{ t: r.cat, cls: 'c-cat' }]; } },
+            session: { w: [VD.px(190, k)], h: ['Départ'], cell: function (r) { return [{ t: 'Départ ' + r.session, cls: 'c-cat' }]; } }
         };
     }
     var COLUMN_CHOICES = [['target', 'Cible'], ['name', 'Archer'], ['club', 'Club'], ['cat', 'Catégorie'], ['session', 'Départ']];
@@ -25,6 +25,7 @@
             { key: 'scroll_speed', label: 'Vitesse de défilement (px/s)', type: 'number', default: 50 },
             { key: 'row_height', label: 'Hauteur de ligne (défilement, px)', type: 'number', default: 64 },
             { key: 'columns', label: 'Colonnes (ordre)', type: 'columns', default: defaultColumns, choices: COLUMN_CHOICES },
+            { key: 'show_header', label: 'En-têtes de colonnes', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
             { key: 'show_logo', label: 'Logo du club (s\'il existe)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'refresh', label: 'Rafraîchir toutes les (s)', type: 'number', default: 60 }
         ];
