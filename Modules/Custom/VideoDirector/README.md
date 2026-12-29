@@ -149,27 +149,35 @@ L'onglet **Import / Export** sauvegarde et restaure la configuration, **en total
 
 Le contenu importé est nettoyé et validé comme à l'enregistrement normal.
 
-- **Réinitialiser** : un bouton remplace les types cochés (thèmes, scènes, affichages, bandeaux, presets, écrans) par la
-  [configuration par défaut](#configuration-par-défaut). Les éléments actuels de ces types sont supprimés (confirmation
-  demandée) : pense à exporter une sauvegarde avant.
+- **Réinitialiser** : un bouton supprime, **pour le concours actif**, les éléments personnalisés des types cochés
+  (thèmes, scènes, affichages, bandeaux, presets) : seuls les éléments [Default](#configuration-par-défaut-et-personnalisée) restent.
+  Pour les écrans, la configuration par défaut est restaurée. Confirmation demandée : pense à exporter une sauvegarde avant.
 
-## Configuration par défaut
+## Configuration par défaut et personnalisée
 
-Le dossier `default/` du module contient la configuration fournie avec le module, **sur la même structure que `data/`**
-(`meta.json`, `themes/`, `scenes/`, `displays/`, `banners/`, `presets/`, `screens/`, `media/`) :
+L'export ne propose que les éléments personnalisés : les éléments Default sont déjà fournis avec le module.
 
-- il est utilisé automatiquement à la **première ouverture** de la régie, quand `data/` n'existe pas encore ;
-- il sert aussi au bouton **Réinitialiser** de l'onglet Import / Export ;
-- il est suivi par git (contrairement à `data/`), donc livré avec le module. Il contient aujourd'hui les 8 thèmes
-  et un écran ; pour fournir d'autres éléments par défaut (scènes, affichages, bandeaux, presets), il suffit d'y déposer leurs
-  fichiers JSON, par exemple ceux d'un export, dans le sous-dossier correspondant (et de les ajouter à `order` dans `default/meta.json`) ;
-- les images de `default/media/` sont copiées dans `data/media/` à la création et à la réinitialisation.
-
+- **Éléments Default** : le dossier `default/` du module (suivi par git, donc livré avec lui) contient les thèmes, scènes,
+  affichages, bandeaux et presets fournis, au format JSON (`meta.json`, `themes/`, `scenes/`, `displays/`, `banners/`,
+  `presets/`, `screens/`, `media/`). Ils apparaissent dans les listes avec la pastille **Default** et sont **en lecture seule**
+  (le serveur refuse aussi leur modification et leur suppression). Pour en fournir d'autres, il suffit d'y déposer leurs
+  fichiers JSON (par exemple ceux d'un export) dans le sous-dossier correspondant, et de les ajouter à `order` dans `default/meta.json`.
+- **Éléments personnalisés** : on personnalise un Default avec **Dupliquer**. La copie est enregistrée en JSON dans la table
+  Ianseo `ModulesParameters` (module `VideoDirector`, une ligne par élément : paramètre `sc.<id>` pour une scène, `th.` thème,
+  `di.` affichage, `ba.` bandeau, `pr.` preset ; `o.<code>` pour l'ordre), **propre à chaque concours** (`MpTournament`) :
+  elle suit la base du concours (sauvegarde, export…). Les identifiants sont limités à 27 caractères (limite de 30 du nom de paramètre).
+  Un élément personnalisé de même identifiant qu'un Default le remplace ; le supprimer fait réapparaître le Default.
+- **Concours actif** : commun à tous les écrans (les écrans sont publics, sans session Ianseo) ; c'est le concours ouvert
+  dans la régie. Au changement de concours, les éléments personnalisés du nouveau concours sont chargés ; un écran dont la scène
+  ou le thème n'existe pas dans ce concours est remis à zéro.
+- **Fichiers restant dans `data/`** (exclu de git) : les écrans (`screens/`), l'état de pilotage et la révision (`meta.json`),
+  les clients connectés (`seen_N.json`), le cache des noms de machine (`hosts.json`) et les images (`media/`).
+- **Migration** : à la première ouverture après la mise à jour, les anciens fichiers de `data/` (scènes, thèmes…) différents des
+  Default sont copiés dans `ModulesParameters` pour le concours actif, puis déplacés dans `data/_migre_fichiers/` (sauvegarde).
+- Les images de `default/media/` sont copiées dans `data/media/` à la création.
 ## Fonctionnement technique
 
-- **Données de la régie** : un fichier JSON par élément dans `data/` (`themes/`, `scenes/`, `displays/`,
-  `banners/`, `screens/`, `media/` pour les images, `meta.json` pour l'ordre et la révision). Ce dossier est
-  exclu de git. Les écritures sont atomiques et protégées par un verrou.
+- **Données de la régie** : voir [Configuration par défaut et personnalisée](#configuration-par-défaut-et-personnalisée). Les écritures sont atomiques et protégées par un verrou (`data/.lock`).
 - **Mise à jour des écrans** : flux d'événements (SSE) sur `player_api.php` ; les aperçus de la régie interrogent
   le serveur toutes les 2 secondes pour ne pas saturer les connexions du navigateur.
 - **Données Ianseo** : `data_api.php`, en lecture seule, réutilise les classements calculés par Ianseo

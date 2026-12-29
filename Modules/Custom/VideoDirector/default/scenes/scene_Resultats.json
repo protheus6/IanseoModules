@@ -28,7 +28,8 @@
                 "scroll_speed": 60,
                 "overflow": "scroll",
                 "page_transition": "flip",
-                "qualified": "event"
+                "qualified": "event",
+                "show_header": "1"
             },
             "enabled": true,
             "until_end": false,

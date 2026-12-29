@@ -88,6 +88,7 @@ try {
         case 'scene_delete':
             $state = vd_mutate(function (&$s) use ($in) {
                 $id = (string)($in['id'] ?? '');
+                vd_guard_default($s, 'scenes', $id);
                 $i = vd_find($s['scenes'], $id);
                 if ($i < 0) return false;
                 array_splice($s['scenes'], $i, 1);
@@ -105,6 +106,7 @@ try {
         case 'theme_delete':
             $state = vd_mutate(function (&$s) use ($in) {
                 $id = (string)($in['id'] ?? '');
+                vd_guard_default($s, 'themes', $id);
                 if (count($s['themes']) <= 1) return false;
                 $i = vd_find($s['themes'], $id);
                 if ($i < 0) return false;
@@ -124,6 +126,7 @@ try {
         case 'banner_delete':
             $state = vd_mutate(function (&$s) use ($in) {
                 $id = (string)($in['id'] ?? '');
+                vd_guard_default($s, 'banners', $id);
                 $out = array();
                 foreach (($s['banners'] ?? array()) as $x) if ((string)$x['id'] !== $id) $out[] = $x;
                 $s['banners'] = $out;
@@ -138,6 +141,7 @@ try {
 
         case 'preset_delete':
             $state = vd_mutate(function (&$s) use ($in) {
+                vd_guard_default($s, 'presets', (string)($in['id'] ?? ''));
                 $out = array();
                 foreach (($s['presets'] ?? array()) as $x) if ((string)$x['id'] !== (string)($in['id'] ?? '')) $out[] = $x;
                 $s['presets'] = $out;
@@ -163,6 +167,7 @@ try {
         case 'display_delete':
             $state = vd_mutate(function (&$s) use ($in) {
                 $id = (string)($in['id'] ?? '');
+                vd_guard_default($s, 'displays', $id);
                 $out = array();
                 foreach (($s['displays'] ?? array()) as $x) if ((string)$x['id'] !== $id) $out[] = $x;
                 $s['displays'] = $out;
@@ -184,6 +189,7 @@ try {
                 $list = array();
                 foreach ($state[$k] as $it) {
                     if (!in_array((string)$it['id'], $ids, true)) continue;
+                    unset($it['default']);
                     if ($k === 'screens') $it = array('id' => $it['id'], 'name' => $it['name'], 'theme_id' => $it['theme_id'], 'scene_id' => $it['scene_id']);
                     $list[] = $it;
                 }
@@ -228,14 +234,14 @@ try {
                         if (!$new) continue;
                         $incoming[$new['id']] = true;
                         if (vd_find($s[$k] ?? array(), $new['id']) >= 0) {
-                            if ($mode === 'skip') { $count['skipped']++; continue; }
+                            if (vd_is_default($s, $k, $new['id']) || $mode === 'skip') { $count['skipped']++; continue; }
                             $count['replaced']++;
                         } else $count['added']++;
                         vd_put($s, $k, $new);
                     }
                     if ($prune && $incoming) {
                         $keep = array();
-                        foreach ($s[$k] as $x) { if (isset($incoming[(string)$x['id']])) $keep[] = $x; else $count['deleted']++; }
+                        foreach ($s[$k] as $x) { if (isset($incoming[(string)$x['id']]) || !empty($x['default'])) $keep[] = $x; else $count['deleted']++; }
                         $s[$k] = $keep;
                     }
                 }

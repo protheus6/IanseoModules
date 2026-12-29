@@ -2,7 +2,11 @@
 /**
  * VideoDirector - Données d'un écran : en flux d'événements (mode=stream, envoyées dès que l'état change) ou en lecture ponctuelle (interrogation et aperçus). ?preview=1 ne signale pas l'écran comme connecté.
  */
+$SKIP_AUTH = true;
+require_once(dirname(__FILE__, 4) . '/config.php');
+require_once('Common/Lib/CommonLib.php');
 require_once(__DIR__ . '/lib/vd_lib.php');
+session_write_close();
 
 $screenId = (int)($_GET['screen'] ?? 1);
 $mode = $_GET['mode'] ?? 'state';

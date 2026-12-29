@@ -62,27 +62,6 @@ function vd_default_theme() {
 function vd_default_dir() { return dirname(__DIR__) . '/default'; }
 
 /**
- * Configuration initiale de la régie : le contenu du dossier default/ ; à défaut, un thème, aucune scène et un écran.
- *
- * @return array
- */
-function vd_default_state() {
-    $s = vd_store_read(vd_default_dir());
-    if ($s !== null) {
-        $s['rev'] = 1;
-        $s['tour_id'] = 0;
-        if (empty($s['themes'])) $s['themes'] = array(vd_default_theme());
-        if (empty($s['screens'])) $s['screens'] = vd_builtin_state()['screens'];
-        foreach ($s['screens'] as &$scr) {
-            $scr += array('started_at' => 0, 'base' => 0, 'hold' => null, 'refresh_token' => 0, 'overlays' => array(), 'scene_id' => '', 'theme_id' => $s['themes'][0]['id']);
-        }
-        unset($scr);
-        return $s;
-    }
-    return vd_builtin_state();
-}
-
-/**
  * Configuration minimale de secours, utilisée si le dossier default/ est absent : un thème, aucune scène et un écran.
  *
  * @return array
@@ -157,17 +136,19 @@ function vd_norm_item($kind, $it) {
 }
 
 /**
- * Lit tous les éléments (dans l'ordre mémorisé dans meta.json) et assemble l'état.
+ * Lit les éléments d'un dossier (un fichier JSON chacun, dans l'ordre mémorisé dans meta.json) : data/ pour les écrans et l'ancien stockage, default/ pour la configuration par défaut.
  *
  * @param string|null $dir dossier à lire (data/ par défaut)
+ * @param string[]|null $only types à lire (tous par défaut)
  * @return array|null l'état, ou null si le stockage n'existe pas encore
  */
-function vd_store_read($dir = null) {
+function vd_files_read($dir = null, $only = null) {
     if ($dir === null) $dir = vd_data_dir();
     $meta = json_decode((string)@file_get_contents($dir . '/meta.json'), true);
     if (!is_array($meta)) return null;
     $s = array('rev' => (int)($meta['rev'] ?? 0), 'tour_id' => (int)($meta['tour_id'] ?? 0));
     foreach (vd_kinds() as $k) {
+        if ($only !== null && !in_array($k, $only, true)) continue;
         $items = array();
         foreach (glob($dir . '/' . $k . '/*.json') ?: array() as $p) {
             $it = json_decode((string)@file_get_contents($p), true);
@@ -179,35 +160,6 @@ function vd_store_read($dir = null) {
         $s[$k] = $out;
     }
     return $s;
-}
-
-/**
- * Écrit l'état : seuls les fichiers modifiés ou créés sont réécrits, les éléments retirés sont supprimés, meta.json est écrit en dernier.
- *
- * @param array $s nouvel état
- * @param array $before état précédent, pour ne réécrire que les différences
- */
-function vd_store_write($s, $before) {
-    $dir = vd_data_dir();
-    $order = array();
-    foreach (vd_kinds() as $k) {
-        $kd = $dir . '/' . $k;
-        if (!is_dir($kd)) @mkdir($kd, 0775, true);
-        $old = array();
-        foreach (($before[$k] ?? array()) as $it) $old[(string)$it['id']] = vd_json(vd_norm_item($k, $it));
-        $keep = array(); $order[$k] = array();
-        foreach (($s[$k] ?? array()) as $it) {
-            $id = (string)$it['id'];
-            $order[$k][] = $id;
-            $keep[vd_file_id($id) . '.json'] = true;
-            $it = vd_norm_item($k, $it);
-            $j = vd_json($it);
-            if (!isset($old[$id]) || $old[$id] !== $j || !is_file($kd . '/' . vd_file_id($id) . '.json')) vd_write_atomic($kd . '/' . vd_file_id($id) . '.json', $j);
-        }
-        foreach (glob($kd . '/*.json') ?: array() as $p) if (!isset($keep[basename($p)])) @unlink($p);
-    }
-    $meta = array('rev' => (int)($s['rev'] ?? 0), 'tour_id' => (int)($s['tour_id'] ?? 0), 'order' => $order);
-    vd_write_atomic($dir . '/meta.json', vd_json($meta));
 }
 
 /**
@@ -240,19 +192,280 @@ function vd_reset_kinds(&$s, $kinds) {
 }
 
 /**
- * Lecture seule de l'état (crée le stockage au besoin).
+ * Codes des types d'éléments stockés dans la table ModulesParameters (paramètre « code.identifiant », 30 caractères au plus).
  *
+ * @return array type => code sur 2 lettres
+ */
+function vd_db_codes() { return array('themes' => 'th', 'scenes' => 'sc', 'displays' => 'di', 'banners' => 'ba', 'presets' => 'pr'); }
+
+/**
+ * Nom du paramètre ModulesParameters d'un élément.
+ *
+ * @param string $code code du type
+ * @param string|int $id identifiant de l'élément
+ * @return string
+ */
+function vd_db_param($code, $id) { return substr($code . '.' . vd_file_id($id), 0, 30); }
+
+/**
+ * Encode un élément pour la table : JSON compact en ASCII, sans le marqueur « default ».
+ *
+ * @param string $kind type d'élément
+ * @param array $it élément
+ * @return string
+ */
+function vd_db_json($kind, $it) {
+    unset($it['default']);
+    return json_encode(vd_norm_item($kind, $it), JSON_UNESCAPED_SLASHES);
+}
+
+/**
+ * Écrit (ou remplace) un paramètre du module pour un concours.
+ *
+ * @param int $tour concours
+ * @param string $param nom du paramètre
+ * @param string $value valeur (JSON)
+ */
+function vd_db_put($tour, $param, $value) {
+    safe_w_sql("INSERT INTO ModulesParameters (MpModule, MpParameter, MpTournament, MpValue) VALUES ('VideoDirector', " . StrSafe_DB($param) . ", " . (int)$tour . ", " . StrSafe_DB($value) . ") ON DUPLICATE KEY UPDATE MpValue=VALUES(MpValue)");
+}
+
+/**
+ * Supprime un paramètre du module pour un concours.
+ *
+ * @param int $tour concours
+ * @param string $param nom du paramètre
+ */
+function vd_db_del($tour, $param) {
+    safe_w_sql("DELETE FROM ModulesParameters WHERE MpModule='VideoDirector' AND MpTournament=" . (int)$tour . " AND MpParameter=" . StrSafe_DB($param));
+}
+
+/**
+ * Lit les éléments personnalisés d'un concours dans ModulesParameters.
+ *
+ * @param int $tour concours
+ * @return array ['items' => type => [id => élément], 'order' => type => [ids]]
+ */
+function vd_db_read($tour) {
+    $codes = array_flip(vd_db_codes());
+    $out = array('items' => array(), 'order' => array());
+    $q = safe_r_sql("SELECT MpParameter, MpValue FROM ModulesParameters WHERE MpModule='VideoDirector' AND MpTournament=" . (int)$tour);
+    while ($r = safe_fetch($q)) {
+        $p = (string)$r->MpParameter;
+        $v = json_decode((string)$r->MpValue, true);
+        if (!is_array($v)) continue;
+        if (strncmp($p, 'o.', 2) === 0) {
+            $k = $codes[substr($p, 2)] ?? null;
+            if ($k) $out['order'][$k] = array_map('strval', $v);
+            continue;
+        }
+        $k = $codes[substr($p, 0, 2)] ?? null;
+        if ($k && substr($p, 2, 1) === '.' && isset($v['id'])) $out['items'][$k][(string)$v['id']] = vd_norm_item($k, $v);
+    }
+    return $out;
+}
+
+/**
+ * Contenu du dossier default/ (lecture seule, mémorisé pour la durée de la requête).
+ *
+ * @return array type => liste d'éléments
+ */
+function vd_defaults() {
+    static $d = null;
+    if ($d === null) $d = vd_files_read(vd_default_dir()) ?: array();
+    return $d;
+}
+
+/**
+ * Fusionne les éléments Default (marqués « default ») et les éléments personnalisés : un élément personnalisé de même identifiant remplace le Default.
+ *
+ * @param array $def éléments du dossier default/
+ * @param array $cust éléments personnalisés (id => élément)
+ * @param string[] $order ordre des éléments personnalisés
  * @return array
  */
-function vd_load() {
-    $s = vd_store_read();
-    if ($s === null) { vd_mutate(function (&$s) {}); $s = vd_store_read(); }
-    if ($s === null || empty($s['screens'])) $s = vd_default_state();
+function vd_merge_kind($def, $cust, $order) {
+    $out = array();
+    foreach ($def as $d) {
+        $id = (string)$d['id'];
+        if (isset($cust[$id])) { $out[] = $cust[$id]; unset($cust[$id]); } else { $d['default'] = true; $out[] = $d; }
+    }
+    foreach ($order as $id) if (isset($cust[$id])) { $out[] = $cust[$id]; unset($cust[$id]); }
+    foreach ($cust as $it) $out[] = $it;
+    return $out;
+}
+
+/**
+ * Lit l'état : écrans et révision dans data/, éléments Default dans default/, éléments personnalisés du concours actif dans ModulesParameters.
+ *
+ * @return array|null l'état, ou null si le stockage n'existe pas encore
+ */
+function vd_store_read() {
+    $dir = vd_data_dir();
+    $meta = json_decode((string)@file_get_contents($dir . '/meta.json'), true);
+    if (!is_array($meta)) return null;
+    if (empty($meta['storage'])) {
+        vd_migrate();
+        $meta = json_decode((string)@file_get_contents($dir . '/meta.json'), true);
+        if (!is_array($meta)) return null;
+    }
+    $s = array('rev' => (int)($meta['rev'] ?? 0), 'tour_id' => (int)($meta['tour_id'] ?? 0));
+    $f = vd_files_read($dir, array('screens'));
+    $s['screens'] = $f['screens'];
+    $defs = vd_defaults();
+    $db = vd_db_read($s['tour_id']);
+    foreach (vd_db_codes() as $k => $c) $s[$k] = vd_merge_kind($defs[$k] ?? array(), $db['items'][$k] ?? array(), $db['order'][$k] ?? array());
+    if (empty($s['themes'])) { $t = vd_default_theme(); $t['default'] = true; $s['themes'] = array($t); }
     return $s;
 }
 
 /**
- * Lecture, modification et écriture atomiques de l'état sous verrou. Si la fonction renvoie false, rien n'est écrit ; sinon la révision augmente.
+ * Écrit l'état : écrans en fichiers (seuls les fichiers modifiés sont réécrits), éléments personnalisés dans ModulesParameters (seules les différences), meta.json en dernier.
+ *
+ * @param array $s nouvel état
+ * @param array $before état précédent, pour ne réécrire que les différences
+ * @param bool $withItems false pour ne pas toucher aux éléments personnalisés (changement de concours)
+ */
+function vd_store_write($s, $before, $withItems = true) {
+    $dir = vd_data_dir();
+    $order = array();
+    $k = 'screens';
+    $kd = $dir . '/' . $k;
+    if (!is_dir($kd)) @mkdir($kd, 0775, true);
+    $old = array();
+    foreach (($before[$k] ?? array()) as $it) $old[(string)$it['id']] = vd_json(vd_norm_item($k, $it));
+    $keep = array(); $order[$k] = array();
+    foreach (($s[$k] ?? array()) as $it) {
+        $id = (string)$it['id'];
+        $order[$k][] = $id;
+        $keep[vd_file_id($id) . '.json'] = true;
+        $j = vd_json(vd_norm_item($k, $it));
+        if (!isset($old[$id]) || $old[$id] !== $j || !is_file($kd . '/' . vd_file_id($id) . '.json')) vd_write_atomic($kd . '/' . vd_file_id($id) . '.json', $j);
+    }
+    foreach (glob($kd . '/*.json') ?: array() as $p) if (!isset($keep[basename($p)])) @unlink($p);
+
+    if ($withItems) {
+        $tour = (int)($s['tour_id'] ?? 0);
+        foreach (vd_db_codes() as $kind => $c) {
+            $old = array();
+            foreach (($before[$kind] ?? array()) as $it) if (empty($it['default'])) $old[(string)$it['id']] = vd_db_json($kind, $it);
+            $ids = array();
+            foreach (($s[$kind] ?? array()) as $it) {
+                if (!empty($it['default'])) continue;
+                $id = (string)$it['id'];
+                $ids[] = $id;
+                $j = vd_db_json($kind, $it);
+                if (!isset($old[$id]) || $old[$id] !== $j) vd_db_put($tour, vd_db_param($c, $id), $j);
+            }
+            foreach ($old as $id => $j) if (!in_array((string)$id, $ids, true)) vd_db_del($tour, vd_db_param($c, $id));
+            if ($ids !== array_map('strval', array_keys($old))) {
+                if ($ids) vd_db_put($tour, 'o.' . $c, json_encode($ids)); else vd_db_del($tour, 'o.' . $c);
+            }
+        }
+    }
+    $meta = array('rev' => (int)($s['rev'] ?? 0), 'tour_id' => (int)($s['tour_id'] ?? 0), 'storage' => 'db', 'order' => $order);
+    vd_write_atomic($dir . '/meta.json', vd_json($meta));
+}
+
+/**
+ * Migration unique de l'ancien stockage (un fichier JSON par élément dans data/) : les éléments différents du dossier default/ passent dans ModulesParameters pour le concours actif, les anciens dossiers sont déplacés dans data/_migre_fichiers/.
+ */
+function vd_migrate() {
+    $dir = vd_data_dir();
+    $lock = fopen($dir . '/.lock', 'c');
+    if (!$lock) return;
+    flock($lock, LOCK_EX);
+    $meta = json_decode((string)@file_get_contents($dir . '/meta.json'), true);
+    if (is_array($meta) && empty($meta['storage'])) {
+        $old = vd_files_read($dir);
+        $defs = vd_defaults();
+        $tour = (int)($old['tour_id'] ?? 0);
+        foreach (vd_db_codes() as $k => $c) {
+            $dmap = array();
+            foreach (($defs[$k] ?? array()) as $d) $dmap[(string)$d['id']] = vd_db_json($k, $d);
+            $ids = array();
+            foreach (($old[$k] ?? array()) as $it) {
+                $id = (string)$it['id'];
+                if (isset($dmap[$id]) && $dmap[$id] === vd_db_json($k, $it)) continue;
+                vd_db_put($tour, vd_db_param($c, $id), vd_db_json($k, $it));
+                $ids[] = $id;
+            }
+            if ($ids) vd_db_put($tour, 'o.' . $c, json_encode($ids));
+        }
+        $bk = $dir . '/_migre_fichiers';
+        if (!is_dir($bk)) @mkdir($bk, 0775, true);
+        foreach (array_keys(vd_db_codes()) as $k) if (is_dir($dir . '/' . $k)) @rename($dir . '/' . $k, $bk . '/' . $k);
+        $meta['storage'] = 'db';
+        $meta['order'] = array('screens' => $meta['order']['screens'] ?? array());
+        vd_write_atomic($dir . '/meta.json', vd_json($meta));
+    }
+    flock($lock, LOCK_UN);
+    fclose($lock);
+}
+
+/**
+ * Indique si un élément est un élément Default (lecture seule).
+ *
+ * @param array $s état
+ * @param string $kind type d'élément
+ * @param string|int $id identifiant
+ * @return bool
+ */
+function vd_is_default($s, $kind, $id) {
+    $i = vd_find($s[$kind] ?? array(), $id);
+    return $i >= 0 && !empty($s[$kind][$i]['default']);
+}
+
+/**
+ * Refuse la modification ou la suppression d'un élément Default.
+ *
+ * @param array $s état
+ * @param string $kind type d'élément
+ * @param string|int $id identifiant
+ * @throws Exception si l'élément est un Default
+ */
+function vd_guard_default($s, $kind, $id) {
+    if (vd_is_default($s, $kind, $id)) throw new Exception('élément Default en lecture seule : dupliquez-le pour le personnaliser');
+}
+
+/**
+ * Corrige les références des écrans vers un thème ou une scène qui n'existent plus (après un changement de concours par exemple).
+ *
+ * @param array $s état (par référence)
+ * @return bool true si un écran a été modifié
+ */
+function vd_fix_refs(&$s) {
+    $ch = false;
+    foreach ($s['screens'] as &$scr) {
+        if (vd_find($s['themes'], $scr['theme_id']) < 0) { $scr['theme_id'] = $s['themes'][0]['id']; $ch = true; }
+        if ($scr['scene_id'] !== '' && vd_find($s['scenes'], $scr['scene_id']) < 0) { $scr['scene_id'] = ''; $scr['hold'] = null; $ch = true; }
+    }
+    unset($scr);
+    return $ch;
+}
+
+/**
+ * Configuration initiale de la régie : les éléments Default (marqués « default ») et les écrans du dossier default/ ; à défaut, un thème et un écran.
+ *
+ * @return array
+ */
+function vd_default_state() {
+    $d = vd_defaults();
+    $s = array('rev' => 1, 'tour_id' => 0);
+    foreach (vd_db_codes() as $k => $c) {
+        $s[$k] = array();
+        foreach (($d[$k] ?? array()) as $it) { $it['default'] = true; $s[$k][] = $it; }
+    }
+    if (empty($s['themes'])) { $t = vd_default_theme(); $t['default'] = true; $s['themes'] = array($t); }
+    $s['screens'] = !empty($d['screens']) ? $d['screens'] : vd_builtin_state()['screens'];
+    foreach ($s['screens'] as &$scr) {
+        $scr += array('started_at' => 0, 'base' => 0, 'hold' => null, 'refresh_token' => 0, 'overlays' => array(), 'scene_id' => '', 'theme_id' => $s['themes'][0]['id']);
+    }
+    unset($scr);
+    return $s;
+}
+/**
+ * Lecture, modification et écriture atomiques de l'état sous verrou. Si la fonction renvoie false, rien n'est écrit ; sinon la révision augmente. Un changement de concours recharge les éléments personnalisés du nouveau concours.
  *
  * @param callable $fn reçoit l'état par référence
  * @return array l'état résultant
@@ -268,11 +481,28 @@ function vd_mutate($fn) {
     $res = $fn($s);
     if ($res !== false) {
         $s['rev'] = (int)($s['rev'] ?? 0) + 1;
-        vd_store_write($s, $before);
+        $moved = ((int)$s['tour_id'] !== (int)$before['tour_id']);
+        vd_store_write($s, $before, !$moved);
         if ($fresh) vd_copy_default_media();
+        if ($moved) {
+            $s = vd_store_read();
+            $b2 = unserialize(serialize($s));
+            if (vd_fix_refs($s)) vd_store_write($s, $b2, false);
+        }
     }
     flock($lock, LOCK_UN);
     fclose($lock);
+    return $s;
+}
+/**
+ * Lecture seule de l'état (crée le stockage au besoin).
+ *
+ * @return array
+ */
+function vd_load() {
+    $s = vd_store_read();
+    if ($s === null) { vd_mutate(function (&$s) {}); $s = vd_store_read(); }
+    if ($s === null || empty($s['screens'])) $s = vd_default_state();
     return $s;
 }
 
