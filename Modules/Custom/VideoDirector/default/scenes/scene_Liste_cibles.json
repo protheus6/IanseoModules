@@ -15,6 +15,7 @@
                 "session": "1",
                 "mode": "scroll",
                 "scroll_speed": 60,
+                "scroll_delay": 4,
                 "cols": "2"
             },
             "enabled": true,

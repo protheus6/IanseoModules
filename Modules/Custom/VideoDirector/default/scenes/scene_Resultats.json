@@ -26,6 +26,7 @@
                 "group_mode": "pack",
                 "cols": "1",
                 "scroll_speed": 60,
+                "scroll_delay": 4,
                 "overflow": "scroll",
                 "page_transition": "flip",
                 "qualified": "event",

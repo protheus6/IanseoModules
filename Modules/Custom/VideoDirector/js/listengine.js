@@ -281,18 +281,21 @@
             schedulePage(pageMs, !!move);
         }
 
+        /** Délai (ms) avant le départ du défilement, pour laisser lire les premières lignes (2 s par défaut). */
+        function scrollDelay() { var v = parseFloat(o.scroll_delay); return Math.max(0, isNaN(v) ? 2 : v) * 1000; }
+
         /** Fait défiler le contenu d'une page trop longue (pause, défilement jusqu'à la fin, pause) ; renvoie la durée totale en ms. */
         function startPageScroll(m, minMs) {
             stopScroll();
             var dist = m.strips.offsetHeight - m.view.clientHeight;
             if (dist <= 2) return 0;
-            var speed = Math.max(5, +o.scroll_speed || 50), pause = 2000;
-            var total = pause * 2 + dist / speed * 1000;
+            var speed = Math.max(5, +o.scroll_speed || 50), pause = 2000, delay = scrollDelay();
+            var total = delay + pause + dist / speed * 1000;
             var t0 = performance.now();
             /** Image d'animation : position selon le temps écoulé. */
             function frame(t) {
                 if (dead) return;
-                var y = Math.max(0, Math.min(dist, (t - t0 - pause) / 1000 * speed));
+                var y = Math.max(0, Math.min(dist, (t - t0 - delay) / 1000 * speed));
                 m.wrap.style.transform = 'translateY(' + (-y) + 'px)';
                 if (t - t0 < total) raf = requestAnimationFrame(frame);
             }
@@ -370,13 +373,14 @@
             var clone = strips.cloneNode(true);
             clone.style.marginTop = gap + 'px';
             wrap.appendChild(clone);
-            var loopLen = h + gap, speed = Math.max(5, +o.scroll_speed || 50), last = performance.now();
+            var loopLen = h + gap, speed = Math.max(5, +o.scroll_speed || 50), last = performance.now(), holdMs = scrollDelay(), holdUntil = last + holdMs;
             if (cbands) cbands.forEach(function (cb) { cb.all = cb.bounds.concat(cb.bounds.map(function (b) { return { name: b.name, pos: b.pos + loopLen }; })); });
             /** Image d'animation du défilement : avance la position selon le temps écoulé. */
             function frame(t) {
                 if (dead) return;
+                if (t < holdUntil) { last = t; raf = requestAnimationFrame(frame); return; }
                 scrollY += speed * (t - last) / 1000; last = t;
-                if (scrollY >= loopLen) { scrollY -= loopLen; finish(0); }
+                if (scrollY >= loopLen) { scrollY -= loopLen; finish(0); holdUntil = t + holdMs; }
                 wrap.style.transform = 'translateY(' + (-scrollY) + 'px)';
                 if (cbands) cbands.forEach(function (cb) {
                     var cur = '';
