@@ -172,6 +172,7 @@ L'export ne propose que les éléments personnalisés : les éléments Default s
   ou le thème n'existe pas dans ce concours est remis à zéro.
 - **Fichiers restant dans `data/`** (exclu de git) : les écrans (`screens/`), l'état de pilotage et la révision (`meta.json`),
   les clients connectés (`seen_N.json`), le cache des noms de machine (`hosts.json`) et les images (`media/`).
+- **Nettoyage automatique de `data/`** : au plus une fois par jour (déclenché à l'arrivée sur la page principale de la régie, mémorisé dans `data/.clean`), le module supprime les fichiers temporaires abandonnés (> 1 h), les fichiers « clients connectés » (`seen_N`) des écrans supprimés ou inactifs depuis plus de 7 jours (ancien format `.txt` compris), les noms de machine en cache depuis plus de 30 jours et les images de plus de 30 jours qui ne sont utilisées par aucun élément (Default, ou personnalisé de n'importe quel concours). Les sauvegardes de migration (`data/_migre_fichiers/`) ne sont jamais supprimées automatiquement.
 - **Migration** : à la première ouverture après la mise à jour, les anciens fichiers de `data/` (scènes, thèmes…) différents des
   Default sont copiés dans `ModulesParameters` pour le concours actif, puis déplacés dans `data/_migre_fichiers/` (sauvegarde).
 - Les images de `default/media/` sont copiées dans `data/media/` à la création.

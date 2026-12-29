@@ -495,6 +495,70 @@ function vd_mutate($fn) {
     return $s;
 }
 /**
+ * Nettoie le dossier data/ : fichiers temporaires abandonnés (plus d'une heure), fichiers « clients connectés » des écrans supprimés ou inactifs depuis plus de 7 jours (y compris l'ancien format .txt), noms de machine en cache depuis plus de 30 jours, images non utilisées (ni par un élément Default, ni par un élément personnalisé de n'importe quel concours) et vieilles de plus de 30 jours. Les sauvegardes de migration (_migre_fichiers) ne sont jamais supprimées.
+ *
+ * @return array nombre de fichiers supprimés par catégorie
+ */
+function vd_clean_data() {
+    $dir = vd_data_dir();
+    $now = time();
+    $n = array('tmp' => 0, 'seen' => 0, 'hosts' => 0, 'media' => 0);
+    foreach (array_merge(glob($dir . '/*.tmp*') ?: array(), glob($dir . '/*/*.tmp*') ?: array()) as $p) {
+        if (is_file($p) && $now - filemtime($p) > 3600 && @unlink($p)) $n['tmp']++;
+    }
+    $ids = array();
+    foreach (glob($dir . '/screens/*.json') ?: array() as $p) {
+        $it = json_decode((string)@file_get_contents($p), true);
+        if (is_array($it) && isset($it['id'])) $ids[(int)$it['id']] = true;
+    }
+    foreach (glob($dir . '/seen_*') ?: array() as $p) {
+        if (!preg_match('/seen_(\d+)\.(json|txt)$/', $p, $m)) continue;
+        if ((!isset($ids[(int)$m[1]]) || $now - filemtime($p) > 7 * 86400) && @unlink($p)) $n['seen']++;
+    }
+    $hf = $dir . '/hosts.json';
+    $cache = json_decode((string)@file_get_contents($hf), true);
+    if (is_array($cache)) {
+        $keep = array();
+        foreach ($cache as $ip => $c) if (is_array($c) && $now - (int)($c['t'] ?? 0) <= 30 * 86400) $keep[$ip] = $c; else $n['hosts']++;
+        if ($n['hosts']) @file_put_contents($hf, json_encode($keep), LOCK_EX);
+    }
+    $old = array();
+    foreach (glob($dir . '/media/*') ?: array() as $p) if (is_file($p) && $now - filemtime($p) > 30 * 86400) $old[] = $p;
+    if ($old && function_exists('safe_r_sql')) {
+        $blob = '';
+        $q = safe_r_sql("SELECT MpValue FROM ModulesParameters WHERE MpModule='VideoDirector'");
+        while ($r = safe_fetch($q)) $blob .= (string)$r->MpValue;
+        foreach (array(vd_default_dir(), $dir) as $base) foreach (glob($base . '/{themes,scenes,displays,banners,presets,screens}/*.json', GLOB_BRACE) ?: array() as $p) $blob .= (string)@file_get_contents($p);
+        $blob = str_replace('\\/', '/', $blob);
+        foreach ($old as $p) if (strpos($blob, basename($p)) === false && @unlink($p)) $n['media']++;
+    }
+    return $n;
+}
+
+/**
+ * Lance le nettoyage de data/ au plus une fois par jour, à l'arrivée sur la page principale de la régie (sans attente si un autre processus s'en charge déjà).
+ *
+ * @param bool $force true pour ignorer le délai d'un jour
+ * @return array|null résultat du nettoyage, ou null s'il n'était pas dû
+ */
+function vd_clean_if_due($force = false) {
+    $f = vd_data_dir() . '/.clean';
+    $fp = @fopen($f, 'c+');
+    if (!$fp) return null;
+    if (!flock($fp, LOCK_EX | LOCK_NB)) { fclose($fp); return null; }
+    $res = null;
+    if ($force || filesize($f) === 0 || time() - filemtime($f) >= 86400) {
+        $res = vd_clean_data();
+        ftruncate($fp, 0);
+        fwrite($fp, json_encode(array('t' => time(), 'removed' => $res)));
+        fflush($fp);
+    }
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return $res;
+}
+
+/**
  * Lecture seule de l'état (crée le stockage au besoin).
  *
  * @return array

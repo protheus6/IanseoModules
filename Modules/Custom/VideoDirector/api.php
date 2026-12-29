@@ -37,6 +37,7 @@ try {
                 if ((int)$s['tour_id'] === $tourId) return false;
                 $s['tour_id'] = $tourId;
             });
+            vd_clean_if_due();    // nettoyage de data/ au plus une fois par jour, à l'arrivée sur la page principale
             break;
 
         case 'screen_add':
@@ -283,6 +284,11 @@ try {
             if (!$kinds) throw new Exception('rien à réinitialiser : aucun type sélectionné');
             $state = vd_mutate(function (&$s) use ($kinds) { vd_reset_kinds($s, $kinds); });
             vd_copy_default_media();
+            break;
+
+        case 'clean':    // nettoie data/ tout de suite
+            $result['removed'] = vd_clean_if_due(true);
+            $state = vd_load();
             break;
 
         case 'cmd':
