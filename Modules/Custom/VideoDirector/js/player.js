@@ -23,10 +23,44 @@
     var refreshToken = null;
     var overlayNodes = {};
 
-    /** Adapte la scène 1920x1080 à la taille de la fenêtre. */
+    /* calage de l'écran (taille en % et décalage en pixels de la scène), réglé depuis l'onglet Calage de la régie */
+    var CAL = { sx: 100, sy: 100, dx: 0, dy: 0 };
+    /** Adapte la scène 1920x1080 à la taille de la fenêtre, puis applique le calage de l'écran. */
     function fit() {
         var s = Math.min(innerWidth / 1920, innerHeight / 1080);
-        stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+        var c = PREVIEW ? { sx: 100, sy: 100, dx: 0, dy: 0 } : CAL;
+        stage.style.transform = 'translate(-50%,-50%) translate(' + (c.dx * s) + 'px,' + (c.dy * s) + 'px) scale(' + (s * c.sx / 100) + ',' + (s * c.sy / 100) + ')';
+        mireInfo();
+    }
+    var mireEl = null, mireVp = null, mireMode = '', mireUntil = 0;
+    /** Met à jour les valeurs affichées au centre de la mire (calage, taille de la fenêtre). */
+    function mireInfo() {
+        if (!mireEl) return;
+        var t = mireEl.querySelector('.vd-mire-vals');
+        if (t) t.textContent = 'Largeur ' + CAL.sx + ' %  ·  Hauteur ' + CAL.sy + ' %  ·  X ' + CAL.dx + '  ·  Y ' + CAL.dy;
+        var w = mireEl.querySelector('.vd-mire-win');
+        if (w) w.textContent = 'Fenêtre du navigateur : ' + innerWidth + ' × ' + innerHeight;
+    }
+    /** Affiche, change ou retire la mire de réglage (full : fond sombre, light : repères sur la page). */
+    function syncMire(mode, until) {
+        mireUntil = until || 0;
+        mode = PREVIEW ? '' : (mode || '');
+        if (mode && mireUntil && now() > mireUntil) mode = '';   /* mire expirée */
+        if (mode === mireMode) { mireInfo(); return; }
+        mireMode = mode;
+        if (mireEl) { mireEl.remove(); mireEl = null; }
+        if (mireVp) { mireVp.remove(); mireVp = null; }
+        if (!mode) return;
+        mireEl = document.createElement('div');
+        mireEl.className = 'vd-mire';
+        mireEl.innerHTML = VD.mireSvg(mode, SCREEN);
+        stage.appendChild(mireEl);
+        /* cadre de la fenêtre du navigateur (non calé) : montre ce que le téléviseur coupe ou non */
+        mireVp = document.createElement('div');
+        mireVp.className = 'vd-mire-vp';
+        mireVp.innerHTML = '<span>LIMITE DE LA FENÊTRE DU NAVIGATEUR</span>';
+        document.body.appendChild(mireVp);
+        mireInfo();
     }
     addEventListener('resize', fit); fit();
     document.addEventListener('dblclick', function () {
@@ -59,6 +93,8 @@
         if (!VD.reveal || VD.reveal.n !== rv.n || VD.reveal.step !== rv.step || VD.reveal.at !== rv.at) { VD.reveal = rv; document.dispatchEvent(new Event('vd-reveal')); }
         var firstApply = !document.body.classList.contains('vd-ready');
         if (firstApply) document.body.classList.add('vd-first');
+        CAL = p.calib || CAL; fit();
+        syncMire(p.screen.mire, p.screen.mire_until);
         document.body.classList.toggle('vd-off', !!p.screen.blank);
         if (firstApply) { document.body.classList.add('vd-ready'); requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.remove('vd-first'); }); }); }
         VD.compat = COMPAT_URL !== null ? COMPAT_URL : !!p.screen.compat;
@@ -156,7 +192,7 @@
     /** Retire une couche d'affichage en libérant son widget. */
     function destroy(l) { clearTimeout(l._fin); if (l._destroy) try { l._destroy(); } catch (e) {} l.remove(); }
 
-    setInterval(function () { if (cur) tick(); }, 250);
+    setInterval(function () { if (cur) tick(); if (mireMode && mireUntil && now() > mireUntil) syncMire(''); }, 250);
 
     var es = null, fails = 0, lastEvent = Date.now(), pollTimer = null;
 

@@ -120,10 +120,11 @@ document.addEventListener('DOMContentLoaded', function () {
         var bar = root.querySelector('.vd-tabs');
         if (!bar) build();
         Array.prototype.forEach.call(root.querySelectorAll('.vd-tab'), function (t) { t.classList.toggle('on', t.dataset.tab === tab); });
-        ['screens', 'scenes', 'displays', 'banners', 'presets', 'themes', 'transfer'].forEach(function (t) { root.querySelector('#vd-pane-' + t).style.display = (t === tab) ? '' : 'none'; });
+        ['screens', 'scenes', 'displays', 'banners', 'presets', 'themes', 'calib', 'transfer'].forEach(function (t) { root.querySelector('#vd-pane-' + t).style.display = (t === tab) ? '' : 'none'; });
         if (tab === 'screens') renderScreens();
         if (tab === 'scenes') renderScenes(false);
         if (tab === 'presets') renderPresets(false);
+        if (tab === 'calib') renderCalib(); else calMireOff();
         VD.sampleOn = (tab === 'themes');
         VD.sampleFallback = (tab === 'scenes');
         if (tab === 'displays') renderDisplays(false);
@@ -134,16 +135,18 @@ document.addEventListener('DOMContentLoaded', function () {
     /** Construit la structure de la page : onglets et volets. */
     function build() {
         root.innerHTML = '';
-        var tabs = h('div', { class: 'vd-tabs' }, [['screens', 'Écrans'], ['scenes', 'Scènes'], ['displays', 'Affichages personnalisés'], ['banners', 'Bandeaux'], ['presets', 'Presets'], ['themes', 'Thèmes'], ['transfer', 'Import / Export']].map(function (t) {
+        var tabs = h('div', { class: 'vd-tabs' }, [['screens', 'Écrans'], ['scenes', 'Scènes'], ['displays', 'Affichages personnalisés'], ['banners', 'Bandeaux'], ['presets', 'Presets'], ['themes', 'Thèmes'], ['calib', 'Calage écran'], ['transfer', 'Import / Export']].map(function (t) {
             return h('div', { class: 'vd-tab', 'data-tab': t[0], text: t[1], onclick: function () { tab = t[0]; refresh(); } });
         }));
         root.appendChild(tabs);
-        ['screens', 'scenes', 'displays', 'banners', 'presets', 'themes', 'transfer'].forEach(function (t) { root.appendChild(h('div', { id: 'vd-pane-' + t })); });
+        ['screens', 'scenes', 'displays', 'banners', 'presets', 'themes', 'calib', 'transfer'].forEach(function (t) { root.appendChild(h('div', { id: 'vd-pane-' + t })); });
         buildScreensPane();
     }
 
-    var KIND_LABEL = { presets: 'Presets', screens: 'Écrans (nom, thème, scène)', scenes: 'Scènes', displays: 'Affichages personnalisés', banners: 'Bandeaux', themes: 'Thèmes' };
-    var KIND_ORDER = ['themes', 'scenes', 'displays', 'banners', 'presets', 'screens'];
+    var KIND_LABEL = { presets: 'Presets', screens: 'Écrans (nom, thème, scène)', calib: 'Calage des écrans (taille et position)', scenes: 'Scènes', displays: 'Affichages personnalisés', banners: 'Bandeaux', themes: 'Thèmes' };
+    var KIND_ORDER = ['themes', 'scenes', 'displays', 'banners', 'presets', 'screens', 'calib'];
+    /** Libellé d'un calage d'écran (nom de l'écran et valeurs) pour les arbres d'export et d'import. */
+    function calibItem(it) { return { id: it.id, name: (it.name || ('Écran ' + it.id)) + ' — largeur ' + it.sx + ' %, hauteur ' + it.sy + ' %, X ' + it.dx + ', Y ' + it.dy }; }
     var xferBuilt = false, xferBundle = null, xferFile = '';
 
     /** Arbre de cases à cocher par type d'élément, pour choisir ce qu'on exporte ou importe. */
@@ -188,13 +191,138 @@ document.addEventListener('DOMContentLoaded', function () {
         };
     }
 
+    /* ---------- Onglet Calage : mire et réglage de la taille / position de la page sur le téléviseur ---------- */
+    var calScreen = null, calVals = null, calTimer = null, calUi = {}, calAuto = {}, calRenew = null;
+    /** Allume (ou change) la mire d'un écran. */
+    function calMire(id, mode) { return call({ action: 'cmd', screen: id, cmd: 'mire', args: { mode: mode } }, true).catch(function () {}); }
+    /** Éteint la mire des écrans où elle a été allumée automatiquement (en quittant l'onglet ou en changeant d'écran). */
+    function calMireOff(onlyId) {
+        Object.keys(calAuto).forEach(function (id) {
+            if (onlyId !== undefined && String(onlyId) !== String(id)) return;
+            delete calAuto[id];
+            calMire(id, '');
+        });
+    }
+    /* la mire s'éteint seule côté écran au bout de 20 minutes : on la renouvelle tant que l'onglet Calage est ouvert */
+    setInterval(function () {
+        if (tab !== 'calib' || !S || !calScreen) return;
+        var sc = byId(S.screens, calScreen);
+        if (sc && sc.mire) calMire(calScreen, sc.mire);
+    }, 4 * 60000);
+    /* fermeture de la régie : on éteint les mires allumées automatiquement */
+    window.addEventListener('pagehide', function () {
+        Object.keys(calAuto).forEach(function (id) {
+            try { fetch(API, { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cmd', screen: id, cmd: 'mire', args: { mode: '' } }) }); } catch (e) {}
+        });
+    });
+
+    /** Calage affiché pour un écran : en direct (non enregistré) sinon enregistré dans le concours, sinon neutre. */
+    function calOf(sc) { return Object.assign({ sx: 100, sy: 100, dx: 0, dy: 0 }, (S.calib_saved || {})[sc.id] || {}, sc.calib || {}); }
+
+    /** Affiche l'onglet Calage. */
+    function renderCalib() {
+        var pane = root.querySelector('#vd-pane-calib');
+        pane.innerHTML = '';
+        calUi = {};
+        if (!S.screens.length) { pane.appendChild(h('p', { text: 'Aucun écran.' })); return; }
+        if (!calScreen || !byId(S.screens, calScreen)) calScreen = S.screens[0].id;
+        var sc = byId(S.screens, calScreen);
+        calVals = calOf(sc);
+        var linked = h('input', { type: 'checkbox', checked: 'checked' });
+        var status = h('span', { class: 'vd-cal-status' });
+        var pad = h('select', {}, [['1', '1 px'], ['5', '5 px'], ['20', '20 px']].map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+
+        /** Met à jour l'indication « enregistré / modifié ». */
+        function updStatus() {
+            var cur = byId(S.screens, calScreen), saved = (S.calib_saved || {})[calScreen];
+            mireBtn.textContent = cur && cur.mire ? '🎯 Masquer la mire' : '🎯 Afficher la mire';
+            mireBtn.className = cur && cur.mire ? 'on' : '';
+            status.className = 'vd-cal-status ' + (cur && cur.calib ? 'dirty' : 'ok');
+            status.textContent = cur && cur.calib ? '● Modifié, non enregistré'
+                : (saved ? '✓ Enregistré dans le concours (largeur ' + saved.sx + ' %, hauteur ' + saved.sy + ' %, X ' + saved.dx + ', Y ' + saved.dy + ')' : 'Aucun calage enregistré (valeurs par défaut)');
+        }
+        /** Envoie le calage en direct à l'écran (légèrement différé pour ne pas inonder le serveur pendant un glissement). */
+        function send() {
+            clearTimeout(calTimer);
+            calTimer = setTimeout(function () { call({ action: 'cmd', screen: calScreen, cmd: 'calib', args: calVals }, true).then(updStatus).catch(function () {}); }, 120);
+        }
+        /** Affiche les valeurs courantes dans les champs. */
+        function showVals() { Object.keys(calUi).forEach(function (k) { calUi[k].num.value = calVals[k]; calUi[k].rng.value = calVals[k]; }); }
+        /** Modifie une valeur (bornée), en la liant à l'autre échelle si demandé, puis l'envoie à l'écran. */
+        function setVal(k, v) {
+            var d = calUi[k], n = parseFloat(v);
+            if (isNaN(n)) return;
+            n = Math.max(d.min, Math.min(d.max, n));
+            n = d.step < 1 ? Math.round(n * 10) / 10 : Math.round(n);
+            calVals[k] = n;
+            if (linked.checked && (k === 'sx' || k === 'sy')) calVals[k === 'sx' ? 'sy' : 'sx'] = n;
+            showVals(); send();
+        }
+        /** Ligne de réglage : boutons -grand / -petit, champ numérique, +petit / +grand et curseur. */
+        function ctl(label, k, min, max, step, unit, small, big) {
+            var num = h('input', { type: 'number', min: min, max: max, step: step, value: calVals[k], onchange: function () { setVal(k, num.value); } });
+            var rng = h('input', { type: 'range', min: min, max: max, step: step, value: calVals[k], oninput: function () { setVal(k, rng.value); } });
+            calUi[k] = { num: num, rng: rng, min: min, max: max, step: step };
+            function b(t, d) { return h('button', { text: t, onclick: function () { setVal(k, calVals[k] + d); } }); }
+            return h('div', { class: 'vd-cal-row' }, [h('label', { text: label }), b('−' + big, -big), b('−' + small, -small), num, h('span', { text: unit }), b('+' + small, small), b('+' + big, big), rng]);
+        }
+        function nudge(k, sign) { setVal(k, calVals[k] + sign * parseInt(pad.value, 10)); }
+
+        var scSel = h('select', { onchange: function () { calMireOff(calScreen); calScreen = scSel.value; renderCalib(); } }, S.screens.map(function (x) { return h('option', { value: x.id, text: x.name || ('Écran ' + x.id), selected: String(x.id) === String(calScreen) ? 'selected' : null }); }));
+        var mireSel = h('select', { onchange: function () {
+                var cur = byId(S.screens, calScreen);
+                if (cur && cur.mire) calMire(calScreen, mireSel.value).then(updStatus);   /* mire affichée : on change de type en direct */
+            } },
+            [['simple', 'Simple (fond blanc contrasté)'], ['full', 'Complète (fond sombre, quadrillage)'], ['light', 'Légère (transparente, sur la page affichée)']].map(function (o) { return h('option', { value: o[0], text: o[1], selected: (sc.mire || 'simple') === o[0] ? 'selected' : null }); }));
+        /* bouton qui affiche ou masque la mire sur l'écran choisi */
+        var mireBtn = h('button', { onclick: function () {
+            var cur = byId(S.screens, calScreen);
+            if (cur && cur.mire) { delete calAuto[calScreen]; calMire(calScreen, '').then(updStatus); }
+            else { calAuto[calScreen] = true; calMire(calScreen, mireSel.value).then(updStatus); }
+        } });
+
+        pane.appendChild(h('div', { class: 'vd-panel' }, [
+            h('h3', { text: 'Calage de l\'écran sur le téléviseur' }),
+            h('p', { class: 'vd-xf-help', text: 'Affiche la mire sur l\'écran choisi, puis ajuste la taille et la position jusqu\'à voir en entier les équerres des quatre angles, les repères du milieu des côtés et un cercle bien rond. Les réglages sont appliqués en direct (environ 1 seconde) ; « Enregistrer dans le concours » les conserve pour ce concours. Le cadre magenta pointillé marque la limite de la fenêtre du navigateur (il n\'est pas déplacé par le calage).' }),
+            h('div', { class: 'vd-cal-row' }, [h('label', { text: 'Écran' }), scSel, status]),
+            h('div', { class: 'vd-cal-row' }, [h('label', { text: 'Mire' }), mireSel, mireBtn]),
+            ctl('Largeur de la page', 'sx', 50, 150, 0.1, '%', 0.5, 5),
+            ctl('Hauteur de la page', 'sy', 50, 150, 0.1, '%', 0.5, 5),
+            h('div', { class: 'vd-cal-row' }, [h('label', { text: '' }), h('label', { class: 'vd-chk' }, [linked, ' lier la largeur et la hauteur (conserve les proportions)'])]),
+            ctl('Position horizontale', 'dx', -960, 960, 1, 'px', 1, 10),
+            ctl('Position verticale', 'dy', -960, 960, 1, 'px', 1, 10),
+            h('div', { class: 'vd-cal-row' }, [h('label', { text: 'Déplacer' }),
+                h('button', { text: '◀', title: 'Vers la gauche', onclick: function () { nudge('dx', -1); } }),
+                h('button', { text: '▲', title: 'Vers le haut', onclick: function () { nudge('dy', -1); } }),
+                h('button', { text: '▼', title: 'Vers le bas', onclick: function () { nudge('dy', 1); } }),
+                h('button', { text: '▶', title: 'Vers la droite', onclick: function () { nudge('dx', 1); } }),
+                h('span', { text: 'par pas de' }), pad]),
+            h('div', { class: 'vd-cal-row vd-cal-actions' }, [
+                h('button', { class: 'pri', text: 'Enregistrer', title: 'Enregistre le calage dans le concours', onclick: function () {
+                    call({ action: 'calib_save', id: calScreen, calib: calVals }, true).then(function () { toast('Calage enregistré dans le concours'); updStatus(); }).catch(function () {});
+                } }),
+                h('button', { text: 'Annuler', title: 'Annule les modifications non enregistrées', onclick: function () {
+                    call({ action: 'cmd', screen: calScreen, cmd: 'calib', args: { clear: true } }, true).then(function () { calVals = calOf(byId(S.screens, calScreen)); showVals(); updStatus(); }).catch(function () {});
+                } }),
+                h('button', { text: 'Réinitialiser (100 %, 0, 0)', onclick: function () { calVals = { sx: 100, sy: 100, dx: 0, dy: 0 }; showVals(); send(); } }),
+                h('button', { text: 'Appliquer à tous les écrans', title: 'Applique ces valeurs en direct à tous les écrans (à enregistrer ensuite écran par écran)', onclick: function () {
+                    if (confirm('Appliquer ces valeurs à tous les écrans ?')) call({ action: 'cmd', screen: 'all', cmd: 'calib', args: calVals }, true).then(function () { toast('Valeurs appliquées à tous les écrans (non enregistrées)'); updStatus(); }).catch(function () {});
+                } })
+            ])
+        ]));
+        updStatus();
+    }
+
     /** Affiche l'onglet Import / Export. */
     function renderTransfer() {
         var pane = root.querySelector('#vd-pane-transfer');
         pane.innerHTML = '';
         xferBuilt = true;
 
-        var tree = selTree(function (k) { return (S[k] || []).filter(function (x) { return !x.default; }); });
+        var tree = selTree(function (k) {
+            if (k === 'calib') return Object.keys(S.calib_saved || {}).map(function (id) { var c = S.calib_saved[id], sc = byId(S.screens, id); return calibItem({ id: id, name: sc ? sc.name : '', sx: c.sx, sy: c.sy, dx: c.dx, dy: c.dy }); });
+            return (S[k] || []).filter(function (x) { return !x.default; });
+        });
         var exp = h('div', { class: 'vd-panel' }, [
             h('h3', { text: 'Exporter' }),
             h('p', { class: 'vd-xf-help', text: 'Sauvegarde dans un fichier la configuration cochée (tout ou partie). Les images téléversées utilisées par les éléments sont incluses. L\'état en cours des écrans (page noire, bandeau affiché…) n\'est pas exporté.' }),
@@ -258,8 +386,8 @@ document.addEventListener('DOMContentLoaded', function () {
         function showImport() {
             impBody.innerHTML = '';
             var b = xferBundle;
-            var itree = selTree(function (k) { return b.items[k]; }, function (k, it) {
-                var exists = k === 'screens' ? !!byId(S.screens, it.id) : !!byId(S[k], it.id);
+            var itree = selTree(function (k) { return k === 'calib' ? (b.items.calib || []).map(calibItem) : b.items[k]; }, function (k, it) {
+                var exists = k === 'calib' ? !!(S.calib_saved || {})[it.id] : (k === 'screens' ? !!byId(S.screens, it.id) : !!byId(S[k], it.id));
                 return exists ? ['existe déjà', 'ex'] : ['nouveau', 'new'];
             });
             var nImg = b.media ? Object.keys(b.media).length : 0;

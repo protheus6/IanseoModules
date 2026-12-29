@@ -196,6 +196,18 @@ try {
                 }
                 if ($list) $items[$k] = $list;
             }
+            /* calage des écrans enregistré dans le concours (taille et position de la page) : un élément par écran */
+            if (isset($sel['calib']) && is_array($sel['calib'])) {
+                $saved = vd_calib_saved_all((int)($state['tour_id'] ?? 0));
+                $list = array();
+                foreach ($sel['calib'] as $cid) {
+                    $cid = (int)$cid;
+                    if (!isset($saved[$cid])) continue;
+                    $si = vd_find($state['screens'], $cid);
+                    $list[] = array('id' => $cid, 'name' => $si >= 0 ? $state['screens'][$si]['name'] : ('Écran ' . $cid)) + $saved[$cid];
+                }
+                if ($list) $items['calib'] = $list;
+            }
             if (!$items) throw new Exception('rien à exporter : aucun élément sélectionné');
             $media = array();
             preg_match_all('/[a-f0-9]{16}\.(?:png|jpg|gif|webp|svg)/', json_encode($items), $mm);
@@ -269,6 +281,20 @@ try {
                     }
                 }
 
+                /* calage des écrans : enregistré dans le concours courant pour les écrans qui existent (après l'import des écrans) */
+                $savedNow = null;
+                foreach ((is_array($items['calib'] ?? null) ? $items['calib'] : array()) as $raw) {
+                    if (!is_array($raw) || !isset($raw['id']) || !$want('calib', $raw['id'])) continue;
+                    $id = (int)$raw['id'];
+                    $i = vd_find($s['screens'], $id);
+                    if ($i < 0) { $count['skipped']++; continue; }
+                    if ($savedNow === null) $savedNow = vd_calib_saved_all((int)$s['tour_id']);
+                    if (isset($savedNow[$id]) && $mode === 'skip') { $count['skipped']++; continue; }
+                    vd_calib_put((int)$s['tour_id'], $id, vd_calib_clean($raw));
+                    unset($s['screens'][$i]['calib']);
+                    $count[isset($savedNow[$id]) ? 'replaced' : 'added']++;
+                }
+
                 foreach ($s['screens'] as &$scr) {
                     if (vd_find($s['themes'], $scr['theme_id']) < 0) $scr['theme_id'] = $s['themes'][0]['id'];
                     if ($scr['scene_id'] !== '' && vd_find($s['scenes'], $scr['scene_id']) < 0) { $scr['scene_id'] = ''; $scr['hold'] = null; }
@@ -289,6 +315,17 @@ try {
         case 'clean':    // nettoie data/ tout de suite
             $result['removed'] = vd_clean_if_due(true);
             $state = vd_load();
+            break;
+
+        case 'calib_save':    // enregistre le calage de l'écran dans le concours ; le calage en direct est alors remplacé par l'enregistré
+            $cid = (int)($in['id'] ?? 0);
+            $cal = vd_calib_clean($in['calib'] ?? null);
+            $state = vd_mutate(function (&$s) use ($cid, $cal) {
+                $i = vd_find($s['screens'], $cid);
+                if ($i < 0) return false;
+                vd_calib_put((int)$s['tour_id'], $cid, $cal);
+                unset($s['screens'][$i]['calib']);
+            });
             break;
 
         case 'cmd':
@@ -316,6 +353,7 @@ try {
 $seen = array();
 $clients = array();
 foreach ($state['screens'] as $scr) { $seen[$scr['id']] = vd_last_seen($scr['id']); $clients[$scr['id']] = vd_seen_clients($scr['id']); }
+$state['calib_saved'] = vd_calib_saved_all((int)($state['tour_id'] ?? 0));
 $result['state'] = $state;
 $result['seen'] = $seen;
 $result['clients'] = $clients;
