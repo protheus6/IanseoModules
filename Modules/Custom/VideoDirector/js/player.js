@@ -97,7 +97,12 @@
         syncMire(p.screen.mire, p.screen.mire_until);
         document.body.classList.toggle('vd-off', !!p.screen.blank);
         if (firstApply) { document.body.classList.add('vd-ready'); requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.remove('vd-first'); }); }); }
+        /* mode legacy (Internet Explorer 11, anciennes TV) : URL legacy=1/0, sinon réglage de l'écran ; mémorisé pour le chargement suivant, et la page se recharge si le réglage change */
+        var wantLegacy = VD.legacyUrl !== null ? VD.legacyUrl : (!!p.screen.legacy || !!VD.noVars);
+        if (VD.legacyUrl === null) VD.legacyStore(!!p.screen.legacy);
+        if (wantLegacy !== !!VD.legacy) { location.reload(); return; }
         VD.compat = COMPAT_URL !== null ? COMPAT_URL : !!p.screen.compat;
+        if (VD.legacy) VD.compat = true;   /* le mode legacy inclut le mode compatible */
         /* le mode compatible inclut le mode lite ; un changement de mode recharge la page (mises en page de secours) */
         if (compatSeen !== null && compatSeen !== VD.compat) { location.reload(); return; }
         if (compatSeen === null) { compatSeen = VD.compat; VD.forceFallback && VD.forceFallback(VD.compat); }
@@ -171,8 +176,8 @@
             if (old) destroy(old);
             layersEl.appendChild(layer);
         } else {
-            layer.style.setProperty('--tdur', ms + 'ms');
-            old.style.setProperty('--tdur', ms + 'ms');
+            VD.setVar(layer, '--tdur', ms + 'ms');
+            VD.setVar(old, '--tdur', ms + 'ms');
             layer.classList.add('vd-in-' + tr);
             old.classList.add('vd-out-' + tr);
             layersEl.appendChild(layer);

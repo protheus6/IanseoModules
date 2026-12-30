@@ -83,7 +83,7 @@
             var list = VD.el('div', 'sc-list');
             var rh = Math.min(118, Math.floor(846 / pg.per));
             var compact = rh < 74;
-            list.style.setProperty('--u', Math.max(0.4, Math.min(1.25, compact ? (rh - 4) / 62 : (rh - 8) / 90)).toFixed(3));
+            VD.setVar(list, '--u', Math.max(0.4, Math.min(1.25, compact ? (rh - 4) / 62 : (rh - 8) / 90)).toFixed(3));
             if (compact) list.className += ' sc-compact';
             var n = nowD(), today = dayKey(n), nowM = n.getHours() * 60 + n.getMinutes();
             var hl = o.highlight !== '0' && o.highlight !== false;

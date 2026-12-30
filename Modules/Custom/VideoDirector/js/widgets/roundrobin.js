@@ -158,14 +158,14 @@
                 if (doAnim && pageNew) {
                     c.classList.add('bk-anim');
                     var d0 = ld + ci * stepMs;
-                    c.style.setProperty('--dx', '0px'); c.style.setProperty('--dy', advance ? '0px' : '34px');
+                    VD.setVar(c, '--dx', '0px'); VD.setVar(c, '--dy', advance ? '0px' : '34px');
                     c.style.animationDelay = Math.round(d0) + 'ms';
                     [m.a, m.b].forEach(function (s, kk) {
                         var row = c.children[kk], src = geo && s.known && geo.prev[s.name];
                         if (!src) { row.classList.add('bk-enter'); row.style.animationDelay = Math.round(d0 + 150 + kk * 90) + 'ms'; return; }
                         row.classList.add('bk-fly');
-                        row.style.setProperty('--dx', Math.round(src[0] - geo.x) + 'px');
-                        row.style.setProperty('--dy', Math.round(src[1] - (geo.y + (kk ? 0.75 : 0.25) * ch)) + 'px');
+                        VD.setVar(row, '--dx', Math.round(src[0] - geo.x) + 'px');
+                        VD.setVar(row, '--dy', Math.round(src[1] - (geo.y + (kk ? 0.75 : 0.25) * ch)) + 'px');
                         row.style.animationDelay = Math.round(d0 + 250) + 'ms';
                     });
                 } else if (doAnim && prevK[k] !== undefined && prevK[k] !== v) {
@@ -193,7 +193,7 @@
                     var col = VD.el('div', 'rr-col');
                     col.style.cssText = 'display:flex;flex-direction:column;gap:' + g2 + 'px;min-width:0';
                     var tt = VD.el('div', 'bk-ptitle rr-ctitle' + (c.cur ? ' rr-cur' : ''), c.label);
-                    if (doAnim && pageNew) { tt.classList.add('bk-anim'); tt.style.setProperty('--dx', '0px'); tt.style.setProperty('--dy', '20px'); tt.style.animationDelay = Math.round(ld + ci * stepMs) + 'ms'; }
+                    if (doAnim && pageNew) { tt.classList.add('bk-anim'); VD.setVar(tt, '--dx', '0px'); VD.setVar(tt, '--dy', '20px'); tt.style.animationDelay = Math.round(ld + ci * stepMs) + 'ms'; }
                     col.appendChild(tt);
                     c.matches.forEach(function (m, j) {
                         var top = tH + g2 + j * (ch1 + g2);

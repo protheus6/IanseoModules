@@ -22,13 +22,14 @@
         var HEAD_COL_H = 44;
         var top3 = o.top3 !== '0' && o.top3 !== false;
         var showLogo = o.show_logo !== '0' && o.show_logo !== false;
+        var curveOn = o.show_curve === '1' || o.show_curve === true, curveLo = 0, curveHi = 1;
         var k = cols === 2 ? 0.75 : 1;
 
         var ctx = cfg.ctx, finished = false;
         var box = VD.el('div', 'lw');
         el.appendChild(box);
         var data = null, defs = null, groups = [], pages = [], idx = 0;
-        var timers = [], raf = null, dead = false, scrollY = 0, pageTimer = null, lastJson = '', pageDue = 0, keepDue = false;
+        var trendIO = null, timers = [], raf = null, dead = false, scrollY = 0, pageTimer = null, lastJson = '', pageDue = 0, keepDue = false;
 
         /** Demande le passage au pas suivant (pas réglé « fin de défilement »), une seule fois par présentation du pas. */
         function finish(afterMs) {
@@ -183,6 +184,12 @@
                         lc.appendChild(VD.el('span', 'c-txt', c.t));
                         row.appendChild(lc); return;
                     }
+                    if (c.trend) {   /* rang suivi d'une flèche verte (il monte) ou rouge (il descend) */
+                        var tc = VD.el('div', (c.cls || '') + ' c-trendcell');
+                        tc.appendChild(VD.el('span', 'c-txt', c.t));
+                        tc.appendChild(VD.trendIcon(c.trend > 0));
+                        row.appendChild(tc); return;
+                    }
                     if (!c.club || !showLogo) { row.appendChild(VD.el('div', c.cls || '', c.t)); return; }
                     var cell = VD.el('div', (c.cls || '') + ' c-clubcell');
                     var slot = VD.el('span', 'c-logo');
@@ -198,6 +205,7 @@
                 });
             });
             flexCells(row);
+            if (curveOn && r.curve && r.curve.length > 1) { row.className += ' lw-hascurve'; row._cv = [r.curve, curveLo, curveHi]; }
             return row;
         }
         /** Renvoie la définition des colonnes de la grille CSS. */
@@ -248,6 +256,28 @@
                     if (tx.scrollWidth > tx.clientWidth + 1) cut.push(tx);
                 });
                 cut.forEach(function (tx) { var s = shortName(tx.textContent); if (s) tx.textContent = s; });
+                /* courbe de progression : elle démarre à la fin de la colonne du nom et va jusqu'au bout de la ligne (image de fond de la ligne) */
+                var cv = [], accent = VD.cssVar('--accent') || '#f0b429';
+                Array.prototype.forEach.call(wrap.querySelectorAll('.lw-hascurve'), function (row) {
+                    var nm = row.querySelector('.c-name'), left = nm ? nm.offsetLeft + nm.offsetWidth : 0;
+                    cv.push([row, left, row.clientWidth - left, row.clientHeight]);
+                });
+                /* flèches de classement : en défilement, seules celles qui sont visibles sont animées (des dizaines d'animations en continu feraient ramer) */
+                var trs = wrap.querySelectorAll('.c-trend');
+                if (trs.length) {
+                    if (scroll && 'IntersectionObserver' in window) {
+                        trendIO = trendIO || new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('c-anim', e.isIntersecting); }); });
+                        Array.prototype.forEach.call(trs, function (t) { trendIO.observe(t); });
+                    } else Array.prototype.forEach.call(trs, function (t) { t.classList.add('c-anim'); });
+                }
+                cv.forEach(function (c) {
+                    var row = c[0], d = row._cv, st = row.style;
+                    if (!d || c[2] < 10) return;
+                    st.backgroundImage = VD.curveImage(d[0], d[1], d[2], c[2], c[3], accent);
+                    st.backgroundRepeat = 'no-repeat';
+                    st.backgroundPosition = c[1] + 'px 0';
+                    st.backgroundSize = c[2] + 'px ' + c[3] + 'px';
+                });
             })();
         }
         /** Répartit les éléments sur une ou deux colonnes. */
@@ -264,11 +294,11 @@
             var wrap = VD.el('div', 'lw-cols lw-cols' + cols);
             var fsz = Math.round(rowH * 0.5 * (cols === 2 ? 0.88 : 1));
             var colsDef = gridCols(items, fsz);
-            wrap.style.setProperty('--cols', colsDef);
+            VD.setVar(wrap, '--cols', colsDef);
             wrap._tokens = colsDef.match(/minmax\([^)]*\)|\S+/g) || [];
             curTokens = wrap._tokens;
-            wrap.style.setProperty('--rowh', rowH + 'px');
-            wrap.style.setProperty('--rowfs', fsz + 'px');
+            VD.setVar(wrap, '--rowh', rowH + 'px');
+            VD.setVar(wrap, '--rowfs', fsz + 'px');
             wrap._fs = fsz;
             splitCols(items, balanced).forEach(function (part) {
                 var c = VD.el('div', 'lw-rows');
@@ -282,10 +312,10 @@
         function colHeadEl(strips, items) {
             var wrap = VD.el('div', 'lw-cols lw-cols' + cols + ' lw-colheads');
             var fs = strips._fs || 30;
-            wrap.style.setProperty('--cols', strips.style.getPropertyValue('--cols'));
+            VD.setVar(wrap, '--cols', VD.getVar(strips, '--cols'));
             curTokens = strips._tokens || null;
-            wrap.style.setProperty('--rowh', HEAD_COL_H + 'px');
-            wrap.style.setProperty('--rowfs', Math.max(16, Math.round(fs * 0.55)) + 'px');
+            VD.setVar(wrap, '--rowh', HEAD_COL_H + 'px');
+            VD.setVar(wrap, '--rowfs', Math.max(16, Math.round(fs * 0.55)) + 'px');
             var sample = null;
             for (var s = 0; s < items.length; s++) if (items[s].t === 'row') { sample = items[s].r; break; }
             for (var ci = 0; ci < cols; ci++) {
@@ -419,8 +449,8 @@
                 var k0 = 0;
                 Array.prototype.forEach.call(strips.querySelectorAll('.lw-rows'), function (colEl, ci) {
                     var band = VD.el('div', 'lw-ghead lw-sticky');
-                    band.style.setProperty('--rowh', rowH + 'px');
-                    band.style.setProperty('--rowfs', Math.round(rowH * 0.5 * (cols === 2 ? 0.88 : 1)) + 'px');
+                    VD.setVar(band, '--rowh', rowH + 'px');
+                    VD.setVar(band, '--rowfs', Math.round(rowH * 0.5 * (cols === 2 ? 0.88 : 1)) + 'px');
                     var cr = colEl.getBoundingClientRect(), vr = view.getBoundingClientRect();
                     band.style.left = ((cr.left - vr.left) / sc) + 'px';
                     band.style.width = (cr.width / sc) + 'px';
@@ -489,6 +519,12 @@
                 lastJson = js;
                 data = d;
                 defs = cfg.defs(d, k);
+                if (curveOn) {   /* échelle commune à toutes les lignes pour que les courbes soient comparables */
+                    var mn = Infinity, mx = 0;
+                    cfg.groups(d).forEach(function (g) { g.rows.forEach(function (r) { (r.curve || []).forEach(function (v) { if (v < mn) mn = v; if (v > mx) mx = v; }); }); });
+                    curveHi = Math.max(mx, 1); curveLo = isFinite(mn) ? Math.max(0, Math.floor(mn * 0.9)) : 0;
+                    if (curveLo >= curveHi) curveLo = 0;
+                }
                 groups = cfg.groups(d).map(function (g) { return (g.finals && o.show_finals !== '0' && o.show_finals !== false) ? Object.assign({}, g, { name: g.name + '\uE000' }) : g; });
                 if (!scroll) pages = buildPages();
                 keepDue = !first;
@@ -499,7 +535,7 @@
         load(true);
         timers.push(setInterval(function () { load(false); }, Math.max(cfg.minRefresh || 5, +o.refresh || 20) * 1000));
         /** Libère les minuteries et l'animation quand le widget est retiré de l'écran. */
-        el._destroy = function () { dead = true; timers.forEach(clearInterval); clearTimeout(pageTimer); stopScroll(); };
+        el._destroy = function () { dead = true; timers.forEach(clearInterval); clearTimeout(pageTimer); stopScroll(); if (trendIO) { trendIO.disconnect(); trendIO = null; } };
     };
 
     /** Convertit une taille de référence en pixels selon le facteur d'échelle. */

@@ -1,6 +1,11 @@
 /** VideoDirector - Noyau partagé par la régie et les écrans : registre des widgets, thèmes, calcul du pas courant, cadre d'images Ianseo et accès aux données. */
 (function (w) {
     var VD = w.VD = w.VD || {};
+    /* variables CSS : API du navigateur par défaut (js/legacy.js la remplace dans le player en mode legacy) */
+    VD.setVar = VD.setVar || function (el, n, v) { el.style.setProperty(n, v); };
+    VD.getVar = VD.getVar || function (el, n) { return el.style.getPropertyValue(n); };
+    VD.varsFlush = VD.varsFlush || function () {};
+    VD.cssVar = VD.cssVar || function (n) { return (w.getComputedStyle(w.document.documentElement).getPropertyValue(n) || '').trim(); };
     VD.widgets = {};
     VD.overlays = {};
 
@@ -32,10 +37,10 @@
         var olds = Array.prototype.slice.call(box.children);
         inner.classList.add('vd-pg');
         if (!animate || tr === 'none' || !ms) { box.innerHTML = ''; box.appendChild(inner); return; }
-        inner.style.setProperty('--tdur', ms + 'ms');
+        VD.setVar(inner, '--tdur', ms + 'ms');
         inner.classList.add('vd-in-' + tr);
         box.classList.add('lw-swap');
-        olds.forEach(function (c) { c.style.setProperty('--tdur', ms + 'ms'); c.classList.add('vd-pg', 'vd-out-' + tr); });
+        olds.forEach(function (c) { VD.setVar(c, '--tdur', ms + 'ms'); c.classList.add('vd-pg', 'vd-out-' + tr); });
         box.appendChild(inner);
         setTimeout(function () {
             olds.forEach(function (c) { c.remove(); });
@@ -79,27 +84,27 @@
     /** Applique les variables d'un thème (couleurs, police, images, hauteurs du cadre) en propriétés CSS sur un élément. */
     VD.applyTheme = function (el, vars) {
         vars = vars || {};
-        var s = el.style;
-        s.setProperty('--bg', vars.bg || '#0b1d33');
-        s.setProperty('--bg-image', vars.bg_image ? 'url("' + String(vars.bg_image).replace(/"/g, '') + '")' : 'none');
-        s.setProperty('--logo', vars.logo ? 'url("' + String(vars.logo).replace(/"/g, '') + '")' : 'none');
-        s.setProperty('--logo-opacity', vars.logo_opacity != null ? vars.logo_opacity : 0.12);
-        s.setProperty('--panel', VD.rgba(vars.panel || '#10568c', vars.panel_opacity != null ? vars.panel_opacity : 0.88));
-        s.setProperty('--panel-solid', vars.panel || '#10568c');
-        s.setProperty('--panel-text', vars.panel_text || '#fff');
-        s.setProperty('--text', vars.text || '#fff');
-        s.setProperty('--accent', vars.accent || '#f5b301');
-        s.setProperty('--win', vars.win || '#fff');
-        s.setProperty('--cut', vars.cut || '#ff5a4d');
-        s.setProperty('--lose-opacity', vars.lose_opacity != null && vars.lose_opacity !== '' ? vars.lose_opacity : 0.5);
-        s.setProperty('--font', vars.font || 'Arial, sans-serif');
-        s.setProperty('--title-weight', vars.title_weight || 300);
-        s.setProperty('--radius', (vars.radius || 0) + 'px');
+        VD.setVar(el, '--bg', vars.bg || '#0b1d33');
+        VD.setVar(el, '--bg-image', vars.bg_image ? 'url("' + String(vars.bg_image).replace(/"/g, '') + '")' : 'none');
+        VD.setVar(el, '--logo', vars.logo ? 'url("' + String(vars.logo).replace(/"/g, '') + '")' : 'none');
+        VD.setVar(el, '--logo-opacity', vars.logo_opacity != null ? vars.logo_opacity : 0.12);
+        VD.setVar(el, '--panel', VD.rgba(vars.panel || '#10568c', vars.panel_opacity != null ? vars.panel_opacity : 0.88));
+        VD.setVar(el, '--panel-solid', vars.panel || '#10568c');
+        VD.setVar(el, '--panel-text', vars.panel_text || '#fff');
+        VD.setVar(el, '--text', vars.text || '#fff');
+        VD.setVar(el, '--accent', vars.accent || '#f5b301');
+        VD.setVar(el, '--win', vars.win || '#fff');
+        VD.setVar(el, '--cut', vars.cut || '#ff5a4d');
+        VD.setVar(el, '--lose-opacity', vars.lose_opacity != null && vars.lose_opacity !== '' ? vars.lose_opacity : 0.5);
+        VD.setVar(el, '--font', vars.font || 'Arial, sans-serif');
+        VD.setVar(el, '--title-weight', vars.title_weight || 300);
+        VD.setVar(el, '--radius', (vars.radius || 0) + 'px');
         /** Lit une hauteur numérique bornée entre 0 et 300, avec une valeur par défaut. */
         function fh(v, d) { v = parseFloat(v); return isNaN(v) ? d : Math.max(0, Math.min(300, v)); }
-        s.setProperty('--fr-tl-h', fh(vars.frame_tl_h, 110));
-        s.setProperty('--fr-tr-h', fh(vars.frame_tr_h, 110));
-        s.setProperty('--fr-b-h', fh(vars.frame_b_h, 100));
+        VD.setVar(el, '--fr-tl-h', fh(vars.frame_tl_h, 110));
+        VD.setVar(el, '--fr-tr-h', fh(vars.frame_tr_h, 110));
+        VD.setVar(el, '--fr-b-h', fh(vars.frame_b_h, 100));
+        VD.varsFlush();
     };
 
     /** Renvoie les pas activés d'une scène (un pas désactivé n'est jamais joué). */
@@ -142,7 +147,7 @@
     VD.applyFrame = function (stage, layers, frameEl, frame) {
         var f = frame || {};
         /** Lit une taille en pixels définie sur la scène, avec une valeur par défaut. */
-        function sz(k, d) { var v = parseFloat(stage.style.getPropertyValue(k)); return isNaN(v) ? d : v; }
+        function sz(k, d) { var v = parseFloat(VD.getVar(stage, k)); return isNaN(v) ? d : v; }
         var H = { tl: sz('--fr-tl-h', 110), tr: sz('--fr-tr-h', 110), b: sz('--fr-b-h', 100) };
         var sig = JSON.stringify([!!f.tl, !!f.tr, !!f.b, H.tl, H.tr, H.b]);
         if (frameEl.__sig === sig) return;
@@ -168,8 +173,9 @@
             s = (1080 - bot - top) / 1080;
             layers.style.transformOrigin = 'top center';
             layers.style.transform = (s < 1 || top) ? 'translateY(' + Math.round(top) + 'px) scale(' + s.toFixed(4) + ')' : '';
-            stage.style.setProperty('--fr-l', Math.round(l / s) + 'px');
-            stage.style.setProperty('--fr-r', Math.round(r / s) + 'px');
+            VD.setVar(stage, '--fr-l', Math.round(l / s) + 'px');
+            VD.setVar(stage, '--fr-r', Math.round(r / s) + 'px');
+            VD.varsFlush();
         }
         [['tl', 'L', 'vd-fr-tl'], ['tr', 'R', 'vd-fr-tr'], ['b', 'B', 'vd-fr-b']].forEach(function (p) {
             if (!f[p[0]] || H[p[0]] <= 0) return;
@@ -258,6 +264,43 @@ VD.data = function (params) {
     return fetch((window.VD_BASE || '') + 'data_api.php?' + q, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
         return (VD.sampleFallback && VD.sample && VD.dataEmpty(params, d)) ? VD.sample(params) : d;
     });
+};
+
+/**
+ * Courbe de progression (points de chaque volée) sous forme d'image de fond (SVG dessiné aux dimensions exactes de la zone, mis en cache par le navigateur) :
+ * bien plus léger à faire défiler que des centaines d'éléments SVG dans la page.
+ * @param {number[]} vals points de chaque volée terminée
+ * @param {number} lo valeur du bas de la courbe
+ * @param {number} hi valeur du haut de la courbe
+ * @param {number} w largeur de la zone en px
+ * @param {number} h hauteur de la zone en px
+ * @param {string} color couleur de la courbe
+ * @returns {string} valeur CSS url(...)
+ */
+VD.curveImage = function (vals, lo, hi, w, h, color) {
+    var n = vals.length, span = Math.max(1, hi - lo), pts = [], i;
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+    for (i = 0; i < n; i++) pts.push((i / (n - 1) * w).toFixed(1) + ',' + (h * 0.9 - Math.max(0, Math.min(1, (vals[i] - lo) / span)) * h * 0.8).toFixed(1));
+    var line = pts.join(' ');
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">'
+        + '<polygon points="0,' + h + ' ' + line + ' ' + w + ',' + h + '" fill="' + color + '" fill-opacity=".13"/>'
+        + '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+};
+
+/**
+ * Flèche de montée (verte, vers le haut) ou de descente (rouge, vers le bas) au classement, en SVG.
+ * @param {boolean} up true = monte
+ * @returns {HTMLElement}
+ */
+VD.trendIcon = function (up) {
+    var NS = 'http://www.w3.org/2000/svg', w = VD.el('span', 'c-trend ' + (up ? 'c-up' : 'c-down'));
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', up ? 'M12 2.5 L22 13.5 H15.5 V21.5 H8.5 V13.5 H2 Z' : 'M12 21.5 L22 10.5 H15.5 V2.5 H8.5 V10.5 H2 Z');
+    svg.appendChild(p); w.appendChild(svg);
+    return w;
 };
 
 /** Libellé de la colonne des 10 et X : celui d'Ianseo pour le concours (réponse de l'API ou méta), « 10 / X » à défaut. */

@@ -857,6 +857,9 @@ function vd_apply_command(&$screen, $state, $cmd, $args) {
             if ($m === 'simple' || $m === 'full' || $m === 'light') { $screen['mire'] = $m; $screen['mire_until'] = $now + 20 * 60000; }   // s'éteint seule au bout de 20 min (renouvelée par la régie tant que l'onglet Calage est ouvert)
             else { unset($screen['mire']); unset($screen['mire_until']); }
             break;
+        case 'legacy':
+            $screen['legacy'] = !empty($args['on']);   // mode legacy : style sans variables CSS pour Internet Explorer 11 et les anciennes télévisions (inclut le mode compatible)
+            break;
         case 'lite':
             $screen['lite'] = !empty($args['on']);   // mode allégé (effets coûteux remplacés par des équivalents légers) pour les navigateurs peu puissants
             break;

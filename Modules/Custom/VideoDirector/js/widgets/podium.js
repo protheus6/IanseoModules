@@ -19,7 +19,7 @@
                 card.appendChild(lg);
             }
             var nm = VD.el('div', 'pd-name', p.name);
-            if (p.name.length > 18) nm.style.setProperty('--ns', Math.max(0.45, 18 / p.name.length).toFixed(2));
+            if (p.name.length > 18) VD.setVar(nm, '--ns', Math.max(0.45, 18 / p.name.length).toFixed(2));
             card.appendChild(nm);
             if (p.members && p.members.length) {
                 var ml = VD.el('div', 'pd-members');

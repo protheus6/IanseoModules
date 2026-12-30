@@ -13,7 +13,7 @@ $PAGE_TITLE = 'Régie vidéo';
 $IncludeJquery = true;
 
 $vdRoot = $CFG->ROOT_DIR . 'Modules/Custom/VideoDirector/';
-$vdv = '137';
+$vdv = '142';
 $JS_SCRIPT = array(
     '<link rel="stylesheet" href="' . $vdRoot . 'css/player.css?v=' . $vdv . '">',
     '<link rel="stylesheet" href="' . $vdRoot . 'css/regie.css?v=' . $vdv . '">',

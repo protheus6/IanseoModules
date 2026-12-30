@@ -20,6 +20,8 @@
               choices: [['rank', 'Rang'], ['name', 'Archer'], ['club', 'Club'], ['dists', 'Score par distance'], ['tens', '10 / X'], ['avg', 'Moyenne par flèche'], ['score', 'Total']] },
             { key: 'show_header', label: 'En-têtes de colonnes', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
             { key: 'show_logo', label: 'Logo du club (s\'il existe)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
+            { key: 'show_curve', label: 'Courbe de progression des volées (en fond de ligne)', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
+            { key: 'show_trend', label: 'Flèche de montée / descente au classement (vert / rouge, sur le rang)', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
             { key: 'show_live', label: 'Pastille verte : archer en train de tirer (points saisis, feuille de marque non validée)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'top3', label: 'Mettre en évidence le top 3', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'refresh', label: 'Rafraîchir toutes les (s)', type: 'number', default: 20 }
@@ -34,6 +36,12 @@
         { key: 'qualified_n', label: 'Nombre de qualifiés (fixe)', type: 'number', default: 8 }
     ];
 
+    /** Indique si la courbe de progression est demandée (1) ou non (0). */
+    function curveOf(o) { return (o.show_curve === '1' || o.show_curve === true) ? 1 : 0; }
+
+    /** Indique si les flèches de montée et de descente au classement sont demandées (1) ou non (0). */
+    function trendOf(o) { return (o.show_trend === '1' || o.show_trend === true) ? 1 : 0; }
+
     /** Indique si la pastille « en train de tirer » est demandée (1) ou non (0). */
     function liveOf(o) { return (o.show_live === '0' || o.show_live === false) ? 0 : 1; }
 
@@ -42,7 +50,7 @@
         var nd = d.ndist;
         var dw = [], dh = []; for (var i = 0; i < nd; i++) { dw.push(VD.px(130, k)); dh.push('Dist. ' + (i + 1)); }
         return {
-            rank: { w: [VD.px(90, k)], h: ['Rang'], cell: function (r) { return [{ t: r.rank, cls: 'c-rank' }]; } },
+            rank: { w: [VD.px(90, k)], h: ['Rang'], cell: function (r) { return [{ t: r.rank, cls: 'c-rank', trend: r.trend || 0 }]; } },
             name: { w: ['minmax(0,1.5fr)'], h: ['Archer'], cell: function (r) { return [{ t: r.name, cls: 'c-name', live: !!r.live }]; } },
             club: { w: ['minmax(0,0.7fr)'], h: ['Club'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
             dists: nd > 1 ? { w: dw, h: dh, hr: true, cell: function (r) { return r.dists.map(function (s) { return { t: s, cls: 'c-dist' }; }); } } : null,
@@ -72,7 +80,7 @@
         label: 'Résultats de qualification (par épreuve)',
         fields: resultsFields({ key: 'events', label: 'Épreuves', type: 'events', default: [] }).concat(QUAL, [{ key: 'show_finals', label: 'Pastille « Phases finales » sur le nom de l\'épreuve', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] }]),
         /** Affiche les résultats par épreuve. */
-        render: function (el, o, ctx) { render(el, o, function (o) { return { type: 'results', event: VD.eventsOf(o).join(','), live: liveOf(o) }; }, ctx); }
+        render: function (el, o, ctx) { render(el, o, function (o) { return { type: 'results', event: VD.eventsOf(o).join(','), live: liveOf(o), curve: curveOf(o), trend: trendOf(o) }; }, ctx); }
     });
 
     VD.register('results_cat', {
@@ -80,7 +88,7 @@
         fields: resultsFields({ key: 'categories', label: 'Catégories (arme, sexe, âge)', type: 'categories', default: [] }).concat(QUAL_CAT),
         /** Affiche les résultats par catégorie d'archer. */
         render: function (el, o, ctx) {
-            render(el, o, function (o) { return { type: 'results_cat', cat: (Array.isArray(o.categories) ? o.categories : []).join(','), live: liveOf(o) }; }, ctx);
+            render(el, o, function (o) { return { type: 'results_cat', cat: (Array.isArray(o.categories) ? o.categories : []).join(','), live: liveOf(o), curve: curveOf(o), trend: trendOf(o) }; }, ctx);
         }
     });
 })(window.VD);

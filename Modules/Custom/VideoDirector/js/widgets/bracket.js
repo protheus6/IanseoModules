@@ -106,8 +106,8 @@
                 return;
             }
             r.classList.add('bk-fly');
-            r.style.setProperty('--dx', Math.round(src[0]) + 'px');
-            r.style.setProperty('--dy', Math.round(src[1]) + 'px');
+            VD.setVar(r, '--dx', Math.round(src[0]) + 'px');
+            VD.setVar(r, '--dy', Math.round(src[1]) + 'px');
             r.style.animationDelay = Math.round(d0 + 250) + 'ms';
         });
         b.appendChild(r0); b.appendChild(r1);
@@ -135,8 +135,8 @@
     function anim(el, P) {
         if (!P.anim) return;
         el.classList.add('bk-anim');
-        el.style.setProperty('--dx', Math.round(P.dx || 0) + 'px');
-        el.style.setProperty('--dy', Math.round(P.dy || 0) + 'px');
+        VD.setVar(el, '--dx', Math.round(P.dx || 0) + 'px');
+        VD.setVar(el, '--dy', Math.round(P.dy || 0) + 'px');
         el.style.animationDelay = Math.round(P.delay || 0) + 'ms';
     }
 
