@@ -198,7 +198,7 @@ switch ($type) {
         }
         $where = "I.IndTournament=$T AND Q.QuScore>0";
         if ($evIn !== '') $where .= " AND I.IndEvent IN ($evIn)";
-        $sql = "SELECT I.IndEvent ev, E.EvEventName evname, E.EvFinalFirstPhase fph, I.IndRank rk, Q.QuScore sc, Q.QuHits hits, $liveSel, Q.QuGold gold, Q.QuXnine xn,
+        $sql = "SELECT I.IndEvent ev, E.EvEventName evname, E.EvFinalFirstPhase fph, I.IndRank rk, I.IndSO so, TRIM(I.IndTbDecoded) tbd, (SELECT COUNT(*) FROM Individuals I2 WHERE I2.IndTournament=I.IndTournament AND I2.IndEvent=I.IndEvent AND I2.IndSO=I.IndSO AND I.IndSO<>0) ct, Q.QuScore sc, Q.QuHits hits, $liveSel, Q.QuGold gold, Q.QuXnine xn,
                 En.EnFirstName fam, En.EnName giv, C.CoName club, C.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=C.CoCode AND FL.FlTournament=C.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo $dcols
             FROM Individuals I
             JOIN Events E ON E.EvCode=I.IndEvent AND E.EvTournament=I.IndTournament AND E.EvTeamEvent=0
@@ -216,6 +216,11 @@ switch ($type) {
                 'score' => (int)$r->sc, 'hits' => (int)$r->hits, 'live' => (int)$r->lv, 'gold' => (int)$r->gold, 'xnine' => (int)$r->xn, 'dists' => array(),
             );
             for ($i = 1; $i <= $nd; $i++) $row['dists'][] = (int)$r->{"d$i"};
+            /* départage d'Ianseo : TB = barrage à tirer (ou tiré) pour la limite de qualification, PF = égalité réglée par tirage au sort (pile ou face) parmi les qualifiés */
+            if ((int)$r->fph > 0) {
+                if ((int)$r->so > 0) $row['tie'] = trim('TB ' . $r->tbd);
+                elseif ((int)$r->ct > 1 && (int)$r->rk > 0 && (int)$r->rk <= 2 * (int)$r->fph) $row['tie'] = 'PF';
+            }
             if ($curve || $trend) { $cv = vd_curve($r, $nd, $di, $LetterPoint, $det, $gch, $xch); if ($curve) $row['curve'] = $cv; if ($trend) $row['_d'] = $det; }
             $groups[$r->ev]['rows'][] = $row;
         }

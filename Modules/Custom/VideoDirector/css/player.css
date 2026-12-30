@@ -333,3 +333,4 @@ body.vd-first #vd-blank { transition: none; }
 .ss-img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-repeat: no-repeat; background-position: center; background-size: contain; }
 .ss-img.ss-cover { background-size: cover; }
 .ss-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 40px; background: rgba(0,0,0,.6); color: #fff; font-size: 46px; font-weight: 600; text-align: center; }
+.c-tie { font-weight: 800; color: var(--accent); font-size: .8em; letter-spacing: .04em; }
