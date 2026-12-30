@@ -22,6 +22,7 @@
         var HEAD_COL_H = 44;
         var top3 = o.top3 !== '0' && o.top3 !== false;
         var showLogo = o.show_logo !== '0' && o.show_logo !== false;
+        var curveOn = o.show_curve === '1' || o.show_curve === true, curveLo = 0, curveHi = 1;
         var k = cols === 2 ? 0.75 : 1;
 
         var ctx = cfg.ctx, finished = false;
@@ -198,6 +199,7 @@
                 });
             });
             flexCells(row);
+            if (curveOn && r.curve && r.curve.length > 1) { row.className += ' lw-hascurve'; row.appendChild(VD.curveSvg(r.curve, curveLo, curveHi)); }
             return row;
         }
         /** Renvoie la définition des colonnes de la grille CSS. */
@@ -248,6 +250,13 @@
                     if (tx.scrollWidth > tx.clientWidth + 1) cut.push(tx);
                 });
                 cut.forEach(function (tx) { var s = shortName(tx.textContent); if (s) tx.textContent = s; });
+                /* courbe de progression : elle démarre à la fin de la colonne du nom et va jusqu'au bout de la ligne */
+                var cv = [];
+                Array.prototype.forEach.call(wrap.querySelectorAll('.lw-curve'), function (svg) {
+                    var row = svg.parentNode, nm = row.querySelector('.c-name'), left = nm ? nm.offsetLeft + nm.offsetWidth : 0;
+                    cv.push([svg, left, row.clientWidth - left]);
+                });
+                cv.forEach(function (c) { c[0].style.left = c[1] + 'px'; c[0].style.width = Math.max(0, c[2]) + 'px'; });
             })();
         }
         /** Répartit les éléments sur une ou deux colonnes. */
@@ -489,6 +498,12 @@
                 lastJson = js;
                 data = d;
                 defs = cfg.defs(d, k);
+                if (curveOn) {   /* échelle commune à toutes les lignes pour que les courbes soient comparables */
+                    var mn = Infinity, mx = 0;
+                    cfg.groups(d).forEach(function (g) { g.rows.forEach(function (r) { (r.curve || []).forEach(function (v) { if (v < mn) mn = v; if (v > mx) mx = v; }); }); });
+                    curveHi = Math.max(mx, 1); curveLo = isFinite(mn) ? Math.max(0, Math.floor(mn * 0.9)) : 0;
+                    if (curveLo >= curveHi) curveLo = 0;
+                }
                 groups = cfg.groups(d).map(function (g) { return (g.finals && o.show_finals !== '0' && o.show_finals !== false) ? Object.assign({}, g, { name: g.name + '\uE000' }) : g; });
                 if (!scroll) pages = buildPages();
                 keepDue = !first;

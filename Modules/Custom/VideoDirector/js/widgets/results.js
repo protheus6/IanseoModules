@@ -20,6 +20,7 @@
               choices: [['rank', 'Rang'], ['name', 'Archer'], ['club', 'Club'], ['dists', 'Score par distance'], ['tens', '10 / X'], ['avg', 'Moyenne par flèche'], ['score', 'Total']] },
             { key: 'show_header', label: 'En-têtes de colonnes', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
             { key: 'show_logo', label: 'Logo du club (s\'il existe)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
+            { key: 'show_curve', label: 'Courbe de progression des volées (en fond de ligne)', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
             { key: 'show_live', label: 'Pastille verte : archer en train de tirer (points saisis, feuille de marque non validée)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'top3', label: 'Mettre en évidence le top 3', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'refresh', label: 'Rafraîchir toutes les (s)', type: 'number', default: 20 }
@@ -33,6 +34,9 @@
         { key: 'qualified', label: 'Ligne de coupure', type: 'select', default: '0', options: [['0', 'Aucune'], ['custom', 'Nombre fixe']] },
         { key: 'qualified_n', label: 'Nombre de qualifiés (fixe)', type: 'number', default: 8 }
     ];
+
+    /** Indique si la courbe de progression est demandée (1) ou non (0). */
+    function curveOf(o) { return (o.show_curve === '1' || o.show_curve === true) ? 1 : 0; }
 
     /** Indique si la pastille « en train de tirer » est demandée (1) ou non (0). */
     function liveOf(o) { return (o.show_live === '0' || o.show_live === false) ? 0 : 1; }
@@ -72,7 +76,7 @@
         label: 'Résultats de qualification (par épreuve)',
         fields: resultsFields({ key: 'events', label: 'Épreuves', type: 'events', default: [] }).concat(QUAL, [{ key: 'show_finals', label: 'Pastille « Phases finales » sur le nom de l\'épreuve', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] }]),
         /** Affiche les résultats par épreuve. */
-        render: function (el, o, ctx) { render(el, o, function (o) { return { type: 'results', event: VD.eventsOf(o).join(','), live: liveOf(o) }; }, ctx); }
+        render: function (el, o, ctx) { render(el, o, function (o) { return { type: 'results', event: VD.eventsOf(o).join(','), live: liveOf(o), curve: curveOf(o) }; }, ctx); }
     });
 
     VD.register('results_cat', {
@@ -80,7 +84,7 @@
         fields: resultsFields({ key: 'categories', label: 'Catégories (arme, sexe, âge)', type: 'categories', default: [] }).concat(QUAL_CAT),
         /** Affiche les résultats par catégorie d'archer. */
         render: function (el, o, ctx) {
-            render(el, o, function (o) { return { type: 'results_cat', cat: (Array.isArray(o.categories) ? o.categories : []).join(','), live: liveOf(o) }; }, ctx);
+            render(el, o, function (o) { return { type: 'results_cat', cat: (Array.isArray(o.categories) ? o.categories : []).join(','), live: liveOf(o), curve: curveOf(o) }; }, ctx);
         }
     });
 })(window.VD);

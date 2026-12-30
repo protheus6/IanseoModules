@@ -304,3 +304,9 @@ body.vd-first #vd-blank { transition: none; }
 .vd-mire svg { display: block; width: 1920px; height: 1080px; }
 .vd-mire-vp { position: fixed; left: 0; top: 0; right: 0; bottom: 0; border: 4px dashed #ff00d4; box-sizing: border-box; z-index: 9998; pointer-events: none; }
 .vd-mire-vp span { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); background: #ff00d4; color: #fff; font: 700 14px sans-serif; padding: 2px 10px; letter-spacing: .06em; }
+
+/* courbe de progression des volées : en transparence, sur toute la longueur de la ligne, derrière le texte */
+.lw-row.lw-hascurve { position: relative; isolation: isolate; }
+.lw-curve { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; }
+.lw-curve-area { fill: var(--accent); opacity: .13; }
+.lw-curve-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; opacity: .55; vector-effect: non-scaling-stroke; }

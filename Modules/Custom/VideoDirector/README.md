@@ -95,6 +95,8 @@ En mode page par page, la **transition entre les pages** se choisit parmi les m�
 
 Option **Colonnes d'affichage** : **1 Colonne**, **2 Colonnes, En alternance** — la catégorie (ou la cible, pour la liste des cibles et le score en direct) n°1 à gauche, la n°2 à droite, la n°3 à gauche… ; une catégorie ou une cible n'est jamais coupée entre deux colonnes ni deux pages ; pas d'alternance pour le tri alphabétique de la liste des cibles (pas de notion de cible) — ou **2 Colonnes, coupé au milieu** : la seconde moitié de la liste dans la colonne de droite.
 
+**Courbe de progression** (résultats par épreuve et par catégorie, option « Courbe de progression des volées », désactivée par défaut) : trace en transparence, de la fin de la colonne du nom jusqu'au bout de la ligne, derrière le texte, les points de chaque volée terminée de l'archer (toutes distances à la suite, d'après les flèches saisies dans Ianseo). L'échelle est commune à toute la liste pour comparer les archers ; une volée incomplète n'est pas tracée. Couleur : celle d'accentuation du thème.
+
 Option **Délai de défilement** (2 s par défaut, listes de résultats, de départ, score en direct et Round Robin) : temps d'attente avant le départ du défilement, pour laisser lire les premières lignes. Elle s'applique au défilement continu (à chaque tour) et au défilement dans la page.
 
 Option **« Liste trop longue pour une page »** : au lieu de découper une liste (ou une catégorie) en plusieurs pages, la faire **défiler dans la page** (pause, défilement jusqu'à la fin, pause) ; la page reste affichée le temps du défilement, au minimum « Secondes par page ».

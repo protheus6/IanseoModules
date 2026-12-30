@@ -260,6 +260,24 @@ VD.data = function (params) {
     });
 };
 
+/**
+ * Courbe de progression (points de chaque volée) à dessiner en fond d'une ligne, sur toute sa longueur.
+ * @param {number[]} vals points de chaque volée terminée
+ * @param {number} lo valeur du bas de la courbe
+ * @param {number} hi valeur du haut de la courbe
+ * @returns {SVGElement}
+ */
+VD.curveSvg = function (vals, lo, hi) {
+    var NS = 'http://www.w3.org/2000/svg', n = vals.length, span = Math.max(1, hi - lo), pts = [];
+    for (var i = 0; i < n; i++) pts.push((i / (n - 1) * 100).toFixed(2) + ',' + (90 - Math.max(0, Math.min(1, (vals[i] - lo) / span)) * 80).toFixed(2));
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'lw-curve'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none');
+    var area = document.createElementNS(NS, 'polygon'); area.setAttribute('class', 'lw-curve-area'); area.setAttribute('points', '0,100 ' + pts.join(' ') + ' 100,100');
+    var line = document.createElementNS(NS, 'polyline'); line.setAttribute('class', 'lw-curve-line'); line.setAttribute('points', pts.join(' '));
+    svg.appendChild(area); svg.appendChild(line);
+    return svg;
+};
+
 /** Libellé de la colonne des 10 et X : celui d'Ianseo pour le concours (réponse de l'API ou méta), « 10 / X » à défaut. */
 VD.tensLabel = function (d) { return ((d && d.golds) || '10') + ' / ' + ((d && d.xnine) || 'X'); };
 
