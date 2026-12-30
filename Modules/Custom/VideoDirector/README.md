@@ -63,6 +63,10 @@ Un aperçu montre le pas sélectionné.
 | **Poules - Round Robin** | Classement des poules, rencontres de chaque tour ou d'un tour. |
 | **Podium (individuel / équipes)** | Révélation manuelle ou automatique des podiums. |
 | **Programme** | Planning de la compétition, un jour par page. |
+| **À suivre (appel des archers)** | Les prochains matchs de finales non terminés, d'après le planning d'Ianseo : heure, cible, archers ou équipes, épreuve et phase. Les matchs en cours sont signalés. Choix individuel / équipes, épreuves et jour ; page par page ou défilement, comme les listes. |
+| **Meilleurs scores** | Les 3 meilleurs totaux de chaque arme et genre (toutes classes d'âge confondues : « Arc Classique - Femme »…), ou les 3 archers qui ont tiré le plus de 10 et X (libellé du concours) pour chaque arme et genre (nombre modifiable). Choix des catégories, des colonnes, page par page ou défilement. |
+| **Classement des clubs (par arme)** | Classement des clubs de chaque arme d'après la **moyenne** de leurs archers (et non le total) : moyenne par archer ou par flèche. Options : nombre de meilleurs archers retenus par club, minimum d'archers pour figurer, nombre de clubs, hommes et femmes séparés ou non. |
+| **Informations pratiques (diaporama d'images)** | Un diaporama d'images avec une **durée par image** (plan d'accès, buvette, consignes, partenaires…), en boucle. Les images se téléversent (plusieurs à la fois), s'indiquent par adresse ou viennent du cadre d'Ianseo ; chacune a sa durée, une légende facultative et un cadrage (entière ou remplissant la zone). Zone de contenu ou plein écran, transition au choix. La case « Fin du diaporama » du pas passe à la suite après la dernière image. Les écrans qui affichent le même pas restent synchronisés. |
 | **Affichage personnalisé** | Un affichage créé dans l'onglet du même nom. |
 
 ### Options des listes

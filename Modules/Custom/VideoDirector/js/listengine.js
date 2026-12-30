@@ -52,9 +52,10 @@
             else if (o.qualified === 'custom') nq = +o.qualified_n || 0;
             var items = [];
             /* 2 colonnes et liste par cible : la cible 1 à gauche, la cible 2 à droite, la 3 à gauche… (cfg.altKey donne la clé de regroupement d'une ligne, null si désactivé) */
-            var altOn = altMode && cfg.altKey && g.rows.length && cfg.altKey(g.rows[0]) !== null, prevKey = null, blk = -1;
+            var altOn = altMode && cfg.altKey && g.rows.length && cfg.altKey(g.rows[0]) !== null, prevKey = null, blk = -1, prevSep = null;
             g.rows.forEach(function (r, i) {
                 var it = { t: 'row', r: r, alt: i % 2 === 1 };
+                if (cfg.sepKey) { var sk = cfg.sepKey(r); if (i > 0 && sk !== prevSep) it.sep = true; prevSep = sk; }
                 if (altOn) { var ak = cfg.altKey(r); if (ak !== prevKey || blk < 0) { blk++; prevKey = ak; } it.c = blk % 2; }
                 if (nq > 0 && r.rank !== undefined) {
                     if (r.rank <= nq) it.q = true;
@@ -170,7 +171,7 @@
         /** Construit l'élément d'une ligne (ou d'un en-tête) avec les colonnes choisies, le logo du club et la pastille de tir. */
         function rowEl(it) {
             if (it.t === 'head') return VD.setLabel(VD.el('div', 'lw-ghead'), it.name);
-            var cls = 'lw-row' + (it.alt ? ' lw-alt' : '') + (it.q ? ' lw-q' : '') + (it.cut ? ' lw-cut' : '');
+            var cls = 'lw-row' + (it.alt ? ' lw-alt' : '') + (it.q ? ' lw-q' : '') + (it.cut ? ' lw-cut' : '') + (it.sep ? ' lw-sep' : '');
             var r = it.r;
             if (top3 && r.rank >= 1 && r.rank <= 3) cls += ' lw-r' + r.rank;
             var row = VD.el('div', cls);
@@ -189,6 +190,11 @@
                         tc.appendChild(VD.el('span', 'c-txt', c.t));
                         tc.appendChild(VD.trendIcon(c.trend > 0));
                         row.appendChild(tc); return;
+                    }
+                    if (c.lines) {   /* plusieurs lignes l'une sous l'autre dans la même cellule (ex. les deux archers d'un match) */
+                        var mc = VD.el('div', c.cls || '');
+                        c.lines.forEach(function (ln) { mc.appendChild(VD.el('div', 'c-name c-l', ln)); });
+                        row.appendChild(mc); return;
                     }
                     if (!c.club || !showLogo) { row.appendChild(VD.el('div', c.cls || '', c.t)); return; }
                     var cell = VD.el('div', (c.cls || '') + ' c-clubcell');
@@ -223,11 +229,12 @@
                         if (it.t !== 'row') return;
                         var c = df.cell(it.r)[i];
                         if (!c || c.t === undefined || c.t === null) return;
-                        bold = /c-score|c-rank|c-name/.test(c.cls || '');
+                        bold = /c-score|c-rank|c-name|c-two/.test(c.cls || '');
                         cv.font = (bold ? '800 ' : '400 ') + fs + 'px ' + fam;
                         var tw = cv.measureText(String(c.t)).width + 24;
                         if (c.club && showLogo) tw += fs * 2.1 + 14;
                         if (c.live) tw += fs;
+                        if (c.trend) tw += fs * 1.1;   /* flèche de montée / descente après le rang */
                         need = Math.max(need, tw);
                     });
                     /* largeur fixe : élargie si besoin ; colonne souple : part proportionnelle à son texte */

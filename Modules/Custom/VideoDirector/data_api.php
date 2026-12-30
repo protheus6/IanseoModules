@@ -198,7 +198,7 @@ switch ($type) {
         }
         $where = "I.IndTournament=$T AND Q.QuScore>0";
         if ($evIn !== '') $where .= " AND I.IndEvent IN ($evIn)";
-        $sql = "SELECT I.IndEvent ev, E.EvEventName evname, E.EvFinalFirstPhase fph, I.IndRank rk, Q.QuScore sc, Q.QuHits hits, $liveSel, Q.QuGold gold, Q.QuXnine xn,
+        $sql = "SELECT I.IndEvent ev, E.EvEventName evname, E.EvFinalFirstPhase fph, I.IndRank rk, I.IndSO so, TRIM(I.IndTbDecoded) tbd, (SELECT COUNT(*) FROM Individuals I2 WHERE I2.IndTournament=I.IndTournament AND I2.IndEvent=I.IndEvent AND I2.IndSO=I.IndSO AND I.IndSO<>0) ct, Q.QuScore sc, Q.QuHits hits, $liveSel, Q.QuGold gold, Q.QuXnine xn,
                 En.EnFirstName fam, En.EnName giv, C.CoName club, C.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=C.CoCode AND FL.FlTournament=C.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo $dcols
             FROM Individuals I
             JOIN Events E ON E.EvCode=I.IndEvent AND E.EvTournament=I.IndTournament AND E.EvTeamEvent=0
@@ -216,6 +216,11 @@ switch ($type) {
                 'score' => (int)$r->sc, 'hits' => (int)$r->hits, 'live' => (int)$r->lv, 'gold' => (int)$r->gold, 'xnine' => (int)$r->xn, 'dists' => array(),
             );
             for ($i = 1; $i <= $nd; $i++) $row['dists'][] = (int)$r->{"d$i"};
+            /* départage d'Ianseo : TB = barrage à tirer (ou tiré) pour la limite de qualification, PF = égalité réglée par tirage au sort (pile ou face) parmi les qualifiés */
+            if ((int)$r->fph > 0) {
+                if ((int)$r->so > 0) $row['tie'] = trim('TB ' . $r->tbd);
+                elseif ((int)$r->ct > 1 && (int)$r->rk > 0 && (int)$r->rk <= 2 * (int)$r->fph) $row['tie'] = 'PF';
+            }
             if ($curve || $trend) { $cv = vd_curve($r, $nd, $di, $LetterPoint, $det, $gch, $xch); if ($curve) $row['curve'] = $cv; if ($trend) $row['_d'] = $det; }
             $groups[$r->ev]['rows'][] = $row;
         }
@@ -248,7 +253,7 @@ switch ($type) {
         }
         $where = "En.EnTournament=$T AND Q.QuScore>0";
         if ($catIn !== '') $where .= " AND CONCAT(En.EnDivision,'|',En.EnClass) IN ($catIn)";
-        $sql = "SELECT En.EnDivision dv, En.EnClass cl, D.DivDescription dd, C.ClDescription cd, Q.QuClRank rk, Q.QuScore sc, Q.QuHits hits, $liveSel,
+        $sql = "SELECT En.EnDivision dv, En.EnClass cl, D.DivDescription dd, C.ClDescription cd, C.ClSex sx, Q.QuClRank rk, Q.QuScore sc, Q.QuHits hits, $liveSel,
                 Q.QuGold gold, Q.QuXnine xn, En.EnFirstName fam, En.EnName giv, Co.CoName club, Co.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=Co.CoCode AND FL.FlTournament=Co.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo $dcols
             FROM Entries En
             JOIN Qualifications Q ON Q.QuId=En.EnId
@@ -261,7 +266,7 @@ switch ($type) {
         $q = safe_r_sql($sql);
         while ($r = safe_fetch($q)) {
             $key = $r->dv . '|' . $r->cl;
-            if (!isset($groups[$key])) $groups[$key] = array('event' => $key, 'name' => trim($r->dd . ' - ' . $r->cd), 'nq' => 0, 'rows' => array());
+            if (!isset($groups[$key])) $groups[$key] = array('event' => $key, 'name' => trim($r->dd . ' - ' . $r->cd), 'div' => (string)$r->dv, 'divname' => trim((string)$r->dd), 'clname' => trim((string)$r->cd), 'sex' => (int)$r->sx, 'nq' => 0, 'rows' => array());
             $row = array(
                 'rank' => (int)$r->rk, 'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo,
                 'score' => (int)$r->sc, 'hits' => (int)$r->hits, 'live' => (int)$r->lv, 'gold' => (int)$r->gold, 'xnine' => (int)$r->xn, 'dists' => array(),
@@ -538,6 +543,69 @@ switch ($type) {
         $res = array();
         foreach ($out as $e) { $e['known'] = count($e['places']) >= 3; $res[] = $e; }
         echo json_encode(array('status' => 'ok', 'events' => $res));
+        break;
+    case 'next':
+        /* prochains matchs de phases finales (individuels et/ou équipes) non terminés, d'après le planning d'Ianseo */
+        $tm = isset($_GET['team']) ? (int)$_GET['team'] : 2;
+        $limit = max(1, min(300, (int)($_GET['limit'] ?? 8)));
+        $onlyToday = !empty($_GET['today']);
+        $items = array();
+        foreach (array(0, 1) as $team) {
+            if ($tm !== 2 && $tm !== $team) continue;
+            $P = $team ? 'Tf' : 'Fin';
+            $TB = $team ? 'TeamFinals' : 'Finals';
+            $A = $team ? 'TfTeam' : 'FinAthlete';
+            $where = $evIn !== '' ? " AND f1.{$P}Event IN ($evIn)" : '';
+            $nm = $team
+                ? "'' fam1, '' giv1, c1.CoName club1, '' fam2, '' giv2, c2.CoName club2"
+                : "e1.EnFirstName fam1, e1.EnName giv1, c1.CoName club1, e2.EnFirstName fam2, e2.EnName giv2, c2.CoName club2";
+            $joins = $team
+                ? "LEFT JOIN Countries c1 ON c1.CoId=f1.TfTeam AND c1.CoTournament=f1.TfTournament LEFT JOIN Countries c2 ON c2.CoId=f2.TfTeam AND c2.CoTournament=f1.TfTournament"
+                : "LEFT JOIN Entries e1 ON e1.EnId=f1.FinAthlete LEFT JOIN Countries c1 ON c1.CoId=e1.EnCountry AND c1.CoTournament=f1.FinTournament
+                   LEFT JOIN Entries e2 ON e2.EnId=f2.FinAthlete LEFT JOIN Countries c2 ON c2.CoId=e2.EnCountry AND c2.CoTournament=f1.FinTournament";
+            $day = $onlyToday ? " AND fs.FSScheduledDate=CURDATE()" : '';
+            $sql = "SELECT f1.{$P}Event ev, f1.{$P}MatchNo mno, g.GrPhase ph, E.EvEventName evname, E.EvFinalFirstPhase fph,
+                    f1.$A a1, f2.$A a2, f1.{$P}WinLose wl1, f2.{$P}WinLose wl2, f1.{$P}Live lv1, f2.{$P}Live lv2,
+                    fs.FSScheduledDate dt, fs.FSScheduledTime tm, IF(fs.FSTarget='', f1.{$P}Target, fs.FSTarget) tgt, fs2.FSTarget tgt2, $nm
+                FROM $TB f1
+                JOIN $TB f2 ON f2.{$P}Tournament=f1.{$P}Tournament AND f2.{$P}Event=f1.{$P}Event AND f2.{$P}MatchNo=f1.{$P}MatchNo+1
+                JOIN Events E ON E.EvCode=f1.{$P}Event AND E.EvTournament=f1.{$P}Tournament AND E.EvTeamEvent=$team
+                JOIN Grids g ON g.GrMatchNo=f1.{$P}MatchNo
+                JOIN FinSchedule fs ON fs.FSTournament=f1.{$P}Tournament AND fs.FSEvent=f1.{$P}Event AND fs.FSTeamEvent=$team AND fs.FSMatchNo=f1.{$P}MatchNo AND fs.FSScheduledDate>'0000-00-00'
+                LEFT JOIN FinSchedule fs2 ON fs2.FSTournament=f2.{$P}Tournament AND fs2.FSEvent=f2.{$P}Event AND fs2.FSTeamEvent=$team AND fs2.FSMatchNo=f2.{$P}MatchNo
+                $joins
+                WHERE f1.{$P}Tournament=$T AND f1.{$P}MatchNo%2=0 AND f1.{$P}WinLose=0 AND f2.{$P}WinLose=0 $where $day";
+            $q = safe_r_sql($sql);
+            while ($r = safe_fetch($q)) {
+                $k1 = ((int)$r->a1 > 0); $k2 = ((int)$r->a2 > 0);
+                if (!$k1 && !$k2) continue;
+                if ((int)$r->ph === (int)$r->fph && (int)$r->ph >= 2 && ($k1 xor $k2)) continue; // exempt
+                $mk = function ($k) use ($r, $team) {
+                    $known = ((int)$r->{"a$k"} > 0);
+                    $club = trim((string)$r->{"club$k"});
+                    return array('known' => $known, 'name' => $known ? ($team ? $club : vd_name($r->{"fam$k"}, $r->{"giv$k"})) : '', 'club' => $team ? '' : $club);
+                };
+                $tg1 = ltrim((string)$r->tgt, '0'); $tg2 = ltrim((string)$r->tgt2, '0');
+                $items[] = array(
+                    'date' => (string)$r->dt, 'time' => substr((string)$r->tm, 0, 5), 'event' => $r->ev, 'ename' => $r->evname, 'team' => $team,
+                    'ph' => (int)$r->ph, 'no' => (int)$r->mno, 'target' => $tg1 . (($tg2 !== '' && $tg2 !== $tg1) ? '-' . $tg2 : ''),
+                    'live' => ((int)$r->lv1 || (int)$r->lv2) ? 1 : 0, 'a' => $mk(1), 'b' => $mk(2),
+                );
+            }
+        }
+        usort($items, function ($x, $y) {
+            $c = strcmp($x['date'] . ' ' . $x['time'], $y['date'] . ' ' . $y['time']);
+            if ($c) return $c;
+            $c = ((int)$x['target'] <=> (int)$y['target']);
+            return $c ?: strcmp($x['event'], $y['event']);
+        });
+        $slots = max(0, (int)($_GET['slots'] ?? 0));
+        if ($slots > 0) {   /* seulement les N prochains créneaux horaires (tous les matchs d'un même horaire) */
+            $keep = array(); $seen = array();
+            foreach ($items as $it) { $k = $it['date'] . ' ' . $it['time']; $seen[$k] = 1; if (count($seen) > $slots) break; $keep[] = $it; }
+            $items = $keep;
+        }
+        echo json_encode(array('status' => 'ok', 'total' => count($items), 'matches' => array_slice($items, 0, $limit)), JSON_UNESCAPED_UNICODE);
         break;
     case 'schedule':
         require_once('Common/Lib/Fun_Scheduler.php');

@@ -17,13 +17,14 @@
             { key: 'scroll_delay', label: 'Délai de défilement (s, avant le départ)', type: 'number', default: 2 },
             { key: 'row_height', label: 'Hauteur de ligne (défilement, px)', type: 'number', default: 64 },
             { key: 'columns', label: 'Colonnes (ordre)', type: 'columns', default: ['rank', 'name', 'club', 'dists', 'score'],
-              choices: [['rank', 'Rang'], ['name', 'Archer'], ['club', 'Club'], ['dists', 'Score par distance'], ['tens', '10 / X'], ['avg', 'Moyenne par flèche'], ['score', 'Total']] },
+              choices: [['rank', 'Rang'], ['name', 'Archer'], ['club', 'Club'], ['dists', 'Score par distance'], ['tens', '10 / X'], ['avg', 'Moyenne par flèche'], ['score', 'Total'], ['tie', 'Départage (TB / PF)']] },
             { key: 'show_header', label: 'En-têtes de colonnes', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
             { key: 'show_logo', label: 'Logo du club (s\'il existe)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'show_curve', label: 'Courbe de progression des volées (en fond de ligne)', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
             { key: 'show_trend', label: 'Flèche de montée / descente au classement (vert / rouge, sur le rang)', type: 'select', default: '0', options: [['0', 'Non'], ['1', 'Oui']] },
             { key: 'show_live', label: 'Pastille verte : archer en train de tirer (points saisis, feuille de marque non validée)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'top3', label: 'Mettre en évidence le top 3', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
+            { key: 'show_tie', label: 'Départage des égalités (TB : barrage, PF : tirage au sort)', type: 'select', default: '1', options: [['1', 'Oui'], ['0', 'Non']] },
             { key: 'refresh', label: 'Rafraîchir toutes les (s)', type: 'number', default: 20 }
         ];
     }
@@ -48,6 +49,7 @@
     /** Définition des colonnes disponibles (rang, nom, club, distances, moyenne, total...) à la taille donnée. */
     function defs(d, k) {
         var nd = d.ndist;
+        var anyTie = (d.groups || []).some(function (g) { return (g.rows || []).some(function (r) { return r.tie; }); });
         var dw = [], dh = []; for (var i = 0; i < nd; i++) { dw.push(VD.px(130, k)); dh.push('Dist. ' + (i + 1)); }
         return {
             rank: { w: [VD.px(90, k)], h: ['Rang'], cell: function (r) { return [{ t: r.rank, cls: 'c-rank', trend: r.trend || 0 }]; } },
@@ -56,12 +58,19 @@
             dists: nd > 1 ? { w: dw, h: dh, hr: true, cell: function (r) { return r.dists.map(function (s) { return { t: s, cls: 'c-dist' }; }); } } : null,
             tens: { w: [VD.px(130, k)], h: [VD.tensLabel(d)], hr: true, cell: function (r) { return [{ t: r.gold + ' / ' + r.xnine, cls: 'c-dist' }]; } },
             avg: { w: [VD.px(120, k)], h: ['Moy.'], hr: true, cell: function (r) { return [{ t: r.hits > 0 ? (r.score / r.hits).toFixed(2).replace('.', ',') : '–', cls: 'c-dist' }]; } },
-            score: { w: [VD.px(140, k)], h: ['Total'], hr: true, cell: function (r) { return [{ t: r.score, cls: 'c-score' }]; } }
+            score: { w: [VD.px(140, k)], h: ['Total'], hr: true, cell: function (r) { return [{ t: r.score, cls: 'c-score' }]; } },
+            tie: anyTie ? { w: [VD.px(130, k)], h: ['Départage'], cell: function (r) { return [{ t: r.tie || '', cls: 'c-tie' }]; } } : null
         };
     }
 
     /** Rendu commun des résultats : branche le moteur de liste sur les données de qualification. */
     function render(el, o, params, ctx) {
+        /* départage (TB / PF) : colonne ajoutée à la fin si elle n'est pas déjà placée, sauf si l'option est désactivée */
+        if (o.show_tie !== '0' && o.show_tie !== false) {
+            var cols = (Array.isArray(o.columns) && o.columns.length) ? o.columns.slice() : ['rank', 'name', 'club', 'dists', 'score'];
+            if (cols.indexOf('tie') < 0) cols.push('tie');
+            o = Object.assign({}, o, { columns: cols });
+        }
         VD.listWidget(el, o, {
             ctx: ctx,
             params: params,
