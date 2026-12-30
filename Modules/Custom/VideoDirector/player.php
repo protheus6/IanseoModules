@@ -3,7 +3,7 @@
  * VideoDirector - Page affichée sur un écran : player.php?s=<numéro>. Aucune authentification (réseau local).
  */
 $screen = max(1, (int)($_GET['s'] ?? 1));
-$v = '127';
+$v = '134';
 ?><!DOCTYPE html>
 <html lang="fr">
 <head>

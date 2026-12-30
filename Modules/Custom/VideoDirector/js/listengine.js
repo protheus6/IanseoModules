@@ -29,7 +29,7 @@
         var box = VD.el('div', 'lw');
         el.appendChild(box);
         var data = null, defs = null, groups = [], pages = [], idx = 0;
-        var timers = [], raf = null, dead = false, scrollY = 0, pageTimer = null, lastJson = '', pageDue = 0, keepDue = false;
+        var trendIO = null, timers = [], raf = null, dead = false, scrollY = 0, pageTimer = null, lastJson = '', pageDue = 0, keepDue = false;
 
         /** Demande le passage au pas suivant (pas réglé « fin de défilement »), une seule fois par présentation du pas. */
         function finish(afterMs) {
@@ -184,6 +184,12 @@
                         lc.appendChild(VD.el('span', 'c-txt', c.t));
                         row.appendChild(lc); return;
                     }
+                    if (c.trend) {   /* rang suivi d'une flèche verte (il monte) ou rouge (il descend) */
+                        var tc = VD.el('div', (c.cls || '') + ' c-trendcell');
+                        tc.appendChild(VD.el('span', 'c-txt', c.t));
+                        tc.appendChild(VD.trendIcon(c.trend > 0));
+                        row.appendChild(tc); return;
+                    }
                     if (!c.club || !showLogo) { row.appendChild(VD.el('div', c.cls || '', c.t)); return; }
                     var cell = VD.el('div', (c.cls || '') + ' c-clubcell');
                     var slot = VD.el('span', 'c-logo');
@@ -199,7 +205,7 @@
                 });
             });
             flexCells(row);
-            if (curveOn && r.curve && r.curve.length > 1) { row.className += ' lw-hascurve'; row.appendChild(VD.curveSvg(r.curve, curveLo, curveHi)); }
+            if (curveOn && r.curve && r.curve.length > 1) { row.className += ' lw-hascurve'; row._cv = [r.curve, curveLo, curveHi]; }
             return row;
         }
         /** Renvoie la définition des colonnes de la grille CSS. */
@@ -250,13 +256,28 @@
                     if (tx.scrollWidth > tx.clientWidth + 1) cut.push(tx);
                 });
                 cut.forEach(function (tx) { var s = shortName(tx.textContent); if (s) tx.textContent = s; });
-                /* courbe de progression : elle démarre à la fin de la colonne du nom et va jusqu'au bout de la ligne */
-                var cv = [];
-                Array.prototype.forEach.call(wrap.querySelectorAll('.lw-curve'), function (svg) {
-                    var row = svg.parentNode, nm = row.querySelector('.c-name'), left = nm ? nm.offsetLeft + nm.offsetWidth : 0;
-                    cv.push([svg, left, row.clientWidth - left]);
+                /* courbe de progression : elle démarre à la fin de la colonne du nom et va jusqu'au bout de la ligne (image de fond de la ligne) */
+                var cv = [], accent = getComputedStyle(wrap).getPropertyValue('--accent').trim() || '#f0b429';
+                Array.prototype.forEach.call(wrap.querySelectorAll('.lw-hascurve'), function (row) {
+                    var nm = row.querySelector('.c-name'), left = nm ? nm.offsetLeft + nm.offsetWidth : 0;
+                    cv.push([row, left, row.clientWidth - left, row.clientHeight]);
                 });
-                cv.forEach(function (c) { c[0].style.left = c[1] + 'px'; c[0].style.width = Math.max(0, c[2]) + 'px'; });
+                /* flèches de classement : en défilement, seules celles qui sont visibles sont animées (des dizaines d'animations en continu feraient ramer) */
+                var trs = wrap.querySelectorAll('.c-trend');
+                if (trs.length) {
+                    if (scroll && 'IntersectionObserver' in window) {
+                        trendIO = trendIO || new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('c-anim', e.isIntersecting); }); });
+                        Array.prototype.forEach.call(trs, function (t) { trendIO.observe(t); });
+                    } else Array.prototype.forEach.call(trs, function (t) { t.classList.add('c-anim'); });
+                }
+                cv.forEach(function (c) {
+                    var row = c[0], d = row._cv, st = row.style;
+                    if (!d || c[2] < 10) return;
+                    st.backgroundImage = VD.curveImage(d[0], d[1], d[2], c[2], c[3], accent);
+                    st.backgroundRepeat = 'no-repeat';
+                    st.backgroundPosition = c[1] + 'px 0';
+                    st.backgroundSize = c[2] + 'px ' + c[3] + 'px';
+                });
             })();
         }
         /** Répartit les éléments sur une ou deux colonnes. */
@@ -514,7 +535,7 @@
         load(true);
         timers.push(setInterval(function () { load(false); }, Math.max(cfg.minRefresh || 5, +o.refresh || 20) * 1000));
         /** Libère les minuteries et l'animation quand le widget est retiré de l'écran. */
-        el._destroy = function () { dead = true; timers.forEach(clearInterval); clearTimeout(pageTimer); stopScroll(); };
+        el._destroy = function () { dead = true; timers.forEach(clearInterval); clearTimeout(pageTimer); stopScroll(); if (trendIO) { trendIO.disconnect(); trendIO = null; } };
     };
 
     /** Convertit une taille de référence en pixels selon le facteur d'échelle. */

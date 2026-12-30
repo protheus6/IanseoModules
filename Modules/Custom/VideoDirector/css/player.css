@@ -305,8 +305,16 @@ body.vd-first #vd-blank { transition: none; }
 .vd-mire-vp { position: fixed; left: 0; top: 0; right: 0; bottom: 0; border: 4px dashed #ff00d4; box-sizing: border-box; z-index: 9998; pointer-events: none; }
 .vd-mire-vp span { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); background: #ff00d4; color: #fff; font: 700 14px sans-serif; padding: 2px 10px; letter-spacing: .06em; }
 
-/* courbe de progression des volées : en transparence, sur toute la longueur de la ligne, derrière le texte */
-.lw-row.lw-hascurve { position: relative; isolation: isolate; }
-.lw-curve { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; }
-.lw-curve-area { fill: var(--accent); opacity: .13; }
-.lw-curve-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; opacity: .55; vector-effect: non-scaling-stroke; }
+
+/* flèche de montée (verte) / descente (rouge) au classement, après le rang */
+.c-trend { display: inline-block; margin-left: .3em; width: .9em; height: .9em; vertical-align: middle; }
+.c-trend svg { display: block; width: 100%; height: 100%; overflow: visible; fill: currentColor; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; }
+.c-trend.c-up { color: #2ecc71; }
+.c-trend.c-down { color: #ff4d4d; }
+
+/* animation des flèches de classement : un petit mouvement répété dans le sens de la flèche (montée : vers le haut, descente : vers le bas) */
+@keyframes vd-trend-up { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.14em); } }
+@keyframes vd-trend-down { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(.14em); } }
+.c-trend.c-up.c-anim { animation: vd-trend-up 1.4s ease-in-out infinite; }
+.c-trend.c-down.c-anim { animation: vd-trend-down 1.4s ease-in-out infinite; }
+.vd-lite .c-trend, .vd-compat .c-trend { animation: none !important; }

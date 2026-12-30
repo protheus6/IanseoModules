@@ -261,21 +261,40 @@ VD.data = function (params) {
 };
 
 /**
- * Courbe de progression (points de chaque volée) à dessiner en fond d'une ligne, sur toute sa longueur.
+ * Courbe de progression (points de chaque volée) sous forme d'image de fond (SVG dessiné aux dimensions exactes de la zone, mis en cache par le navigateur) :
+ * bien plus léger à faire défiler que des centaines d'éléments SVG dans la page.
  * @param {number[]} vals points de chaque volée terminée
  * @param {number} lo valeur du bas de la courbe
  * @param {number} hi valeur du haut de la courbe
- * @returns {SVGElement}
+ * @param {number} w largeur de la zone en px
+ * @param {number} h hauteur de la zone en px
+ * @param {string} color couleur de la courbe
+ * @returns {string} valeur CSS url(...)
  */
-VD.curveSvg = function (vals, lo, hi) {
-    var NS = 'http://www.w3.org/2000/svg', n = vals.length, span = Math.max(1, hi - lo), pts = [];
-    for (var i = 0; i < n; i++) pts.push((i / (n - 1) * 100).toFixed(2) + ',' + (90 - Math.max(0, Math.min(1, (vals[i] - lo) / span)) * 80).toFixed(2));
+VD.curveImage = function (vals, lo, hi, w, h, color) {
+    var n = vals.length, span = Math.max(1, hi - lo), pts = [], i;
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+    for (i = 0; i < n; i++) pts.push((i / (n - 1) * w).toFixed(1) + ',' + (h * 0.9 - Math.max(0, Math.min(1, (vals[i] - lo) / span)) * h * 0.8).toFixed(1));
+    var line = pts.join(' ');
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">'
+        + '<polygon points="0,' + h + ' ' + line + ' ' + w + ',' + h + '" fill="' + color + '" fill-opacity=".13"/>'
+        + '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-opacity=".55" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+};
+
+/**
+ * Flèche de montée (verte, vers le haut) ou de descente (rouge, vers le bas) au classement, en SVG.
+ * @param {boolean} up true = monte
+ * @returns {HTMLElement}
+ */
+VD.trendIcon = function (up) {
+    var NS = 'http://www.w3.org/2000/svg', w = VD.el('span', 'c-trend ' + (up ? 'c-up' : 'c-down'));
     var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'lw-curve'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none');
-    var area = document.createElementNS(NS, 'polygon'); area.setAttribute('class', 'lw-curve-area'); area.setAttribute('points', '0,100 ' + pts.join(' ') + ' 100,100');
-    var line = document.createElementNS(NS, 'polyline'); line.setAttribute('class', 'lw-curve-line'); line.setAttribute('points', pts.join(' '));
-    svg.appendChild(area); svg.appendChild(line);
-    return svg;
+    svg.setAttribute('viewBox', '0 0 24 24');
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', up ? 'M12 2.5 L22 13.5 H15.5 V21.5 H8.5 V13.5 H2 Z' : 'M12 21.5 L22 10.5 H15.5 V2.5 H8.5 V10.5 H2 Z');
+    svg.appendChild(p); w.appendChild(svg);
+    return w;
 };
 
 /** Libellé de la colonne des 10 et X : celui d'Ianseo pour le concours (réponse de l'API ou méta), « 10 / X » à défaut. */
