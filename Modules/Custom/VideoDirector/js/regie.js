@@ -298,14 +298,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 h('button', { text: '▶', title: 'Vers la droite', onclick: function () { nudge('dx', 1); } }),
                 h('span', { text: 'par pas de' }), pad]),
             h('div', { class: 'vd-cal-row vd-cal-actions' }, [
-                h('button', { class: 'pri', text: 'Enregistrer', title: 'Enregistre le calage dans le concours', onclick: function () {
+                h('button', { class: 'pri', text: 'Enregistrer', title: 'Enregistrer', onclick: function () {
                     call({ action: 'calib_save', id: calScreen, calib: calVals }, true).then(function () { toast('Calage enregistré dans le concours'); updStatus(); }).catch(function () {});
                 } }),
-                h('button', { text: 'Annuler', title: 'Annule les modifications non enregistrées', onclick: function () {
+                h('button', { text: 'Annuler', title: 'Annuler les modifications', onclick: function () {
                     call({ action: 'cmd', screen: calScreen, cmd: 'calib', args: { clear: true } }, true).then(function () { calVals = calOf(byId(S.screens, calScreen)); showVals(); updStatus(); }).catch(function () {});
                 } }),
                 h('button', { text: 'Réinitialiser (100 %, 0, 0)', onclick: function () { calVals = { sx: 100, sy: 100, dx: 0, dy: 0 }; showVals(); send(); } }),
-                h('button', { text: 'Appliquer à tous les écrans', title: 'Applique ces valeurs en direct à tous les écrans (à enregistrer ensuite écran par écran)', onclick: function () {
+                h('button', { text: 'Appliquer à tous les écrans', title: 'Appliquer à tous les écrans', onclick: function () {
                     if (confirm('Appliquer ces valeurs à tous les écrans ?')) call({ action: 'cmd', screen: 'all', cmd: 'calib', args: calVals }, true).then(function () { toast('Valeurs appliquées à tous les écrans (non enregistrées)'); updStatus(); }).catch(function () {});
                 } })
             ])
@@ -505,7 +505,7 @@ document.addEventListener('DOMContentLoaded', function () {
         bar._sig = sig; bar.innerHTML = '';
         bar.appendChild(h('b', { text: 'Presets :' }));
         if (!list.length) bar.appendChild(h('span', { class: 'vd-hint', text: 'Aucun preset — à créer dans l\'onglet Presets.' }));
-        list.forEach(function (p) { bar.appendChild(h('button', { class: 'pri', title: 'Appliquer ce preset à tous les écrans concernés', text: '▶ ' + p.name, onclick: function () { applyPreset(p); } })); });
+        list.forEach(function (p) { bar.appendChild(h('button', { class: 'pri', title: 'Appliquer le preset', text: '▶ ' + p.name, onclick: function () { applyPreset(p); } })); });
     }
 
     /** Affiche ou met à jour tous les écrans. */
@@ -570,7 +570,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 h('button', { text: '↻ Rafraîchir', title: 'Recharge la page de cet écran', onclick: function () { cmd(sc.id, 'refresh').then(function () { toast('Rafraîchissement envoyé'); }); } })]),
             c.podRow = h('div', { class: 'vd-row vd-pod' }, [h('label', { text: 'Podium' }),
                 h('button', { text: '◀', title: 'Masquer la dernière marche', onclick: function () { cmd(sc.id, 'reveal', { mode: 'prev' }); } }),
-                h('button', { class: 'pri', text: 'Révéler ▶', title: 'Révéler la marche suivante (ou passer à l\'épreuve suivante)', onclick: function () { cmd(sc.id, 'reveal', { mode: 'next' }); } }),
+                h('button', { class: 'pri', text: 'Révéler ▶', title: 'Marche suivante', onclick: function () { cmd(sc.id, 'reveal', { mode: 'next' }); } }),
                 h('button', { text: 'Tout', title: 'Révéler tout le podium', onclick: function () { cmd(sc.id, 'reveal', { mode: 'all', cycle: podCycle(sc) }); } }),
                 h('button', { text: 'RAZ', title: 'Masquer tout', onclick: function () { cmd(sc.id, 'reveal', { mode: 'reset' }); } })]),
             h('div', { class: 'vd-row' }, [h('label', { text: 'Thème' }), c.theme]),
@@ -608,15 +608,15 @@ document.addEventListener('DOMContentLoaded', function () {
         c.liteOn = !!sc.lite;
         c.lite.textContent = c.liteOn ? '⚡ Mode lite : activé' : '⚡ Mode lite';
         c.lite.className = c.liteOn ? 'on' : '';
-        c.lite.title = 'Mode allégé pour les navigateurs peu puissants : transitions et effets coûteux (flou, ombres, halos, rotations) remplacés par des équivalents légers, défilement à 30 images/s. Peut aussi être forcé par l\'URL : player.php?s=N&lite=1 (ou lite=0 pour le désactiver).';
+        c.lite.title = 'Navigateur peu puissant';
         c.compatOn = !!sc.compat;
         c.compat.textContent = c.compatOn ? '🧓 Mode compatible : activé' : '🧓 Mode compatible';
         c.compat.className = c.compatOn ? 'on' : '';
-        c.compat.title = 'Pour les navigateurs anciens ou simples (vieille TV, box Android…) : inclut le mode lite, supprime toutes les transitions et animations, remplace la grille CSS et l\'espacement flex par des mises en page de secours et interroge le serveur à intervalle régulier au lieu du flux temps réel. Peut aussi être forcé par l\'URL : player.php?s=N&compat=1 (compat=0 pour le désactiver). Changer de mode recharge l\'écran.';
+        c.compat.title = 'Navigateur ancien';
         c.legacyOn = !!sc.legacy;
         c.legacy.textContent = c.legacyOn ? '🕰 Mode legacy : activé' : '🕰 Mode legacy';
         c.legacy.className = c.legacyOn ? 'on' : '';
-        c.legacy.title = 'Pour Internet Explorer 11 et les très anciennes télévisions : inclut le mode compatible et recompose la feuille de style sans variables CSS. Activé automatiquement par un navigateur qui ne les gère pas ; peut aussi être forcé par l\'URL : player.php?s=N&legacy=1 (ou legacy=0 pour le désactiver).';
+        c.legacy.title = 'Internet Explorer 11';
         c.power.textContent = c.off ? '⏻ Rallumer l\'écran' : '⏻ Éteindre l\'écran';
         c.power.className = c.off ? 'dng on' : '';
         c.tile.classList.toggle('off', c.off);
@@ -936,7 +936,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var out = clone(d); delete out._src;
                 call({ action: 'scene_save', scene: out }, true).then(function () { sceneSel = out.id; sceneDraft = null; toast('Scène enregistrée'); refresh(); });
             } }),
-            h('button', { text: 'Dupliquer', title: 'Crée une copie (avec les modifications en cours) et l\'enregistre', onclick: function () { duplicate('scene_save', 'scene', 'scene', d, function (id) { sceneSel = id; sceneDraft = null; }); } }),
+            h('button', { text: 'Dupliquer', title: 'Dupliquer', onclick: function () { duplicate('scene_save', 'scene', 'scene', d, function (id) { sceneSel = id; sceneDraft = null; }); } }),
             h('button', { class: 'dng', text: 'Supprimer', onclick: function () {
                 if (sceneSel === '__new') { sceneDraft = null; sceneSel = null; renderScenes(false); return; }
                 if (confirm('Supprimer cette scène ?')) call({ action: 'scene_delete', id: d.id }, true).then(function () { sceneDraft = null; sceneSel = null; refresh(); });
@@ -1062,7 +1062,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var out = clone(d); delete out._src;
                 call({ action: 'display_save', display: out }, true).then(function () { dispSel = out.id; dispDraft = null; toast('Affichage enregistré (les écrans qui l\'utilisent sont mis à jour)'); refresh(); });
             } }),
-            h('button', { text: 'Dupliquer', title: 'Crée une copie (avec les modifications en cours) et l\'enregistre', onclick: function () { duplicate('display_save', 'display', 'disp', d, function (id) { dispSel = id; dispDraft = null; }); } }),
+            h('button', { text: 'Dupliquer', title: 'Dupliquer', onclick: function () { duplicate('display_save', 'display', 'disp', d, function (id) { dispSel = id; dispDraft = null; }); } }),
             h('button', { class: 'dng', text: 'Supprimer', onclick: function () {
                 if (dispSel === '__new') { dispDraft = null; dispSel = null; renderDisplays(false); return; }
                 if (confirm('Supprimer cet affichage ?')) call({ action: 'display_delete', id: d.id }, true).then(function () { dispDraft = null; dispSel = null; refresh(); });
@@ -1119,7 +1119,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var out = clone(d); delete out._src;
                 call({ action: 'preset_save', preset: out }, true).then(function () { preSel = out.id; preDraft = null; toast('Preset enregistré'); refresh(); });
             } }),
-            h('button', { text: 'Dupliquer', title: 'Crée une copie (avec les modifications en cours) et l\'enregistre', onclick: function () { duplicate('preset_save', 'preset', 'pre', d, function (id) { preSel = id; preDraft = null; }); } }),
+            h('button', { text: 'Dupliquer', title: 'Dupliquer', onclick: function () { duplicate('preset_save', 'preset', 'pre', d, function (id) { preSel = id; preDraft = null; }); } }),
             h('button', { class: 'dng', text: 'Supprimer', onclick: function () {
                 if (preSel === '__new') { preDraft = null; preSel = null; renderPresets(false); return; }
                 if (confirm('Supprimer ce preset ?')) call({ action: 'preset_delete', id: d.id }, true).then(function () { preDraft = null; preSel = null; refresh(); });
@@ -1192,7 +1192,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var out = clone(d); delete out._src;
                 call({ action: 'banner_save', banner: out }, true).then(function () { banSel = out.id; banDraft = null; toast('Bandeau enregistré (les écrans qui l\'affichent sont mis à jour)'); refresh(); });
             } }),
-            h('button', { text: 'Dupliquer', title: 'Crée une copie (avec les modifications en cours) et l\'enregistre', onclick: function () { duplicate('banner_save', 'banner', 'ban', d, function (id) { banSel = id; banDraft = null; }); } }),
+            h('button', { text: 'Dupliquer', title: 'Dupliquer', onclick: function () { duplicate('banner_save', 'banner', 'ban', d, function (id) { banSel = id; banDraft = null; }); } }),
             h('button', { class: 'dng', text: 'Supprimer', onclick: function () {
                 if (banSel === '__new') { banDraft = null; banSel = null; renderBanners(false); return; }
                 if (confirm('Supprimer ce bandeau ?')) call({ action: 'banner_delete', id: d.id }, true).then(function () { banDraft = null; banSel = null; refresh(); });
@@ -1248,7 +1248,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var out = clone(d); delete out._src;
                 call({ action: 'theme_save', theme: out }, true).then(function () { themeSel = out.id; themeDraft = null; toast('Thème enregistré'); refresh(); });
             } }),
-            h('button', { text: 'Dupliquer', title: 'Crée une copie (avec les modifications en cours) et l\'enregistre', onclick: function () { duplicate('theme_save', 'theme', 'theme', d, function (id) { themeSel = id; themeDraft = null; }); } }),
+            h('button', { text: 'Dupliquer', title: 'Dupliquer', onclick: function () { duplicate('theme_save', 'theme', 'theme', d, function (id) { themeSel = id; themeDraft = null; }); } }),
             h('button', { class: 'dng', text: 'Supprimer', onclick: function () {
                 if (themeSel === '__new') { themeDraft = null; themeSel = null; renderThemes(false); return; }
                 if (confirm('Supprimer ce thème ?')) call({ action: 'theme_delete', id: d.id }, true).then(function () { themeDraft = null; themeSel = null; refresh(); });
