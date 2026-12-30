@@ -24,6 +24,17 @@
         w.requestAnimationFrame = w.webkitRequestAnimationFrame || function (f) { return setTimeout(function () { f(w.performance.now()); }, 16); };
         w.cancelAnimationFrame = w.webkitCancelAnimationFrame || function (id) { clearTimeout(id); };
     }
+    /* NodeList / HTMLCollection.forEach, classList.add/remove à plusieurs classes (Internet Explorer 11) */
+    if (w.NodeList && !w.NodeList.prototype.forEach) w.NodeList.prototype.forEach = Array.prototype.forEach;
+    (function () {
+        var e = d.createElement('div');
+        e.classList.add('a', 'b');
+        if (e.classList.contains('b')) return;
+        ['add', 'remove'].forEach(function (m) {
+            var orig = w.DOMTokenList.prototype[m];
+            w.DOMTokenList.prototype[m] = function () { for (var i = 0; i < arguments.length; i++) orig.call(this, arguments[i]); };
+        });
+    })();
     if (!('remove' in Element.prototype)) Element.prototype.remove = function () { if (this.parentNode) this.parentNode.removeChild(this); };
     /* classList.toggle(classe, forcer) : le second argument est ignoré par certains navigateurs anciens */
     (function () {

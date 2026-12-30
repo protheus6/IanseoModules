@@ -581,7 +581,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 h('label', { class: 'vd-chk' }, [c.cDate, ' date']), h('label', { class: 'vd-chk' }, [c.cTime, ' heure']), h('label', { class: 'vd-chk' }, [c.cSec, ' sec.']), c.cBtn]),
             h('div', { class: 'vd-row vd-perfrow' }, [
                 c.lite = h('button', { onclick: function () { cmd(sc.id, 'lite', { on: !c.liteOn }); } }),
-                c.compat = h('button', { onclick: function () { cmd(sc.id, 'compat', { on: !c.compatOn }); } })])
+                c.compat = h('button', { onclick: function () { cmd(sc.id, 'compat', { on: !c.compatOn }); } }),
+                c.legacy = h('button', { onclick: function () { cmd(sc.id, 'legacy', { on: !c.legacyOn }); } })])
         ]);
         c.el = h('div', { class: 'vd-card' }, [c.headEl, c.prev, c.ctrl]);
         c.tdot = h('span', { class: 'vd-dot' });
@@ -612,6 +613,10 @@ document.addEventListener('DOMContentLoaded', function () {
         c.compat.textContent = c.compatOn ? '🧓 Mode compatible : activé' : '🧓 Mode compatible';
         c.compat.className = c.compatOn ? 'on' : '';
         c.compat.title = 'Pour les navigateurs anciens ou simples (vieille TV, box Android…) : inclut le mode lite, supprime toutes les transitions et animations, remplace la grille CSS et l\'espacement flex par des mises en page de secours et interroge le serveur à intervalle régulier au lieu du flux temps réel. Peut aussi être forcé par l\'URL : player.php?s=N&compat=1 (compat=0 pour le désactiver). Changer de mode recharge l\'écran.';
+        c.legacyOn = !!sc.legacy;
+        c.legacy.textContent = c.legacyOn ? '🕰 Mode legacy : activé' : '🕰 Mode legacy';
+        c.legacy.className = c.legacyOn ? 'on' : '';
+        c.legacy.title = 'Pour Internet Explorer 11 et les très anciennes télévisions : inclut le mode compatible et recompose la feuille de style sans variables CSS. Activé automatiquement par un navigateur qui ne les gère pas ; peut aussi être forcé par l\'URL : player.php?s=N&legacy=1 (ou legacy=0 pour le désactiver).';
         c.power.textContent = c.off ? '⏻ Rallumer l\'écran' : '⏻ Éteindre l\'écran';
         c.power.className = c.off ? 'dng on' : '';
         c.tile.classList.toggle('off', c.off);

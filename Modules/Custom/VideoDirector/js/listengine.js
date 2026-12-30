@@ -257,7 +257,7 @@
                 });
                 cut.forEach(function (tx) { var s = shortName(tx.textContent); if (s) tx.textContent = s; });
                 /* courbe de progression : elle démarre à la fin de la colonne du nom et va jusqu'au bout de la ligne (image de fond de la ligne) */
-                var cv = [], accent = getComputedStyle(wrap).getPropertyValue('--accent').trim() || '#f0b429';
+                var cv = [], accent = VD.cssVar('--accent') || '#f0b429';
                 Array.prototype.forEach.call(wrap.querySelectorAll('.lw-hascurve'), function (row) {
                     var nm = row.querySelector('.c-name'), left = nm ? nm.offsetLeft + nm.offsetWidth : 0;
                     cv.push([row, left, row.clientWidth - left, row.clientHeight]);
@@ -294,11 +294,11 @@
             var wrap = VD.el('div', 'lw-cols lw-cols' + cols);
             var fsz = Math.round(rowH * 0.5 * (cols === 2 ? 0.88 : 1));
             var colsDef = gridCols(items, fsz);
-            wrap.style.setProperty('--cols', colsDef);
+            VD.setVar(wrap, '--cols', colsDef);
             wrap._tokens = colsDef.match(/minmax\([^)]*\)|\S+/g) || [];
             curTokens = wrap._tokens;
-            wrap.style.setProperty('--rowh', rowH + 'px');
-            wrap.style.setProperty('--rowfs', fsz + 'px');
+            VD.setVar(wrap, '--rowh', rowH + 'px');
+            VD.setVar(wrap, '--rowfs', fsz + 'px');
             wrap._fs = fsz;
             splitCols(items, balanced).forEach(function (part) {
                 var c = VD.el('div', 'lw-rows');
@@ -312,10 +312,10 @@
         function colHeadEl(strips, items) {
             var wrap = VD.el('div', 'lw-cols lw-cols' + cols + ' lw-colheads');
             var fs = strips._fs || 30;
-            wrap.style.setProperty('--cols', strips.style.getPropertyValue('--cols'));
+            VD.setVar(wrap, '--cols', VD.getVar(strips, '--cols'));
             curTokens = strips._tokens || null;
-            wrap.style.setProperty('--rowh', HEAD_COL_H + 'px');
-            wrap.style.setProperty('--rowfs', Math.max(16, Math.round(fs * 0.55)) + 'px');
+            VD.setVar(wrap, '--rowh', HEAD_COL_H + 'px');
+            VD.setVar(wrap, '--rowfs', Math.max(16, Math.round(fs * 0.55)) + 'px');
             var sample = null;
             for (var s = 0; s < items.length; s++) if (items[s].t === 'row') { sample = items[s].r; break; }
             for (var ci = 0; ci < cols; ci++) {
@@ -449,8 +449,8 @@
                 var k0 = 0;
                 Array.prototype.forEach.call(strips.querySelectorAll('.lw-rows'), function (colEl, ci) {
                     var band = VD.el('div', 'lw-ghead lw-sticky');
-                    band.style.setProperty('--rowh', rowH + 'px');
-                    band.style.setProperty('--rowfs', Math.round(rowH * 0.5 * (cols === 2 ? 0.88 : 1)) + 'px');
+                    VD.setVar(band, '--rowh', rowH + 'px');
+                    VD.setVar(band, '--rowfs', Math.round(rowH * 0.5 * (cols === 2 ? 0.88 : 1)) + 'px');
                     var cr = colEl.getBoundingClientRect(), vr = view.getBoundingClientRect();
                     band.style.left = ((cr.left - vr.left) / sc) + 'px';
                     band.style.width = (cr.width / sc) + 'px';

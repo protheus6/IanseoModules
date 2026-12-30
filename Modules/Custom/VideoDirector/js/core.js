@@ -1,6 +1,11 @@
 /** VideoDirector - Noyau partagé par la régie et les écrans : registre des widgets, thèmes, calcul du pas courant, cadre d'images Ianseo et accès aux données. */
 (function (w) {
     var VD = w.VD = w.VD || {};
+    /* variables CSS : API du navigateur par défaut (js/legacy.js la remplace dans le player en mode legacy) */
+    VD.setVar = VD.setVar || function (el, n, v) { el.style.setProperty(n, v); };
+    VD.getVar = VD.getVar || function (el, n) { return el.style.getPropertyValue(n); };
+    VD.varsFlush = VD.varsFlush || function () {};
+    VD.cssVar = VD.cssVar || function (n) { return (w.getComputedStyle(w.document.documentElement).getPropertyValue(n) || '').trim(); };
     VD.widgets = {};
     VD.overlays = {};
 
@@ -32,10 +37,10 @@
         var olds = Array.prototype.slice.call(box.children);
         inner.classList.add('vd-pg');
         if (!animate || tr === 'none' || !ms) { box.innerHTML = ''; box.appendChild(inner); return; }
-        inner.style.setProperty('--tdur', ms + 'ms');
+        VD.setVar(inner, '--tdur', ms + 'ms');
         inner.classList.add('vd-in-' + tr);
         box.classList.add('lw-swap');
-        olds.forEach(function (c) { c.style.setProperty('--tdur', ms + 'ms'); c.classList.add('vd-pg', 'vd-out-' + tr); });
+        olds.forEach(function (c) { VD.setVar(c, '--tdur', ms + 'ms'); c.classList.add('vd-pg', 'vd-out-' + tr); });
         box.appendChild(inner);
         setTimeout(function () {
             olds.forEach(function (c) { c.remove(); });
@@ -79,27 +84,27 @@
     /** Applique les variables d'un thème (couleurs, police, images, hauteurs du cadre) en propriétés CSS sur un élément. */
     VD.applyTheme = function (el, vars) {
         vars = vars || {};
-        var s = el.style;
-        s.setProperty('--bg', vars.bg || '#0b1d33');
-        s.setProperty('--bg-image', vars.bg_image ? 'url("' + String(vars.bg_image).replace(/"/g, '') + '")' : 'none');
-        s.setProperty('--logo', vars.logo ? 'url("' + String(vars.logo).replace(/"/g, '') + '")' : 'none');
-        s.setProperty('--logo-opacity', vars.logo_opacity != null ? vars.logo_opacity : 0.12);
-        s.setProperty('--panel', VD.rgba(vars.panel || '#10568c', vars.panel_opacity != null ? vars.panel_opacity : 0.88));
-        s.setProperty('--panel-solid', vars.panel || '#10568c');
-        s.setProperty('--panel-text', vars.panel_text || '#fff');
-        s.setProperty('--text', vars.text || '#fff');
-        s.setProperty('--accent', vars.accent || '#f5b301');
-        s.setProperty('--win', vars.win || '#fff');
-        s.setProperty('--cut', vars.cut || '#ff5a4d');
-        s.setProperty('--lose-opacity', vars.lose_opacity != null && vars.lose_opacity !== '' ? vars.lose_opacity : 0.5);
-        s.setProperty('--font', vars.font || 'Arial, sans-serif');
-        s.setProperty('--title-weight', vars.title_weight || 300);
-        s.setProperty('--radius', (vars.radius || 0) + 'px');
+        VD.setVar(el, '--bg', vars.bg || '#0b1d33');
+        VD.setVar(el, '--bg-image', vars.bg_image ? 'url("' + String(vars.bg_image).replace(/"/g, '') + '")' : 'none');
+        VD.setVar(el, '--logo', vars.logo ? 'url("' + String(vars.logo).replace(/"/g, '') + '")' : 'none');
+        VD.setVar(el, '--logo-opacity', vars.logo_opacity != null ? vars.logo_opacity : 0.12);
+        VD.setVar(el, '--panel', VD.rgba(vars.panel || '#10568c', vars.panel_opacity != null ? vars.panel_opacity : 0.88));
+        VD.setVar(el, '--panel-solid', vars.panel || '#10568c');
+        VD.setVar(el, '--panel-text', vars.panel_text || '#fff');
+        VD.setVar(el, '--text', vars.text || '#fff');
+        VD.setVar(el, '--accent', vars.accent || '#f5b301');
+        VD.setVar(el, '--win', vars.win || '#fff');
+        VD.setVar(el, '--cut', vars.cut || '#ff5a4d');
+        VD.setVar(el, '--lose-opacity', vars.lose_opacity != null && vars.lose_opacity !== '' ? vars.lose_opacity : 0.5);
+        VD.setVar(el, '--font', vars.font || 'Arial, sans-serif');
+        VD.setVar(el, '--title-weight', vars.title_weight || 300);
+        VD.setVar(el, '--radius', (vars.radius || 0) + 'px');
         /** Lit une hauteur numérique bornée entre 0 et 300, avec une valeur par défaut. */
         function fh(v, d) { v = parseFloat(v); return isNaN(v) ? d : Math.max(0, Math.min(300, v)); }
-        s.setProperty('--fr-tl-h', fh(vars.frame_tl_h, 110));
-        s.setProperty('--fr-tr-h', fh(vars.frame_tr_h, 110));
-        s.setProperty('--fr-b-h', fh(vars.frame_b_h, 100));
+        VD.setVar(el, '--fr-tl-h', fh(vars.frame_tl_h, 110));
+        VD.setVar(el, '--fr-tr-h', fh(vars.frame_tr_h, 110));
+        VD.setVar(el, '--fr-b-h', fh(vars.frame_b_h, 100));
+        VD.varsFlush();
     };
 
     /** Renvoie les pas activés d'une scène (un pas désactivé n'est jamais joué). */
@@ -142,7 +147,7 @@
     VD.applyFrame = function (stage, layers, frameEl, frame) {
         var f = frame || {};
         /** Lit une taille en pixels définie sur la scène, avec une valeur par défaut. */
-        function sz(k, d) { var v = parseFloat(stage.style.getPropertyValue(k)); return isNaN(v) ? d : v; }
+        function sz(k, d) { var v = parseFloat(VD.getVar(stage, k)); return isNaN(v) ? d : v; }
         var H = { tl: sz('--fr-tl-h', 110), tr: sz('--fr-tr-h', 110), b: sz('--fr-b-h', 100) };
         var sig = JSON.stringify([!!f.tl, !!f.tr, !!f.b, H.tl, H.tr, H.b]);
         if (frameEl.__sig === sig) return;
@@ -168,8 +173,9 @@
             s = (1080 - bot - top) / 1080;
             layers.style.transformOrigin = 'top center';
             layers.style.transform = (s < 1 || top) ? 'translateY(' + Math.round(top) + 'px) scale(' + s.toFixed(4) + ')' : '';
-            stage.style.setProperty('--fr-l', Math.round(l / s) + 'px');
-            stage.style.setProperty('--fr-r', Math.round(r / s) + 'px');
+            VD.setVar(stage, '--fr-l', Math.round(l / s) + 'px');
+            VD.setVar(stage, '--fr-r', Math.round(r / s) + 'px');
+            VD.varsFlush();
         }
         [['tl', 'L', 'vd-fr-tl'], ['tr', 'R', 'vd-fr-tr'], ['b', 'B', 'vd-fr-b']].forEach(function (p) {
             if (!f[p[0]] || H[p[0]] <= 0) return;
