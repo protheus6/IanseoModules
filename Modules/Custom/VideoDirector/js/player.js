@@ -148,7 +148,7 @@
     function tick() {
         var step = currentStepDef();
         var wd = step ? VD.widgets[step.widget] : null;
-        var key = step ? (cur.scene.id + '|' + step.id + '|' + JSON.stringify(step.options) + '|' + step.widget + (wd && wd.sig ? '|' + wd.sig(VD.withDefaults(wd, step.options)) : '')) : 'idle';
+        var key = step ? (cur.scene.id + '|' + step.id + '|' + JSON.stringify(step.options) + '|' + step.widget + (wd && wd.sig ? '|' + wd.sig(VD.withDefaults(wd, step.options)) : '') + (cur.scene.loop && !PREVIEW ? '|' + VD.visitStart(cur.scene, cur.screen, now()) : '')) : 'idle';
         if (key === activeKey) return;
         showStep(step);
         activeKey = key;
