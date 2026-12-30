@@ -800,6 +800,60 @@ document.addEventListener('DOMContentLoaded', function () {
             drawCols();
             return wrap;
         }
+        if (f.type === 'slides') {
+            var list = Array.isArray(value) ? value.map(function (s) { return Object.assign({}, s); }) : [];
+            var wrapS = h('div', { style: 'border:1px solid #9ab;border-radius:4px;padding:6px 8px;background:#fff' });
+            /** Envoie la liste d'images modifiée. */
+            function emitS() { onChange(list.map(function (s) { return Object.assign({}, s); })); }
+            /** Envoie un fichier image au serveur ; renvoie le nom enregistré. */
+            function sendFile(file) {
+                return new Promise(function (ok, ko) {
+                    var fr = new FileReader();
+                    fr.onload = function () { call({ action: 'media_upload', data: fr.result }, true).then(function (j) { ok(j.file); }, ko); };
+                    fr.readAsDataURL(file);
+                });
+            }
+            /** Dessine la liste des images avec leurs réglages. */
+            function drawS() {
+                wrapS.innerHTML = '';
+                list.forEach(function (s, i) {
+                    var url = VD.mediaUrl(s);
+                    var up = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml', style: 'display:none', onchange: function () {
+                        if (!up.files[0]) return;
+                        sendFile(up.files[0]).then(function (fn) { s.media = fn; s.src = 'media'; toast('Image envoyée'); drawS(); emitS(); });
+                    } });
+                    var srcSel = h('select', { onchange: function () { s.src = srcSel.value; drawS(); emitS(); } }, [['media', 'Image envoyée'], ['url', 'Adresse (URL)'], ['ianseo_L', 'Ianseo : haut gauche'], ['ianseo_R', 'Ianseo : haut droite'], ['ianseo_B', 'Ianseo : bandeau du bas']].map(function (x) { return h('option', { value: x[0], text: x[1] }); }));
+                    srcSel.value = s.src || 'media';
+                    var sec = h('input', { type: 'number', min: 1, max: 600, style: 'width:60px', value: s.seconds || '', placeholder: String(+getOpt('seconds') || 8), title: 'Durée (s)', oninput: function () { s.seconds = +sec.value || 0; emitS(); } });
+                    var fit = h('select', { onchange: function () { s.fit = fit.value; emitS(); } }, [h('option', { value: 'contain', text: 'Entière' }), h('option', { value: 'cover', text: 'Remplir' })]);
+                    fit.value = s.fit === 'cover' ? 'cover' : 'contain';
+                    var cap = h('input', { type: 'text', style: 'min-width:160px', placeholder: 'Légende (facultative)', value: s.caption || '', oninput: function () { s.caption = cap.value; emitS(); } });
+                    var src = [srcSel];
+                    if (s.src === 'url') src.push(h('input', { type: 'text', style: 'min-width:200px', placeholder: 'https://… ou /chemin/image.png', value: s.url || '', oninput: function (e) { s.url = e.target.value; emitS(); } }));
+                    else if (!s.src || s.src === 'media') src.push(h('button', { text: s.media ? 'Remplacer…' : 'Choisir un fichier…', onclick: function () { up.click(); } }), up);
+                    wrapS.appendChild(h('div', { class: 'vd-row', style: 'margin:4px 0;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid #dde;padding-bottom:4px' }, [
+                        h('b', { text: (i + 1) + '.', style: 'min-width:22px' }),
+                        url ? h('img', { src: url, style: 'height:38px;width:60px;object-fit:contain;background:#eee;border-radius:3px' }) : h('span', { style: 'width:60px' }),
+                    ].concat(src, [h('label', { text: 'Durée (s)' }), sec, fit, cap,
+                        h('button', { text: '↑', onclick: function () { if (i > 0) { list.splice(i - 1, 0, list.splice(i, 1)[0]); drawS(); emitS(); } } }),
+                        h('button', { text: '↓', onclick: function () { if (i < list.length - 1) { list.splice(i + 1, 0, list.splice(i, 1)[0]); drawS(); emitS(); } } }),
+                        h('button', { class: 'dng', text: '✕', title: 'Retirer cette image', onclick: function () { list.splice(i, 1); drawS(); emitS(); } })])));
+                });
+                var multi = h('input', { type: 'file', multiple: 'multiple', accept: 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml', style: 'display:none', onchange: function () {
+                    var files = Array.prototype.slice.call(multi.files);
+                    (function next() {
+                        var fl = files.shift(); if (!fl) { drawS(); emitS(); return; }
+                        sendFile(fl).then(function (fn) { list.push({ src: 'media', media: fn, seconds: 0, fit: 'contain', caption: '' }); next(); }, function () { next(); });
+                    })();
+                } });
+                wrapS.appendChild(h('div', { class: 'vd-row', style: 'margin-top:6px;gap:6px' }, [
+                    h('button', { class: 'pri', text: '+ Ajouter des images…', onclick: function () { multi.click(); } }), multi,
+                    h('button', { text: '+ Image par adresse', onclick: function () { list.push({ src: 'url', url: '', seconds: 0, fit: 'contain', caption: '' }); drawS(); emitS(); } }),
+                    h('span', { class: 'vd-hint', text: list.length ? list.length + ' image(s)' : 'Aucune image' })]));
+            }
+            drawS();
+            return wrapS;
+        }
         if (f.type === 'display') {
             var ds = (S && S.displays) || [];
             inp = h('select', { onchange: function () { onChange(inp.value); } }, [h('option', { value: '', text: ds.length ? '— choisir un affichage —' : '— aucun affichage créé (onglet Affichages personnalisés) —' })].concat(ds.map(function (x) { return h('option', { value: x.id, text: x.name }); })));
@@ -874,8 +928,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 h('label', { class: 'vd-chk', title: 'Décoché : le pas est conservé mais n\'est pas joué' }, [h('input', { type: 'checkbox', checked: st.enabled !== false ? 'checked' : null, onchange: function (e) { st.enabled = e.target.checked; box.classList.toggle('vd-off', !st.enabled); } }), ' actif']),
                 (function () { var s = h('select', { onchange: function () { st.widget = s.value; st.options = {}; renderScenes(true); } }, Object.keys(VD.widgets).map(function (k) { return h('option', { value: k, text: VD.widgets[k].label }); })); s.value = st.widget; return s; })(),
                 h('label', { text: 'Durée (s)' }), h('input', { type: 'number', min: '0', style: 'width:70px', value: st.duration, oninput: function (e) { st.duration = +e.target.value; } }),
-                (def.fields || []).some(function (f) { return f.key === 'mode' && (f.options || []).some(function (o) { return o[0] === 'scroll'; }); })
-                    ? h('label', { class: 'vd-chk', title: 'Coché, en mode défilement continu : le pas se termine à la fin du défilement (la durée est ignorée). Sans défilement nécessaire, la durée s\'applique.' }, [h('input', { type: 'checkbox', checked: st.until_end ? 'checked' : null, onchange: function (e) { st.until_end = e.target.checked; } }), ' Fin de défilement'])
+                (def.endLabel || (def.fields || []).some(function (f) { return f.key === 'mode' && (f.options || []).some(function (o) { return o[0] === 'scroll'; }); }))
+                    ? h('label', { class: 'vd-chk', title: 'Coché, en mode défilement continu : le pas se termine à la fin du défilement (la durée est ignorée). Sans défilement nécessaire, la durée s\'applique.' }, [h('input', { type: 'checkbox', checked: st.until_end ? 'checked' : null, onchange: function (e) { st.until_end = e.target.checked; } }), ' ' + (def.endLabel || 'Fin de défilement')])
                     : null,
                 h('span', { class: 'vd-trgrp' }, [h('label', { text: 'Transition' }), (function () { var s = h('select', { onchange: function () { st.transition = s.value; } }, VD.transitions.map(function (t) { return h('option', { value: t[0], text: t[1] }); })); s.value = st.transition; return s; })(),
                 h('input', { type: 'number', min: '0', max: '5000', step: '100', style: 'width:75px', value: st.transition_ms, title: 'Durée de la transition (ms)', oninput: function (e) { st.transition_ms = +e.target.value; } }), ' ms']),

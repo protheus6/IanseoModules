@@ -248,7 +248,7 @@ switch ($type) {
         }
         $where = "En.EnTournament=$T AND Q.QuScore>0";
         if ($catIn !== '') $where .= " AND CONCAT(En.EnDivision,'|',En.EnClass) IN ($catIn)";
-        $sql = "SELECT En.EnDivision dv, En.EnClass cl, D.DivDescription dd, C.ClDescription cd, Q.QuClRank rk, Q.QuScore sc, Q.QuHits hits, $liveSel,
+        $sql = "SELECT En.EnDivision dv, En.EnClass cl, D.DivDescription dd, C.ClDescription cd, C.ClSex sx, Q.QuClRank rk, Q.QuScore sc, Q.QuHits hits, $liveSel,
                 Q.QuGold gold, Q.QuXnine xn, En.EnFirstName fam, En.EnName giv, Co.CoName club, Co.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=Co.CoCode AND FL.FlTournament=Co.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo $dcols
             FROM Entries En
             JOIN Qualifications Q ON Q.QuId=En.EnId
@@ -261,7 +261,7 @@ switch ($type) {
         $q = safe_r_sql($sql);
         while ($r = safe_fetch($q)) {
             $key = $r->dv . '|' . $r->cl;
-            if (!isset($groups[$key])) $groups[$key] = array('event' => $key, 'name' => trim($r->dd . ' - ' . $r->cd), 'nq' => 0, 'rows' => array());
+            if (!isset($groups[$key])) $groups[$key] = array('event' => $key, 'name' => trim($r->dd . ' - ' . $r->cd), 'div' => (string)$r->dv, 'divname' => trim((string)$r->dd), 'clname' => trim((string)$r->cd), 'sex' => (int)$r->sx, 'nq' => 0, 'rows' => array());
             $row = array(
                 'rank' => (int)$r->rk, 'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo,
                 'score' => (int)$r->sc, 'hits' => (int)$r->hits, 'live' => (int)$r->lv, 'gold' => (int)$r->gold, 'xnine' => (int)$r->xn, 'dists' => array(),

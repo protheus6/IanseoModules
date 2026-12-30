@@ -234,6 +234,7 @@
                         var tw = cv.measureText(String(c.t)).width + 24;
                         if (c.club && showLogo) tw += fs * 2.1 + 14;
                         if (c.live) tw += fs;
+                        if (c.trend) tw += fs * 1.1;   /* flèche de montée / descente après le rang */
                         need = Math.max(need, tw);
                     });
                     /* largeur fixe : élargie si besoin ; colonne souple : part proportionnelle à son texte */

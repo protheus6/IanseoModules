@@ -324,3 +324,12 @@ body.vd-first #vd-blank { transition: none; }
 .c-two > .c-l { font-size: .8em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lw-row.lw-sep { border-top: 4px solid var(--accent); box-sizing: border-box; }
 .c-nolive .c-live { visibility: hidden; animation: none; }
+/* le titre masque son débordement : on lui laisse de la marge (compensée) pour que le halo de la pastille « Phases finales » ne soit pas coupé */
+.lw-title { padding: .35em .6em .35em 0; margin: -.35em -.6em -.35em 0; }
+/* diaporama d'images (informations pratiques) */
+.ss { position: absolute; top: 50px; right: 90px; bottom: 40px; left: 90px; }
+.ss.ss-full { top: 0; right: 0; bottom: 0; left: 0; }
+.ss-slide { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.ss-img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-repeat: no-repeat; background-position: center; background-size: contain; }
+.ss-img.ss-cover { background-size: cover; }
+.ss-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 40px; background: rgba(0,0,0,.6); color: #fff; font-size: 46px; font-weight: 600; text-align: center; }
