@@ -305,6 +305,7 @@ switch ($type) {
             $sql = "SELECT f1.FinEvent ev, f1.FinMatchNo mno, g.GrPhase ph, E.EvEventName evname, E.EvMatchMode mm, E.EvFinalFirstPhase fph,
                     f1.FinAthlete a1, f2.FinAthlete a2, f1.FinScore sc1, f2.FinScore sc2, f1.FinSetScore ss1, f2.FinSetScore ss2,
                     f1.FinSetPoints sp1, f2.FinSetPoints sp2, f1.FinSetPointsByEnd spe1, f2.FinSetPointsByEnd spe2, f1.FinWinLose wl1, f2.FinWinLose wl2, f1.FinLive lv1, f2.FinLive lv2, f1.FinIrmType irm1, f2.FinIrmType irm2,
+                    f1.FinTie tie1, f2.FinTie tie2, TRIM(f1.FinTbDecoded) tbd1, TRIM(f2.FinTbDecoded) tbd2, f1.FinTbClosest tbc1, f2.FinTbClosest tbc2,
                     e1.EnFirstName fam1, e1.EnName giv1, c1.CoName club1, c1.CoCode cc1, " . sprintf($lg, 'c1', 'c1') . " lg1,
                     e2.EnFirstName fam2, e2.EnName giv2, c2.CoName club2, c2.CoCode cc2, " . sprintf($lg, 'c2', 'c2') . " lg2,
                     IF(fs.FSTarget IS NULL OR fs.FSTarget='', f1.FinTarget, fs.FSTarget) tgt, RIGHT(fs.FSLetter,1) let1, RIGHT(fs2.FSLetter,1) let2
@@ -325,6 +326,7 @@ switch ($type) {
             $sql = "SELECT f1.TfEvent ev, f1.TfMatchNo mno, g.GrPhase ph, E.EvEventName evname, E.EvMatchMode mm, E.EvFinalFirstPhase fph,
                     f1.TfTeam a1, f2.TfTeam a2, f1.TfScore sc1, f2.TfScore sc2, f1.TfSetScore ss1, f2.TfSetScore ss2,
                     f1.TfSetPoints sp1, f2.TfSetPoints sp2, f1.TfSetPointsByEnd spe1, f2.TfSetPointsByEnd spe2, f1.TfWinLose wl1, f2.TfWinLose wl2, f1.TfLive lv1, f2.TfLive lv2, f1.TfIrmType irm1, f2.TfIrmType irm2,
+                    f1.TfTie tie1, f2.TfTie tie2, TRIM(f1.TfTbDecoded) tbd1, TRIM(f2.TfTbDecoded) tbd2, f1.TfTbClosest tbc1, f2.TfTbClosest tbc2,
                     '' fam1, '' giv1, c1.CoName club1, c1.CoCode cc1, " . sprintf($lg, 'c1', 'c1') . " lg1,
                     '' fam2, '' giv2, c2.CoName club2, c2.CoCode cc2, " . sprintf($lg, 'c2', 'c2') . " lg2,
                     f1.TfSubTeam sub1, f2.TfSubTeam sub2,
@@ -362,10 +364,17 @@ switch ($type) {
             $a = $mk(1); $b = $mk(2);
             $started = ($a['total'] > 0 || $b['total'] > 0 || $a['score'] > 0 || $b['score'] > 0);
             $status = ($a['winner'] || $b['winner']) ? 'done' : (((int)$r->lv1 || (int)$r->lv2) ? 'live' : ($started ? 'running' : 'upcoming'));
+            /* barrage (TB) : égalité à l'issue du match départagée par des flèches de barrage ou par la flèche la plus proche du centre */
+            $tb = '';
+            if ((int)$r->tie1 || (int)$r->tie2 || $r->tbd1 !== '' || $r->tbd2 !== '' || (int)$r->tbc1 || (int)$r->tbc2) {
+                $tb = 'TB';
+                $dec = $r->tbd1 !== '' ? $r->tbd1 : $r->tbd2;
+                if ($dec !== '') $tb .= ' ' . $dec; elseif ((int)$r->tbc1 || (int)$r->tbc2) $tb .= ' centre';
+            }
             $bye = ($ph === (int)$r->fph && $ph >= 2 && (!$a['known'] xor !$b['known']));
             if ($a['known'] || $b['known']) $out[$ev]['known'] = true;
             if (!isset($out[$ev]['phases'][$ph])) $out[$ev]['phases'][$ph] = array();
-            $out[$ev]['phases'][$ph][] = array('no' => (int)$r->mno, 'target' => ltrim((string)$r->tgt, '0'), 'status' => $status, 'bye' => $bye, 'a' => $a, 'b' => $b);
+            $out[$ev]['phases'][$ph][] = array('no' => (int)$r->mno, 'target' => ltrim((string)$r->tgt, '0'), 'status' => $status, 'tb' => $tb, 'bye' => $bye, 'a' => $a, 'b' => $b);
         }
         $qm = safe_r_sql("SELECT EvCode, EvCodeParent, EvWinnerFinalRank, EvFinalFirstPhase FROM Events WHERE EvTournament=$T AND EvTeamEvent=$team");
         while ($rm = safe_fetch($qm)) if (isset($out[$rm->EvCode])) { $out[$rm->EvCode]['parent'] = (string)$rm->EvCodeParent; $out[$rm->EvCode]['rank_start'] = (int)$rm->EvWinnerFinalRank; $out[$rm->EvCode]['fph'] = (int)$rm->EvFinalFirstPhase; }

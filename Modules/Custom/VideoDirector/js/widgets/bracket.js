@@ -112,6 +112,7 @@
         });
         b.appendChild(r0); b.appendChild(r1);
         if (m.status === 'live') b.appendChild(VD.el('span', 'bk-badge', 'EN DIRECT'));
+        if (m.tb && !m.bye) b.appendChild(VD.el('span', 'bk-tb' + (m.status === 'live' ? ' bk-tb2' : ''), m.tb));
         if (P.showTarget && !P.showLetter && m.target && !m.bye) b.appendChild(VD.el('span', 'bk-target', 'Cible ' + m.target));
         anim(b, P);
         return b;
