@@ -314,6 +314,7 @@ VD.dataEmpty = function (params, d) {
         case 'startlist': case 'live': return !(d.rows || []).length;
         case 'bracket': case 'podium': return !(d.events || []).some(function (e) { return e.known; });
         case 'schedule': return !(d.days || []).length;
+        case 'next': return !(d.matches || []).length;
         case 'rr': return !(d.events || []).some(function (e) { return e.levels.some(function (l) { return l.groups.some(function (g) { return g.participants.length; }); }); });
     }
     return false;

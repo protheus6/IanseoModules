@@ -99,6 +99,15 @@
         parts.forEach(function (p, k) { p.rank = k + 1; });
         return { status: 'ok', events: [{ event: team ? 'EQ' : 'RM', name: team ? 'Équipe Arc Classique Homme' : 'Arc Classique Hommes', team: team ? 1 : 0, levels: [{ level: 1, name: 'Aller', mode: 1, tb: 2, tb_label: 'Pts sets', groups: [{ group: 1, name: 'Groupe 1', participants: parts, rounds: rounds }] }] }] };
     }
+    /** Données d'exemple des prochains matchs. */
+    function nextm() {
+        var t = new Date(), d = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2), ms = [];
+        for (var i = 0; i < 8; i++) {
+            ms.push({ date: d, time: i < 4 ? '14:10' : '14:30', event: 'RM', ename: 'Arc Classique Hommes', team: 0, ph: 4, no: i * 2, target: String(i + 1), live: i === 0 ? 1 : 0,
+                a: { known: true, name: ARCHERS[(2 * i) % ARCHERS.length][0], club: ARCHERS[(2 * i) % ARCHERS.length][1] }, b: { known: true, name: ARCHERS[(2 * i + 1) % ARCHERS.length][0], club: ARCHERS[(2 * i + 1) % ARCHERS.length][1] } });
+        }
+        return { status: 'ok', total: 8, matches: ms };
+    }
     /** Renvoie les données d'exemple correspondant à une requête de l'API (aperçu des thèmes). */
     VD.sample = function (params) {
         if (params.type === 'bracket') return bracket();
@@ -106,6 +115,7 @@
         if (params.type === 'startlist') return startlist();
         if (params.type === 'live') return live();
         if (params.type === 'schedule') return schedule();
+        if (params.type === 'next') return nextm();
         if (params.type === 'rr') return rr(+params.team);
         if (params.type === 'results_cat') return results(3);
         return results(1);

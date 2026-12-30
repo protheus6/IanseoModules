@@ -13,7 +13,7 @@ $PAGE_TITLE = 'Régie vidéo';
 $IncludeJquery = true;
 
 $vdRoot = $CFG->ROOT_DIR . 'Modules/Custom/VideoDirector/';
-$vdv = '142';
+$vdv = '154';
 $JS_SCRIPT = array(
     '<link rel="stylesheet" href="' . $vdRoot . 'css/player.css?v=' . $vdv . '">',
     '<link rel="stylesheet" href="' . $vdRoot . 'css/regie.css?v=' . $vdv . '">',
@@ -27,6 +27,7 @@ $JS_SCRIPT = array(
     '<script src="' . $vdRoot . 'js/widgets/roundrobin.js?v=' . $vdv . '"></script>',
     '<script src="' . $vdRoot . 'js/widgets/podium.js?v=' . $vdv . '"></script>',
     '<script src="' . $vdRoot . 'js/widgets/schedule.js?v=' . $vdv . '"></script>',
+    '<script src="' . $vdRoot . 'js/widgets/nextmatches.js?v=' . $vdv . '"></script>',
     '<script src="' . $vdRoot . 'js/widgets/display.js?v=' . $vdv . '"></script>',
     '<script src="' . $vdRoot . 'js/sample.js?v=' . $vdv . '"></script>',
     '<script src="' . $vdRoot . 'js/overlays.js?v=' . $vdv . '"></script>',

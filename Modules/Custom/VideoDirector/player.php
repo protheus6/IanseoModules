@@ -3,7 +3,7 @@
  * VideoDirector - Page affichée sur un écran : player.php?s=<numéro>. Aucune authentification (réseau local).
  */
 $screen = max(1, (int)($_GET['s'] ?? 1));
-$v = '138';
+$v = '150';
 ?><!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -36,6 +36,7 @@ $v = '138';
 <script src="js/widgets/roundrobin.js?v=<?= $v ?>"></script>
 <script src="js/widgets/podium.js?v=<?= $v ?>"></script>
 <script src="js/widgets/schedule.js?v=<?= $v ?>"></script>
+<script src="js/widgets/nextmatches.js?v=<?= $v ?>"></script>
 <script src="js/widgets/display.js?v=<?= $v ?>"></script>
 <script src="js/overlays.js?v=<?= $v ?>"></script>
 <script>window.VD_SCREEN = <?= $screen ?>;</script>

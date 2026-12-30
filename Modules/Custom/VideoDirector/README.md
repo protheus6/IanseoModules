@@ -63,6 +63,7 @@ Un aperçu montre le pas sélectionné.
 | **Poules - Round Robin** | Classement des poules, rencontres de chaque tour ou d'un tour. |
 | **Podium (individuel / équipes)** | Révélation manuelle ou automatique des podiums. |
 | **Programme** | Planning de la compétition, un jour par page. |
+| **À suivre (appel des archers)** | Les prochains matchs de finales non terminés, d'après le planning d'Ianseo : heure, cible, archers ou équipes, épreuve et phase. Les matchs en cours sont signalés. Choix individuel / équipes, épreuves et jour ; page par page ou défilement, comme les listes. |
 | **Affichage personnalisé** | Un affichage créé dans l'onglet du même nom. |
 
 ### Options des listes

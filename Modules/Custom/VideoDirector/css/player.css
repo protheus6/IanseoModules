@@ -318,3 +318,9 @@ body.vd-first #vd-blank { transition: none; }
 .c-trend.c-up.c-anim { animation: vd-trend-up 1.4s ease-in-out infinite; }
 .c-trend.c-down.c-anim { animation: vd-trend-down 1.4s ease-in-out infinite; }
 .vd-lite .c-trend, .vd-compat .c-trend { animation: none !important; }
+
+/* cellule à plusieurs lignes (archers d'un match de finale) */
+.lw-row > div.c-two { display: flex; flex-direction: column; justify-content: center; line-height: 1.08; }
+.c-two > .c-l { font-size: .8em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lw-row.lw-sep { border-top: 4px solid var(--accent); box-sizing: border-box; }
+.c-nolive .c-live { visibility: hidden; animation: none; }
