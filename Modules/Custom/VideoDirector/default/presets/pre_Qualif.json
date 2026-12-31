@@ -1,14 +1,14 @@
 {
     "id": "pre_my7qchoraou",
-    "name": "1 - Qualifications",
+    "name": "10 - Qualifications",
     "entries": [
         {
-            "screen": "2",
+            "screen": "1",
             "scene": "scene_my744c4fink"
         },
         {
-            "screen": "1",
-            "scene": "scene_my7eqb11cfp"
+            "screen": "2",
+            "scene": "scene_mybmfhxkar0"
         }
     ]
 }

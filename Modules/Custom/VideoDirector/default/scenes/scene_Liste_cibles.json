@@ -1,6 +1,6 @@
 {
     "id": "scene_my7h511ksle",
-    "name": "1 - Liste cibles",
+    "name": "1 - Liste Cibles",
     "loop": true,
     "frame": {
         "tl": false,
@@ -9,19 +9,32 @@
     },
     "steps": [
         {
-            "id": "st_my7h55soek9",
-            "widget": "startlist",
+            "id": "st_myblvhda911",
+            "widget": "display",
             "options": {
-                "session": "1",
-                "mode": "scroll",
-                "scroll_speed": 60,
-                "scroll_delay": 4,
-                "cols": "2"
+                "display_id": "disp_bienvenue"
             },
             "enabled": true,
             "until_end": false,
+            "duration": 6,
+            "transition": "fade",
+            "transition_ms": 700
+        },
+        {
+            "id": "st_my7h55soek9",
+            "widget": "startlist",
+            "options": {
+                "session": "-1",
+                "mode": "scroll",
+                "scroll_speed": 60,
+                "scroll_delay": 4,
+                "cols": "2",
+                "show_header": "1"
+            },
+            "enabled": true,
+            "until_end": true,
             "duration": 10,
-            "transition": "slide-left",
+            "transition": "rotate",
             "transition_ms": 700
         }
     ]

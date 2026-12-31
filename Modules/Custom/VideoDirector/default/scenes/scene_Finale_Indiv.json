@@ -1,6 +1,6 @@
 {
     "id": "scene_my7ta6u48k4",
-    "name": "10 - Finale Indiv",
+    "name": "21 - Finale Indiv",
     "loop": true,
     "frame": {
         "tl": false,
@@ -12,10 +12,27 @@
             "id": "st_my7tar5pr39",
             "widget": "bracket",
             "options": {
-                "layout": "pan"
+                "layout": "pan",
+                "show_target": "2",
+                "show_empty": "0"
             },
             "enabled": true,
             "until_end": false,
+            "duration": 10,
+            "transition": "slide-right",
+            "transition_ms": 700
+        },
+        {
+            "id": "st_mybnitpy0jc",
+            "widget": "nextmatches",
+            "options": {
+                "max_slots": 2,
+                "mode": "scroll",
+                "cols": "2",
+                "show_header": "1"
+            },
+            "enabled": true,
+            "until_end": true,
             "duration": 10,
             "transition": "fade",
             "transition_ms": 700

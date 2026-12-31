@@ -1,0 +1,31 @@
+{
+    "id": "disp_mybnp94fy3c",
+    "name": "Remerciements",
+    "bg_color": "#e8e8e8",
+    "bg_image": "",
+    "panel": true,
+    "valign": "center",
+    "blocks": [
+        {
+            "type": "title",
+            "align": "center",
+            "text": "Merci",
+            "size": "l",
+            "color": "",
+            "bold": true
+        },
+        {
+            "type": "spacer",
+            "align": "center",
+            "height": 30
+        },
+        {
+            "type": "text",
+            "align": "center",
+            "text": "De votre participation",
+            "size": "l",
+            "color": "",
+            "bold": false
+        }
+    ]
+}

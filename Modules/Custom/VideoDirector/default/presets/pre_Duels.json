@@ -1,14 +1,14 @@
 {
     "id": "pre_my7qder9lyi",
-    "name": "2 - Duels",
+    "name": "20 - Phases Finales",
     "entries": [
         {
             "screen": "1",
-            "scene": "scene_my7ta6u48k4"
+            "scene": "scene_my7tbqr3xb3"
         },
         {
             "screen": "2",
-            "scene": "scene_my7tbqr3xb3"
+            "scene": "scene_my7ta6u48k4"
         }
     ]
 }

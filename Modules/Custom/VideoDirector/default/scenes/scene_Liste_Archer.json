@@ -1,6 +1,6 @@
 {
     "id": "scene_my7rrzvdtmm",
-    "name": "2 - Liste Archer",
+    "name": "2 - Liste Archers",
     "loop": true,
     "frame": {
         "tl": false,
@@ -8,6 +8,18 @@
         "b": false
     },
     "steps": [
+        {
+            "id": "st_myblxrlpdua",
+            "widget": "display",
+            "options": {
+                "display_id": "disp_bienvenue"
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 6,
+            "transition": "fade",
+            "transition_ms": 700
+        },
         {
             "id": "st_my7h55soek9",
             "widget": "archers",
@@ -20,12 +32,14 @@
                 "columns": [
                     "name",
                     "club",
-                    "target",
-                    "session"
-                ]
+                    "session",
+                    "target"
+                ],
+                "cols": "2",
+                "show_header": "1"
             },
             "enabled": true,
-            "until_end": false,
+            "until_end": true,
             "duration": 10,
             "transition": "slide-left",
             "transition_ms": 700

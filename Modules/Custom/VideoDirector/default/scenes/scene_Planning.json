@@ -12,7 +12,7 @@
             "id": "st_my7eqim84bd",
             "widget": "schedule",
             "options": {
-                "day": "all",
+                "day": "today",
                 "show_events": "codes"
             },
             "enabled": true,

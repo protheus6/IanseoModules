@@ -20,15 +20,22 @@
             "scene_my7rrzvdtmm",
             "scene_my7ta6u48k4",
             "scene_my7tbqr3xb3",
-            "scene_my8g424f7n5"
+            "scene_my8g424f7n5",
+            "scene_mybmctymynx",
+            "scene_mybmfhxkar0",
+            "scene_mybmmgrkml8"
         ],
         "displays": [
-            "disp_bienvenue"
+            "disp_bienvenue",
+            "disp_mybnn6jdlpt",
+            "disp_mybnp94fy3c"
         ],
         "banners": [
             "ban_my7h04wzrpm",
             "ban_my7qui80oys",
-            "ban_mybbdspivt2"
+            "ban_mybbdspivt2",
+            "ban_mybns6gy68k",
+            "ban_mybnw5rgfym"
         ],
         "screens": [
             "1",
@@ -36,7 +43,9 @@
         ],
         "presets": [
             "pre_my7qchoraou",
-            "pre_my7qder9lyi"
+            "pre_my7qder9lyi",
+            "pre_mybo7vqprli",
+            "pre_mybob451v35"
         ]
     }
 }

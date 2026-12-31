@@ -1,0 +1,75 @@
+{
+    "id": "scene_mybmmgrkml8",
+    "name": "10 - Records",
+    "loop": true,
+    "frame": {
+        "tl": false,
+        "tr": false,
+        "b": false
+    },
+    "steps": [
+        {
+            "id": "st_mybmmumn7l0",
+            "widget": "bestscores",
+            "options": {
+                "per_cat": 4,
+                "mode": "scroll",
+                "cols": "2",
+                "columns": [
+                    "rank",
+                    "name",
+                    "club",
+                    "score"
+                ],
+                "show_header": "1"
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 10,
+            "transition": "fade",
+            "transition_ms": 700
+        },
+        {
+            "id": "st_mybmotg5n2h",
+            "widget": "bestscores",
+            "options": {
+                "kind": "tens",
+                "per_cat": 4,
+                "title": "Meilleurs scores",
+                "mode": "scroll",
+                "cols": "2",
+                "columns": [
+                    "rank",
+                    "name",
+                    "club",
+                    "cl",
+                    "tens"
+                ],
+                "show_header": "1"
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 10,
+            "transition": "fade",
+            "transition_ms": 700
+        },
+        {
+            "id": "st_mybmtphxqez",
+            "widget": "clubrank",
+            "options": {
+                "title": "Classement des Structures",
+                "top": 4,
+                "best_n": 3,
+                "group_mode": "pack",
+                "mode": "scroll",
+                "cols": "2",
+                "show_header": "1"
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 10,
+            "transition": "fade",
+            "transition_ms": 700
+        }
+    ]
+}
