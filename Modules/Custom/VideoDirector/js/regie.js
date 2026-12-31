@@ -737,7 +737,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (f.type === 'event' || f.type === 'session') {
             var opts = f.type === 'event'
                 ? [['', 'Toutes les épreuves']].concat(META.events.map(function (e) { return [e.code, e.name + ' (' + e.code + ')']; }))
-                : [['0', 'Tous les départs']].concat(META.sessions.map(function (s) { return [String(s), 'Départ ' + s]; }));
+                : [['0', 'Tous les départs'], ['-1', 'Prochain (premier départ non commencé)']].concat(META.sessions.map(function (s) { return [String(s), 'Départ ' + s]; }));
             f = { type: 'select', options: opts };
         }
         if (f.type === 'events' || f.type === 'team_events' || f.type === 'categories') {

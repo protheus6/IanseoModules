@@ -45,20 +45,21 @@
         /** Affiche les archers du départ avec leurs flèches saisies en direct. */
         render: function (el, o, ctx) {
             var track = { prev: null, at: {} };
+            var resolved = 0;    /* départ réellement affiché (utile pour « Prochain ») */
             VD.listWidget(el, o, {
                 ctx: ctx,
                 minRefresh: 2,
                 /** Paramètres de la requête à l'API de données. */
                 params: function (o) { return { type: 'live', session: o.session || 0 }; },
                 /** Un seul groupe : tous les archers du départ, triés. */
-                groups: function (d) { return [{ name: null, rows: d.rows.slice().sort(o.sort === 'alpha' ? byName : byTarget) }]; },
+                groups: function (d) { resolved = d.session; return [{ name: null, rows: d.rows.slice().sort(o.sort === 'alpha' ? byName : byTarget) }]; },
                 /** Par cible : une cible entière par colonne, en alternance. */
                 altKey: function (r) { return o.sort === 'alpha' ? null : r.session + '|' + r.tnum; },
                 defaultColumns: ['target', 'name', 'arrows', 'end', 'dist', 'total', 'tens'],
                 defaultTitle: 'Score en direct',
                 emptyText: 'Aucun archer',
                 /** Sous-titre de page : départ choisi et numéro de partie. */
-                subtitle: function (p) { return (+o.session > 0 ? 'Départ ' + o.session : 'Tous les départs') + (p.parts > 1 ? '  ·  ' + p.part + '/' + p.parts : ''); },
+                subtitle: function (p) { return (+o.session > 0 ? 'Départ ' + o.session : (+o.session < 0 ? (resolved > 0 ? 'Départ ' + resolved : 'Prochain départ') : 'Tous les départs')) + (p.parts > 1 ? '  ·  ' + p.part + '/' + p.parts : ''); },
                 /** Définition des colonnes ; repère aussi les flèches nouvellement saisies (mise en évidence quelques secondes). */
                 defs: function (d, k) {
                     var na = d.narrows || 3, now = Date.now(), cur = {};

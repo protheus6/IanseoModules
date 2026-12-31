@@ -33,7 +33,7 @@
     }
 
     /** Libellé du départ pour le sous-titre. */
-    function sessionLabel(o) { return +o.session > 0 ? 'Départ ' + o.session : 'Tous les départs'; }
+    function sessionLabel(o, res) { return +o.session > 0 ? 'Départ ' + o.session : (+o.session < 0 ? (res > 0 ? 'Départ ' + res : 'Prochain départ') : 'Tous les départs'); }
 
     /** Compare deux archers par ordre alphabétique. */
     function byName(a, b) { return a.name.localeCompare(b.name, 'fr'); }
@@ -49,12 +49,14 @@
         ].concat(layoutFields(['target', 'name', 'club', 'cat'])),
         /** Affiche tous les archers du départ, triés par cible ou par ordre alphabétique. */
         render: function (el, o, ctx) {
+            var resolved = 0;    /* départ réellement affiché (utile pour « Prochain ») */
             VD.listWidget(el, o, {
                 ctx: ctx,
                 /** Paramètres de la requête à l'API de données. */
                 params: function (o) { return { type: 'startlist', session: o.session || 0 }; },
                 /** Un seul groupe : tous les archers, triés. */
                 groups: function (d) {
+                    resolved = d.session;
                     var rows = d.rows.slice().sort(o.sort === 'alpha' ? byName : byTarget);
                     return [{ name: null, rows: rows }];
                 },
@@ -64,7 +66,7 @@
                 defaultTitle: 'Liste des cibles',
                 emptyText: 'Aucun archer',
                 /** Sous-titre de page : départ choisi et numéro de partie. */
-                subtitle: function (p) { return sessionLabel(o) + (p.parts > 1 ? '  ·  ' + p.part + '/' + p.parts : ''); },
+                subtitle: function (p) { return sessionLabel(o, resolved) + (p.parts > 1 ? '  ·  ' + p.part + '/' + p.parts : ''); },
                 defs: defs
             });
         }
