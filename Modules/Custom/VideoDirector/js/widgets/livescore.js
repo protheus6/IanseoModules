@@ -20,7 +20,7 @@
     /** Compare deux archers par ordre alphabétique. */
     function byName(a, b) { return a.name.localeCompare(b.name, 'fr'); }
 
-    var COLUMN_CHOICES = [['target', 'Cible'], ['name', 'Archer'], ['club', 'Club'], ['cat', 'Catégorie'], ['arrows', 'Flèches de la volée'], ['prog', 'Avancement (distance · volée)'], ['end', 'Score de la volée'], ['dist', 'Score de la série (distance)'], ['total', 'Total'], ['tens', '10 / X']];
+    var COLUMN_CHOICES = [['target', 'Cible'], ['name', 'Archer'], ['club', 'Club'], ['cat', 'Catégorie (abrégé)'], ['cat_full', 'Catégorie (nom complet)'], ['arrows', 'Flèches de la volée'], ['prog', 'Avancement (distance · volée)'], ['end', 'Score de la volée'], ['dist', 'Score de la série (distance)'], ['total', 'Total'], ['tens', '10 / X']];
 
     VD.register('livescore', {
         label: 'Score en direct (liste des cibles)',
@@ -45,20 +45,21 @@
         /** Affiche les archers du départ avec leurs flèches saisies en direct. */
         render: function (el, o, ctx) {
             var track = { prev: null, at: {} };
+            var resolved = 0;    /* départ réellement affiché (utile pour « Prochain ») */
             VD.listWidget(el, o, {
                 ctx: ctx,
                 minRefresh: 2,
                 /** Paramètres de la requête à l'API de données. */
                 params: function (o) { return { type: 'live', session: o.session || 0 }; },
                 /** Un seul groupe : tous les archers du départ, triés. */
-                groups: function (d) { return [{ name: null, rows: d.rows.slice().sort(o.sort === 'alpha' ? byName : byTarget) }]; },
+                groups: function (d) { resolved = d.session; return [{ name: null, rows: d.rows.slice().sort(o.sort === 'alpha' ? byName : byTarget) }]; },
                 /** Par cible : une cible entière par colonne, en alternance. */
                 altKey: function (r) { return o.sort === 'alpha' ? null : r.session + '|' + r.tnum; },
                 defaultColumns: ['target', 'name', 'arrows', 'end', 'dist', 'total', 'tens'],
                 defaultTitle: 'Score en direct',
                 emptyText: 'Aucun archer',
                 /** Sous-titre de page : départ choisi et numéro de partie. */
-                subtitle: function (p) { return (+o.session > 0 ? 'Départ ' + o.session : 'Tous les départs') + (p.parts > 1 ? '  ·  ' + p.part + '/' + p.parts : ''); },
+                subtitle: function (p) { return (+o.session > 0 ? 'Départ ' + o.session : (+o.session < 0 ? (resolved > 0 ? 'Départ ' + resolved : 'Prochain départ') : 'Tous les départs')) + (p.parts > 1 ? '  ·  ' + p.part + '/' + p.parts : ''); },
                 /** Définition des colonnes ; repère aussi les flèches nouvellement saisies (mise en évidence quelques secondes). */
                 defs: function (d, k) {
                     var na = d.narrows || 3, now = Date.now(), cur = {};
@@ -78,6 +79,7 @@
                         name: { w: ['minmax(0,1.5fr)'], h: ['Archer'], cell: function (r) { return [{ t: r.name, cls: 'c-name' }]; } },
                         club: { w: ['minmax(0,0.7fr)'], h: ['Club'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
                         cat: { w: [VD.px(170, k)], h: ['Catégorie'], cell: function (r) { return [{ t: r.cat, cls: 'c-cat' }]; } },
+                        cat_full: { w: ['minmax(0,1fr)'], h: ['Catégorie'], cell: function (r) { return [{ t: r.catname || r.cat, cls: 'c-cat' }]; } },
                         arrows: {
                             w: aw, h: ah, hc: true,
                             /** Une cellule par flèche de la volée en cours (vide tant que la flèche n'est pas saisie). */

@@ -1,0 +1,20 @@
+{
+    "id": "ban_mybnw5rgfym",
+    "name": "10 - Objet trouvé",
+    "text": "Raprochez vous du greffe, Objet trouvé :",
+    "position": "middle",
+    "bg_color": "#ff813d",
+    "bg_opacity": 1,
+    "pattern": "",
+    "pattern_color": "#111111",
+    "pattern_plate": false,
+    "pattern_size": 10,
+    "text_color": "#111111",
+    "font_size": 56,
+    "bold": true,
+    "uppercase": false,
+    "align": "center",
+    "pad_y": 18,
+    "scroll": false,
+    "scroll_speed": 160
+}

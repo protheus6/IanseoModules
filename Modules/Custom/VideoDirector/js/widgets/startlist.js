@@ -8,10 +8,11 @@
             name: { w: ['minmax(0,1.5fr)'], h: ['Archer'], cell: function (r) { return [{ t: r.name, cls: 'c-name' }]; } },
             club: { w: ['minmax(0,0.7fr)'], h: ['Club'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
             cat: { w: [VD.px(170, k)], h: ['Catégorie'], cell: function (r) { return [{ t: r.cat, cls: 'c-cat' }]; } },
+            cat_full: { w: ['minmax(0,1fr)'], h: ['Catégorie'], cell: function (r) { return [{ t: r.catname || r.cat, cls: 'c-cat' }]; } },
             session: { w: [VD.px(190, k)], h: ['Départ'], cell: function (r) { return [{ t: 'Départ ' + r.session, cls: 'c-cat' }]; } }
         };
     }
-    var COLUMN_CHOICES = [['target', 'Cible'], ['name', 'Archer'], ['club', 'Club'], ['cat', 'Catégorie'], ['session', 'Départ']];
+    var COLUMN_CHOICES = [['target', 'Cible'], ['name', 'Archer'], ['club', 'Club'], ['cat', 'Catégorie (abrégé)'], ['cat_full', 'Catégorie (nom complet)'], ['session', 'Départ']];
 
     /** Champs d'affichage communs aux deux listes (mode, colonnes, pagination, défilement, logos, rafraîchissement). */
     function layoutFields(defaultColumns) {
@@ -33,7 +34,7 @@
     }
 
     /** Libellé du départ pour le sous-titre. */
-    function sessionLabel(o) { return +o.session > 0 ? 'Départ ' + o.session : 'Tous les départs'; }
+    function sessionLabel(o, res) { return +o.session > 0 ? 'Départ ' + o.session : (+o.session < 0 ? (res > 0 ? 'Départ ' + res : 'Prochain départ') : 'Tous les départs'); }
 
     /** Compare deux archers par ordre alphabétique. */
     function byName(a, b) { return a.name.localeCompare(b.name, 'fr'); }
@@ -49,12 +50,14 @@
         ].concat(layoutFields(['target', 'name', 'club', 'cat'])),
         /** Affiche tous les archers du départ, triés par cible ou par ordre alphabétique. */
         render: function (el, o, ctx) {
+            var resolved = 0;    /* départ réellement affiché (utile pour « Prochain ») */
             VD.listWidget(el, o, {
                 ctx: ctx,
                 /** Paramètres de la requête à l'API de données. */
                 params: function (o) { return { type: 'startlist', session: o.session || 0 }; },
                 /** Un seul groupe : tous les archers, triés. */
                 groups: function (d) {
+                    resolved = d.session;
                     var rows = d.rows.slice().sort(o.sort === 'alpha' ? byName : byTarget);
                     return [{ name: null, rows: rows }];
                 },
@@ -64,7 +67,7 @@
                 defaultTitle: 'Liste des cibles',
                 emptyText: 'Aucun archer',
                 /** Sous-titre de page : départ choisi et numéro de partie. */
-                subtitle: function (p) { return sessionLabel(o) + (p.parts > 1 ? '  ·  ' + p.part + '/' + p.parts : ''); },
+                subtitle: function (p) { return sessionLabel(o, resolved) + (p.parts > 1 ? '  ·  ' + p.part + '/' + p.parts : ''); },
                 defs: defs
             });
         }

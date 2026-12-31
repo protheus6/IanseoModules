@@ -1,0 +1,28 @@
+{
+    "id": "scene_mybmctymynx",
+    "name": "31 - Podium double",
+    "loop": true,
+    "frame": {
+        "tl": false,
+        "tr": false,
+        "b": false
+    },
+    "steps": [
+        {
+            "id": "st_my7dp33a0an",
+            "widget": "podium",
+            "options": {
+                "mixed": "pair",
+                "events": [],
+                "title": "Podium",
+                "mixed_reveal": "together",
+                "control": "manual"
+            },
+            "enabled": true,
+            "until_end": false,
+            "duration": 10,
+            "transition": "flip",
+            "transition_ms": 700
+        }
+    ]
+}

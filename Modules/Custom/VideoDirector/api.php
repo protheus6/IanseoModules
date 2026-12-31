@@ -74,6 +74,7 @@ try {
         case 'scene_save':
             $new = vd_san_scene($in['scene'] ?? null);
             if (!$new) throw new Exception('scène manquante');
+            if (vd_dev_save_default('scenes', $new)) { $state = vd_load(); break; }
             $state = vd_mutate(function (&$s) use ($new) {
                 vd_put($s, 'scenes', $new);
 
@@ -101,6 +102,7 @@ try {
         case 'theme_save':
             $new = vd_san_theme($in['theme'] ?? null);
             if (!$new) throw new Exception('thème manquant');
+            if (vd_dev_save_default('themes', $new)) { $state = vd_load(); break; }
             $state = vd_mutate(function (&$s) use ($new) { vd_put($s, 'themes', $new); });
             break;
 
@@ -121,6 +123,7 @@ try {
         case 'banner_save':
             $new = vd_san_banner($in['banner'] ?? null);
             if (!$new) throw new Exception('bandeau manquant');
+            if (vd_dev_save_default('banners', $new)) { $state = vd_load(); break; }
             $state = vd_mutate(function (&$s) use ($new) { vd_put($s, 'banners', $new); });
             break;
 
@@ -137,6 +140,7 @@ try {
         case 'preset_save':
             $new = vd_san_preset($in['preset'] ?? null);
             if (!$new) throw new Exception('preset manquant');
+            if (vd_dev_save_default('presets', $new)) { $state = vd_load(); break; }
             $state = vd_mutate(function (&$s) use ($new) { vd_put($s, 'presets', $new); });
             break;
 
@@ -162,6 +166,7 @@ try {
         case 'display_save':
             $new = vd_san_display($in['display'] ?? null);
             if (!$new) throw new Exception('affichage manquant');
+            if (vd_dev_save_default('displays', $new)) { $state = vd_load(); break; }
             $state = vd_mutate(function (&$s) use ($new) { vd_put($s, 'displays', $new); });
             break;
 
@@ -173,6 +178,31 @@ try {
                 foreach (($s['displays'] ?? array()) as $x) if ((string)$x['id'] !== $id) $out[] = $x;
                 $s['displays'] = $out;
             });
+            break;
+
+        case 'dev_publish':    // mode développeur : écrit l'élément personnalisé dans default/ puis retire la copie personnalisée du concours
+        case 'dev_revert':     // mode développeur : retire la copie personnalisée pour retrouver le Default de même identifiant
+            if (!vd_dev_mode()) throw new Exception('mode développeur inactif (fichier default/.dev absent)');
+            $kind = (string)($in['kind'] ?? '');
+            $id = (string)($in['id'] ?? '');
+            if (!in_array($kind, vd_dev_kinds(), true)) throw new Exception('type non publiable');
+            if ($action === 'dev_publish') {
+                $cur = vd_load();
+                $i = vd_find($cur[$kind] ?? array(), $id);
+                if ($i < 0) throw new Exception('élément introuvable');
+                if (!empty($cur[$kind][$i]['default'])) throw new Exception('cet élément est déjà un Default');
+                vd_dev_publish($kind, $cur[$kind][$i]);
+                vd_defaults(true);
+            } else {
+                $d = vd_defaults(true);
+                if (vd_find($d[$kind] ?? array(), $id) < 0) throw new Exception('aucun Default de même identifiant');
+            }
+            vd_mutate(function (&$s) use ($kind, $id) {
+                $out = array();
+                foreach (($s[$kind] ?? array()) as $x) if ((string)$x['id'] !== $id || !empty($x['default'])) $out[] = $x;
+                $s[$kind] = $out;
+            });
+            $state = vd_load();
             break;
 
         case 'media_upload':
@@ -358,4 +388,10 @@ $result['state'] = $state;
 $result['seen'] = $seen;
 $result['clients'] = $clients;
 $result['now'] = vd_now_ms();
+if (vd_dev_mode()) {
+    $result['dev'] = true;
+    $di = array();
+    foreach (vd_defaults(true) as $k => $list) if (in_array($k, vd_dev_kinds(), true)) foreach ($list as $x) $di[$k][] = (string)$x['id'];
+    $result['default_ids'] = $di;
+}
 echo json_encode($result);

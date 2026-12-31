@@ -1,6 +1,6 @@
 {
     "id": "scene_my7tbqr3xb3",
-    "name": "11 - Finale equipes",
+    "name": "20 - Finale Equipes",
     "loop": true,
     "frame": {
         "tl": false,
@@ -12,7 +12,8 @@
             "id": "st_my7tar5pr39",
             "widget": "bracket_team",
             "options": {
-                "layout": "pan"
+                "layout": "pan",
+                "show_target": "1"
             },
             "enabled": true,
             "until_end": false,

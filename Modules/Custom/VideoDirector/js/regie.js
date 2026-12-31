@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     var API = VD_BASE + 'api.php';
     var root = document.getElementById('vd-app');
-    var S = null, seen = {}, clients = {}, srvOffset = 0;
+    var S = null, seen = {}, clients = {}, srvOffset = 0, DEV = false, DEFIDS = {}, devOpen = {};
     var tab = 'screens';
     var cards = {};
     var sceneDraft = null, sceneSel = null, stepPrev = 0, prevTheme = null;
@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function call(body, quiet) {
         return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) })
             .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.status !== 'ok') throw new Error(j.message || 'Erreur'); return j; }); })
-            .then(function (j) { S = j.state; sortByName(S); S.scenes.forEach(function (sc) { (sc.steps || []).forEach(function (st) { if (!st.options || Array.isArray(st.options)) st.options = {}; }); }); VD.displays = S.displays || []; VD.banners = S.banners || []; seen = j.seen; clients = j.clients || {}; srvOffset = j.now - Date.now(); if (!quiet) refresh(); return j; })
+            .then(function (j) { S = j.state; sortByName(S); S.scenes.forEach(function (sc) { (sc.steps || []).forEach(function (st) { if (!st.options || Array.isArray(st.options)) st.options = {}; }); }); VD.displays = S.displays || []; VD.banners = S.banners || []; seen = j.seen; clients = j.clients || {}; srvOffset = j.now - Date.now(); DEV = !!j.dev; DEFIDS = j.default_ids || {}; if (/_save$/.test(body.action)) devOpen = {}; if (!quiet) refresh(); return j; })
             .catch(function (e) { toast(e.message, true); throw e; });
     }
     /** Trie les listes (éléments Default d'abord, puis par nom sans tenir compte de la casse ni des accents) affichées : scènes, affichages, bandeaux, presets et thèmes. */
@@ -67,6 +67,7 @@ document.addEventListener('DOMContentLoaded', function () {
     /** Éditeur en lecture seule pour un élément Default : champs désactivés, seul « Dupliquer » reste actif (les aperçus restent utilisables). */
     function lockDefault(ed, d) {
         if (!d || !d.default) return;
+        if (DEV && devOpen[d.id]) { ed.insertBefore(h('div', { class: 'vd-ro-note', text: 'Mode développeur : édition du Default ; « Enregistrer » écrit directement dans le dossier default/ du module (à commiter).' }), ed.firstChild); return; }
         ed.classList.add('vd-ro');
         Array.prototype.forEach.call(ed.querySelectorAll('input,select,textarea,button'), function (c) {
             if (c.closest('.vd-prev-sticky, .vd-prev, .vd-fold')) return;
@@ -76,6 +77,34 @@ document.addEventListener('DOMContentLoaded', function () {
             c.disabled = true;
         });
         ed.insertBefore(h('div', { class: 'vd-ro-note', text: 'Élément Default : lecture seule. Cliquez sur « Dupliquer » pour créer votre propre version, modifiable et propre à ce concours.' }), ed.firstChild);
+    }
+    /**
+     * Mode développeur (fichier default/.dev) : ajoute à la barre de l'éditeur « Publier dans Default » (écrit l'élément enregistré dans default/ et retire la copie personnalisée) et, si un Default de même identifiant existe, « Revenir au Default ».
+     */
+    function devBar(ed, kind, d, reset) {
+        if (!DEV || !d) return;
+        var bt = Array.prototype.filter.call(ed.querySelectorAll('.vd-bar button'), function (b) { return b.title === 'Dupliquer'; })[0];
+        var bar = bt && bt.parentNode;
+        if (!bar) return;
+        if (d.default) {
+            if (!devOpen[d.id]) {
+                bar.appendChild(h('button', { class: 'vd-dev', text: 'Éditer le Default', title: 'Mode développeur : déverrouille cet élément ; « Enregistrer » écrira directement dans le dossier default/ du module', onclick: function () { devOpen[d.id] = true; refresh(); } }));
+            } else {
+                Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { if (/^Supprimer/.test(b.textContent)) b.style.display = 'none'; });
+                bar.appendChild(h('button', { class: 'vd-dev', text: 'Verrouiller', title: 'Annule l\'édition du Default', onclick: function () { devOpen = {}; reset(); refresh(); } }));
+            }
+            return;
+        }
+        if (d._src === '__new' || !byId(S[kind] || [], d.id)) return;
+        var isOver = (DEFIDS[kind] || []).indexOf(String(d.id)) >= 0;
+        bar.appendChild(h('button', { class: 'vd-dev', text: 'Publier dans Default', title: 'Mode développeur : écrit la version enregistrée dans le dossier default/ du module (à commiter) et supprime la copie personnalisée de ce concours' + (isOver ? ' ; remplace le Default de même identifiant' : ''), onclick: function () {
+            if (!confirm('Publier « ' + d.name + ' » dans le dossier default/ du module ?\n\nLa version ENREGISTRÉE est écrite dans default/' + kind + '/' + (isOver ? ' (elle remplace le Default existant)' : '') + ', puis votre copie personnalisée de ce concours est supprimée.')) return;
+            call({ action: 'dev_publish', kind: kind, id: d.id }, true).then(function () { reset(); toast('Publié dans default/ : ' + d.name); refresh(); });
+        } }));
+        if (isOver) bar.appendChild(h('button', { class: 'vd-dev', text: 'Revenir au Default', title: 'Mode développeur : supprime votre copie personnalisée pour retrouver le Default de même identifiant', onclick: function () {
+            if (!confirm('Supprimer votre copie personnalisée de « ' + d.name + ' » et revenir à la version Default ?')) return;
+            call({ action: 'dev_revert', kind: kind, id: d.id }, true).then(function () { reset(); toast('Retour au Default : ' + d.name); refresh(); });
+        } }));
     }
     /** Envoie une commande de pilotage (scène, pas, bandeau...) à un écran ou à tous. */
     function cmd(screen, c, args) { return call({ action: 'cmd', screen: screen, cmd: c, args: args || {} }); }
@@ -111,6 +140,31 @@ document.addEventListener('DOMContentLoaded', function () {
         };
         setTimeout(function () { scaleTo(box); }, 0);
         return box;
+    }
+    /**
+     * Garde l'aperçu visible pendant le défilement sans masquer le formulaire : dès que la moitié de l'aperçu est masquée par le haut, il devient une petite vignette fixe en bas à gauche (un clic remonte à l'aperçu).
+     *
+     * @param {Element} box zone d'aperçu à remettre à l'échelle
+     * @param {Element} el bloc contenant l'aperçu (et ses réglages)
+     * @return {Element} conteneur à insérer dans la page
+     */
+    function floatPrev(box, el) {
+        var ph = h('div', { class: 'vd-prev-ph' }, [el]);
+        var on = false;
+        function check() {
+            if (!ph.isConnected) { window.removeEventListener('scroll', check, true); return; }
+            var r = ph.getBoundingClientRect();
+            var sc = document.getElementById('Content'), edge = sc ? sc.getBoundingClientRect().top : 0;
+            var want = r.height > 0 && r.top + r.height / 2 < edge;    /* au moins la moitié de l'aperçu est masquée */
+            if (want === on) return;
+            on = want;
+            if (on) { ph.style.height = r.height + 'px'; el.classList.add('vd-floating'); el.title = 'Cliquer pour remonter à l\'aperçu'; }
+            else { el.classList.remove('vd-floating'); el.removeAttribute('title'); ph.style.height = ''; }
+            scaleTo(box);
+        }
+        el.addEventListener('click', function () { if (on) ph.scrollIntoView({ block: 'start' }); });
+        window.addEventListener('scroll', check, true);
+        return ph;
     }
     /** Renvoie les variables d'un thème (le premier thème par défaut). */
     function themeVarsOf(id) { var t = byId(S.themes, id) || S.themes[0]; return t.vars; }
@@ -683,7 +737,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (f.type === 'event' || f.type === 'session') {
             var opts = f.type === 'event'
                 ? [['', 'Toutes les épreuves']].concat(META.events.map(function (e) { return [e.code, e.name + ' (' + e.code + ')']; }))
-                : [['0', 'Tous les départs']].concat(META.sessions.map(function (s) { return [String(s), 'Départ ' + s]; }));
+                : [['0', 'Tous les départs'], ['-1', 'Prochain (premier départ non commencé)']].concat(META.sessions.map(function (s) { return [String(s), 'Départ ' + s]; }));
             f = { type: 'select', options: opts };
         }
         if (f.type === 'events' || f.type === 'team_events' || f.type === 'categories') {
@@ -906,7 +960,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var pbox = previewBox('vd-prev-small');
         /** Met à jour l'aperçu du pas sélectionné. */
         function showPrev() { pbox._frame = d.frame; pbox._render(d.steps[stepPrev] || null, themeVarsOf(prevTheme)); }
-        ed.appendChild(h('div', { class: 'vd-prev-sticky' }, [h('div', { class: 'vd-row' }, [h('label', { text: 'Aperçu (thème)' }), thSel, h('span', { class: 'vd-hint', text: 'Cliquez sur un pas pour le prévisualiser' })]), pbox]));
+        ed.appendChild(floatPrev(pbox, h('div', { class: 'vd-prev-sticky vd-prev-fl' }, [h('div', { class: 'vd-row' }, [h('label', { text: 'Aperçu (thème)' }), thSel, h('span', { class: 'vd-hint', text: 'Cliquez sur un pas pour le prévisualiser' })]), pbox])));
         ed.appendChild(h('div', { class: 'vd-row' }, [h('label', { text: 'Nom' }), h('input', { type: 'text', value: d.name, style: 'width:300px', oninput: function (e) { d.name = e.target.value; } }),
             h('label', {}, [h('input', { type: 'checkbox', checked: d.loop ? 'checked' : null, onchange: function (e) { d.loop = e.target.checked; } }), ' Tourner en boucle']),
             h('span', { class: 'vd-hint', text: 'Durée 0 = attente manuelle (la rotation s\'arrête sur ce pas)' })]));
@@ -998,6 +1052,7 @@ document.addEventListener('DOMContentLoaded', function () {
             } })
         ]));
         lockDefault(ed, d);
+        devBar(ed, 'scenes', d, function () { sceneDraft = null; });
         showPrev();
     }
 
@@ -1030,7 +1085,7 @@ document.addEventListener('DOMContentLoaded', function () {
             pbox._frame = null;
             pbox._render({ widget: 'display', options: { display_id: d.id } }, themeVarsOf(S.themes[0].id));
         }
-        ed.appendChild(h('div', { class: 'vd-prev-sticky' }, [pbox]));
+        ed.appendChild(floatPrev(pbox, h('div', { class: 'vd-prev-sticky vd-prev-fl' }, [pbox])));
         ed.appendChild(h('div', { class: 'vd-row' }, [h('label', { text: 'Nom' }), h('input', { type: 'text', value: d.name, style: 'width:300px', oninput: function (e) { d.name = e.target.value; } })]));
         var g = h('div', { class: 'vd-fields' });
         g.appendChild(h('label', { text: 'Couleur de fond' }));
@@ -1124,6 +1179,7 @@ document.addEventListener('DOMContentLoaded', function () {
             } })
         ]));
         lockDefault(ed, d);
+        devBar(ed, 'displays', d, function () { dispDraft = null; });
         showPrev();
     }
 
@@ -1181,6 +1237,7 @@ document.addEventListener('DOMContentLoaded', function () {
             } })
         ]));
         lockDefault(ed, d);
+        devBar(ed, 'presets', d, function () { preDraft = null; });
     }
 
     var banSel = null, banDraft = null;
@@ -1219,7 +1276,7 @@ document.addEventListener('DOMContentLoaded', function () {
             pbox._render({ widget: 'display', options: { display_id: '__sample' } }, themeVarsOf(S.themes[0].id));
             pbox._overlay({ id: 'banner', type: 'banner', banner_id: d.id, text: d.text, position: prevPos });
         }
-        ed.appendChild(h('div', { class: 'vd-prev-sticky' }, [h('div', { class: 'vd-row' }, [h('label', { text: 'Aperçu en' }), prevSel, h('span', { class: 'vd-hint', text: 'mode d\'affichage montré ici (n\'est pas enregistré)' })]), pbox]));
+        ed.appendChild(floatPrev(pbox, h('div', { class: 'vd-prev-sticky vd-prev-fl' }, [h('div', { class: 'vd-row' }, [h('label', { text: 'Aperçu en' }), prevSel, h('span', { class: 'vd-hint', text: 'mode d\'affichage montré ici (n\'est pas enregistré)' })]), pbox])));
         var F = h('div', { class: 'vd-fields' });
         /** Ajoute une ligne « libellé + champ » à l'éditeur. */
         function add(label, node) { F.appendChild(h('label', { text: label })); F.appendChild(node); }
@@ -1280,6 +1337,7 @@ document.addEventListener('DOMContentLoaded', function () {
             } })
         ]));
         lockDefault(ed, d);
+        devBar(ed, 'banners', d, function () { banDraft = null; });
         showPrev();
     }
 
@@ -1336,6 +1394,7 @@ document.addEventListener('DOMContentLoaded', function () {
             } })
         ]));
         lockDefault(ed, d);
+        devBar(ed, 'themes', d, function () { themeDraft = null; });
         showPrev();
     }
 

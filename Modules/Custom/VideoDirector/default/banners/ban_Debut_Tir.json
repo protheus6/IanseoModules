@@ -1,0 +1,20 @@
+{
+    "id": "ban_mybns6gy68k",
+    "name": "2 - Debut des tir",
+    "text": "Début des Tirs à 10H20",
+    "position": "bottom",
+    "bg_color": "#01b7f4",
+    "bg_opacity": 1,
+    "pattern": "",
+    "pattern_color": "#111111",
+    "pattern_plate": false,
+    "pattern_size": 24,
+    "text_color": "#111111",
+    "font_size": 44,
+    "bold": true,
+    "uppercase": false,
+    "align": "center",
+    "pad_y": 18,
+    "scroll": true,
+    "scroll_speed": 300
+}

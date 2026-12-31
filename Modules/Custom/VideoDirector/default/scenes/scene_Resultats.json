@@ -1,6 +1,6 @@
 {
     "id": "scene_my744c4fink",
-    "name": "4- Résultats",
+    "name": "10 - Résultats",
     "loop": true,
     "frame": {
         "tl": false,
@@ -20,7 +20,8 @@
                     "dists",
                     "score",
                     "avg",
-                    "tens"
+                    "tens",
+                    "tie"
                 ],
                 "events": [],
                 "group_mode": "pack",
@@ -30,7 +31,9 @@
                 "overflow": "scroll",
                 "page_transition": "flip",
                 "qualified": "event",
-                "show_header": "1"
+                "show_header": "1",
+                "show_curve": "1",
+                "show_trend": "1"
             },
             "enabled": true,
             "until_end": false,

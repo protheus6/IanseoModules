@@ -1,0 +1,26 @@
+{
+    "id": "scene_mybmfhxkar0",
+    "name": "10 - Score en direct",
+    "loop": true,
+    "frame": {
+        "tl": false,
+        "tr": false,
+        "b": false
+    },
+    "steps": [
+        {
+            "id": "st_mybmfwrcz1c",
+            "widget": "livescore",
+            "options": {
+                "mode": "scroll",
+                "cols": "2",
+                "scroll_delay": 3
+            },
+            "enabled": true,
+            "until_end": true,
+            "duration": 10,
+            "transition": "fade",
+            "transition_ms": 700
+        }
+    ]
+}

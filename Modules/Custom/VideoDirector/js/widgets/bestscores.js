@@ -7,7 +7,9 @@
         return {
             rank: { w: [VD.px(90, k)], h: ['Rang'], cell: function (r) { return [{ t: r.rank, cls: 'c-rank' }]; } },
             cat: { w: ['minmax(0,1.2fr)'], h: ['Arme et genre'], cell: function (r) { return [{ t: r.cat, cls: 'c-cat' }]; } },
+            cat_abbr: { w: [VD.px(170, k)], h: ['Arme et genre'], cell: function (r) { return [{ t: r.catabbr || r.cat, cls: 'c-cat' }]; } },
             cl: { w: [VD.px(240, k)], h: ['Catégorie'], cell: function (r) { return [{ t: r.cl, cls: 'c-cat' }]; } },
+            cl_abbr: { w: [VD.px(120, k)], h: ['Catégorie'], cell: function (r) { return [{ t: r.clabbr || r.cl, cls: 'c-cat' }]; } },
             name: { w: ['minmax(0,1.4fr)'], h: ['Archer'], cell: function (r) { return [{ t: r.name, cls: 'c-name' }]; } },
             club: { w: ['minmax(0,0.8fr)'], h: ['Club'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
             dists: nd > 1 ? { w: dw, h: dh, hr: true, cell: function (r) { return r.dists.map(function (s) { return { t: s, cls: 'c-dist' }; }); } } : null,
@@ -16,7 +18,7 @@
             score: { w: [VD.px(140, k)], h: ['Total'], hr: true, cell: function (r) { return [{ t: r.score, cls: 'c-score' }]; } }
         };
     }
-    var COLUMN_CHOICES = [['rank', 'Rang'], ['cat', 'Arme et genre'], ['cl', 'Catégorie (classe d\'âge)'], ['name', 'Archer'], ['club', 'Club'], ['dists', 'Score par distance'], ['tens', '10 / X'], ['avg', 'Moyenne par flèche'], ['score', 'Total']];
+    var COLUMN_CHOICES = [['rank', 'Rang'], ['cat', 'Arme et genre (nom complet)'], ['cat_abbr', 'Arme et genre (abrégé)'], ['cl', 'Catégorie, classe d\'âge (nom complet)'], ['cl_abbr', 'Catégorie, classe d\'âge (abrégé)'], ['name', 'Archer'], ['club', 'Club'], ['dists', 'Score par distance'], ['tens', '10 / X'], ['avg', 'Moyenne par flèche'], ['score', 'Total']];
 
     /** Compare deux lignes par nombre de 10, puis de X (ou 9), puis total. */
     function byTens(a, b) { return (b.gold - a.gold) || (b.xnine - a.xnine) || (b.score - a.score); }
@@ -26,8 +28,8 @@
         var map = {}, list = [];
         (d.groups || []).forEach(function (g) {
             var sx = g.sex === 0 ? 0 : g.sex === 1 ? 1 : 2, key = (g.div || g.name) + '|' + sx;
-            if (!map[key]) { map[key] = { name: (g.divname || g.name) + (sx === 0 ? ' - Homme' : sx === 1 ? ' - Femme' : ' - Mixte'), sx: sx, di: list.length, rows: [] }; list.push(map[key]); }
-            map[key].rows = map[key].rows.concat((g.rows || []).map(function (r) { return Object.assign({}, r, { cl: g.clname || g.name }); }));
+            if (!map[key]) { map[key] = { name: (g.divname || g.name) + (sx === 0 ? ' - Homme' : sx === 1 ? ' - Femme' : ' - Mixte'), abbr: (g.div || g.divname || g.name) + (sx === 0 ? ' H' : sx === 1 ? ' F' : ' Mixte'), sx: sx, di: list.length, rows: [] }; list.push(map[key]); }
+            map[key].rows = map[key].rows.concat((g.rows || []).map(function (r) { return Object.assign({}, r, { cl: g.clname || g.name, clabbr: g.clcode || g.clname || g.name, catabbr: map[key].abbr }); }));
         });
         list.sort(function (a, b) { return (a.di - b.di) || (a.sx - b.sx); });
         return list;
@@ -39,7 +41,7 @@
     /** Construit les groupes (une arme et un genre chacun) avec les N meilleurs, ou une seule liste si demandé. */
     function build(d, o) {
         var n = Math.max(1, +o.per_cat || 3), c = cmp(o), groups = byWeapon(d).map(function (g) {
-            var rows = g.rows.filter(function (r) { return r.score > 0; }).sort(c).slice(0, n).map(function (r) { return Object.assign({}, r, { cat: g.name }); });
+            var rows = g.rows.filter(function (r) { return r.score > 0; }).sort(c).slice(0, n).map(function (r) { return Object.assign({}, r, { cat: g.name, catabbr: g.abbr }); });
             return { name: g.name, rows: rows };
         }).filter(function (g) { return g.rows.length; });
         if (o.sort === 'score') {   /* une seule liste, du meilleur au moins bon */

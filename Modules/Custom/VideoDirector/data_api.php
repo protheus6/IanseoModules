@@ -43,6 +43,19 @@ if ($liveOn) {
 }
 $liveSel = "($liveCond) AS lv";
 
+/**
+ * Prochain départ de qualification : le premier départ (par numéro) qui n'est pas encore commencé, c'est-à-dire sans aucun score ni flèche saisie. Si tous ont commencé, le dernier départ.
+ *
+ * @param string $T concours (déjà protégé pour SQL)
+ * @return int numéro de départ, ou 0 s'il n'y en a aucun
+ */
+function vd_next_session($T) {
+    $q = safe_r_sql("SELECT Q.QuSession s, SUM(Q.QuScore>0 OR Q.QuHits>0) started FROM Qualifications Q JOIN Entries En ON En.EnId=Q.QuId WHERE En.EnTournament=$T AND Q.QuSession>0 AND Q.QuTarget>0 GROUP BY Q.QuSession ORDER BY Q.QuSession");
+    $last = 0;
+    while ($r = safe_fetch($q)) { $last = (int)$r->s; if ((int)$r->started === 0) return $last; }
+    return $last;
+}
+
 $cats = array();
 foreach (explode(',', (string)($_GET['cat'] ?? '')) as $c) { $c = trim($c); if ($c !== '' && strpos($c, '|') !== false) $cats[] = StrSafe_DB($c); }
 $catIn = implode(',', $cats);
@@ -269,7 +282,7 @@ switch ($type) {
         $q = safe_r_sql($sql);
         while ($r = safe_fetch($q)) {
             $key = $r->dv . '|' . $r->cl;
-            if (!isset($groups[$key])) $groups[$key] = array('event' => $key, 'name' => trim($r->dd . ' - ' . $r->cd), 'div' => (string)$r->dv, 'divname' => trim((string)$r->dd), 'clname' => trim((string)$r->cd), 'sex' => (int)$r->sx, 'nq' => 0, 'rows' => array());
+            if (!isset($groups[$key])) $groups[$key] = array('event' => $key, 'name' => trim($r->dd . ' - ' . $r->cd), 'div' => (string)$r->dv, 'divname' => trim((string)$r->dd), 'clcode' => (string)$r->cl, 'clname' => trim((string)$r->cd), 'sex' => (int)$r->sx, 'nq' => 0, 'rows' => array());
             $row = array(
                 'rank' => (int)$r->rk, 'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo,
                 'score' => (int)$r->sc, 'hits' => (int)$r->hits, 'live' => (int)$r->lv, 'gold' => (int)$r->gold, 'xnine' => (int)$r->xn, 'dists' => array(),
@@ -397,6 +410,7 @@ switch ($type) {
         break;
     case 'startlist':
         $session = (int)($_GET['session'] ?? 0);
+        if ($session < 0) $session = vd_next_session($T);    /* -1 = prochain départ */
         $where = "En.EnTournament=$T AND Q.QuTarget>0";
         if ($session > 0) $where .= " AND Q.QuSession=$session";
         if ($catIn !== '') $where .= " AND CONCAT(En.EnDivision,'|',En.EnClass) IN ($catIn)";
@@ -418,13 +432,14 @@ switch ($type) {
                 'cat' => trim($r->div_ . ' ' . $r->cl), 'catcode' => $r->div_ . '|' . $r->cl, 'catname' => trim($r->dd . ' - ' . $r->cd), 'cord' => (int)$r->cord,
             );
         }
-        echo json_encode(array('status' => 'ok', 'rows' => $rows));
+        echo json_encode(array('status' => 'ok', 'rows' => $rows, 'session' => $session));
         break;
 
     case 'live':
         /* Score en direct : flèches de la volée en cours, scores de volée, de distance et total, 10/X. Les flèches saisies dans ISK mais pas encore importées (table IskData) complètent celles déjà enregistrées (Qualifications), comme le fait l'import d'ISK. */
         require_once('Common/Lib/ArrTargets.inc.php');
         $session = (int)($_GET['session'] ?? 0);
+        if ($session < 0) $session = vd_next_session($T);    /* -1 = prochain départ */
         $nd = 1;
         $q = safe_r_sql("SELECT ToNumDist FROM Tournament WHERE ToId=$T");
         if ($r = safe_fetch($q)) $nd = max(1, min(8, (int)$r->ToNumDist));
@@ -508,7 +523,7 @@ switch ($type) {
                 'score' => $total, 'gold' => $gT, 'xnine' => $xT, 'last' => $last,
             );
         }
-        echo json_encode(array('status' => 'ok', 'rows' => $rows, 'narrows' => $maxArr, 'ndist' => $nd, 'golds' => $goldsLbl, 'xnine' => $xnineLbl));
+        echo json_encode(array('status' => 'ok', 'rows' => $rows, 'narrows' => $maxArr, 'session' => $session, 'ndist' => $nd, 'golds' => $goldsLbl, 'xnine' => $xnineLbl));
         break;
 
     case 'podium':

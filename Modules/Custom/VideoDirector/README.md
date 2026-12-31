@@ -169,6 +169,17 @@ Un élément personnalisé de même identifiant qu'un Default le remplace ; le s
 Au changement de concours, les éléments personnalisés du nouveau concours sont chargés ; un écran dont la scène ou le
 thème n'existe pas dans ce concours est remis à zéro. Le module nettoie lui-même ses fichiers temporaires une fois par jour.
 
+### Mode développeur (éditer les Default)
+
+Pour les développeurs du module : créer un fichier `default/.dev` (non versionné ; il peut contenir le chemin du dossier
+`default/` du dépôt git, où chaque publication est alors recopiée aussi) fait apparaître dans les éditeurs deux boutons :
+**Publier dans Default** (écrit la version enregistrée de l'élément personnalisé dans `default/<type>/`, l'ajoute à l'ordre de
+`meta.json`, copie ses images dans `default/media/`, puis supprime la copie personnalisée du concours courant) et
+**Revenir au Default** (supprime une copie personnalisée de même identifiant qu'un Default). Il ne reste qu'à commiter.
+En mode développeur, un Default se déverrouille avec le bouton **Éditer le Default** : « Enregistrer » écrit alors dans `default/` (le bouton Supprimer reste caché).
+Sans ce fichier, rien de tout cela n'est visible ni possible.
+
+
 ## Limites
 
 - Aucune authentification sur les pages écran : à n'utiliser que sur un réseau de confiance.

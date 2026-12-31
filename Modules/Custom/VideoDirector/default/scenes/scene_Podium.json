@@ -1,6 +1,6 @@
 {
     "id": "scene_my7dop4f45n",
-    "name": "20 - Podium",
+    "name": "30 - Podium Simple",
     "loop": true,
     "frame": {
         "tl": false,
@@ -14,7 +14,9 @@
             "options": {
                 "mixed": "one",
                 "events": [],
-                "title": "Podium"
+                "title": "Podium",
+                "mixed_reveal": "together",
+                "control": "manual"
             },
             "enabled": true,
             "until_end": false,
