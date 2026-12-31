@@ -54,7 +54,13 @@ body.vd-first #vd-blank { transition: none; }
 .ov-banner { position: absolute; left: 0; right: 0; display: flex; justify-content: center; animation: vd-fade-in .5s both; }
 .ov-bottom { bottom: 0; } .ov-top { top: 0; }
 .ov-banner-text { background: var(--accent); color: #111; font-size: 52px; font-weight: 600; padding: 18px 60px; width: 100%; text-align: center; box-sizing: border-box; box-shadow: 0 0 30px rgba(0,0,0,.4); }
+.ov-banner-text { position: relative; } .ov-banner-text > span { position: relative; }
+.ov-plate { padding: .05em .6em; border-radius: 8px; }
+.ov-pat { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; background-repeat: repeat; background-position: 0 0; }
 .ov-bottom { animation-name: vd-su-in; } .ov-top { animation-name: vd-sd-in; }
+.ov-middle, .ov-full { top: 0; bottom: 0; align-items: center; animation-name: vd-fade-in; }
+.ov-full { align-items: stretch; }
+.ov-full .ov-banner-text { display: flex; align-items: center; justify-content: center; box-shadow: none; }
 @keyframes vd-sd-in { from { transform: translateY(-100%) } to { transform: none } }
 
 .lw { position: absolute; top: 50px; right: 90px; bottom: 40px; left: 90px; }
@@ -336,3 +342,4 @@ body.vd-first #vd-blank { transition: none; }
 .c-tie { font-weight: 800; color: var(--accent); font-size: .8em; letter-spacing: .04em; }
 .bk-tb { position: absolute; right: 8px; top: -2px; transform: translateY(-100%); background: #f2b134; color: #0b1d33; font-size: 15px; font-weight: 800; letter-spacing: .06em; padding: 1px 8px; border-radius: 4px 4px 0 0; }
 .bk-tb2 { right: 118px; }
+.ov-full .ov-scroll { justify-content: flex-start; }

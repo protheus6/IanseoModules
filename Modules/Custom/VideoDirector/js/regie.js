@@ -538,11 +538,12 @@ document.addEventListener('DOMContentLoaded', function () {
             var b = byId(S.banners || [], c.bSel.value);
             if (b) { c.bText.value = b.text; c.bPos.value = b.position; }
         } });
-        c.bText = h('input', { type: 'text', placeholder: 'Message du bandeau…', style: 'flex:1;min-width:150px' });
-        c.bPos = h('select', {}, [h('option', { value: 'bottom', text: 'Bas' }), h('option', { value: 'top', text: 'Haut' })]);
+        c.bText = h('input', { type: 'text', placeholder: 'Message du bandeau…', style: 'flex:1;min-width:0' });
+        c.bPos = h('select', {}, [['bottom', 'Bas'], ['middle', 'Milieu'], ['top', 'Haut'], ['full', 'Plein écran']].map(function (p) { return h('option', { value: p[0], text: p[1] }); }));
+        c.bAuto = h('input', { type: 'number', min: 0, max: 3600, value: 0, style: 'width:64px', title: 'Masquage automatique après ce nombre de secondes ; 0 = masquage manuel' });
         c.bBtn = h('button', { onclick: function () {
             var t = c.bText.value.trim();
-            if (t) cmd(c.bAll.checked ? 'all' : sc.id, 'overlay_set', { overlay: { id: 'banner', type: 'banner', banner_id: c.bSel.value, text: t, position: c.bPos.value } });
+            if (t) cmd(c.bAll.checked ? 'all' : sc.id, 'overlay_set', { overlay: { id: 'banner', type: 'banner', banner_id: c.bSel.value, text: t, position: c.bPos.value, auto_hide: Math.max(0, +c.bAuto.value || 0) } });
         } });
         c.bOff = h('button', { text: 'Retirer', onclick: function () { cmd(c.bAll.checked ? 'all' : sc.id, 'overlay_clear', { id: 'banner' }); } });
         c.bAll = h('input', { type: 'checkbox' });
@@ -555,7 +556,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (c.cActive) cmd(sc.id, 'overlay_clear', { id: 'clock' });
             else cmd(sc.id, 'overlay_set', { overlay: { id: 'clock', type: 'clock', position: c.cPos.value, show_date: c.cDate.checked, show_time: c.cTime.checked || !c.cDate.checked, seconds: c.cSec.checked } });
         } });
-        c.headEl = h('div', { class: 'vd-card-head' }, [c.dot, c.name,
+        c.headEl = h('div', { class: 'vd-card-head' }, [c.dot, c.name, h('label', { class: 'vd-hint', text: 'Thème' }), c.theme,
                 h('button', { class: 'dng', text: '✕', title: 'Supprimer cet écran', onclick: function () { if (confirm('Supprimer cet écran ?')) call({ action: 'screen_delete', id: sc.id }); } })]);
         c.ctrl = h('div', {}, [
             h('div', { class: 'vd-url' }, [h('a', { href: url, target: '_blank', text: url }), ' ',
@@ -573,9 +574,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 h('button', { class: 'pri', text: 'Révéler ▶', title: 'Marche suivante', onclick: function () { cmd(sc.id, 'reveal', { mode: 'next' }); } }),
                 h('button', { text: 'Tout', title: 'Révéler tout le podium', onclick: function () { cmd(sc.id, 'reveal', { mode: 'all', cycle: podCycle(sc) }); } }),
                 h('button', { text: 'RAZ', title: 'Masquer tout', onclick: function () { cmd(sc.id, 'reveal', { mode: 'reset' }); } })]),
-            h('div', { class: 'vd-row' }, [h('label', { text: 'Thème' }), c.theme]),
-            h('div', { class: 'vd-row' }, [h('label', { text: 'Bandeau' }), c.bSel, c.bPos]),
-            h('div', { class: 'vd-row' }, [h('label', { text: '' }), c.bText, c.bBtn, c.bOff]),
+            h('div', { class: 'vd-row vd-banrow' }, [h('label', { text: 'Bandeau' }), c.bSel, c.bPos, h('span', { class: 'vd-hint', text: 'Timer (s)', title: 'Masquage automatique après ce nombre de secondes ; 0 = masquage manuel' }), c.bAuto]),
+            h('div', { class: 'vd-row vd-banmsg' }, [c.bText, c.bBtn, c.bOff]),
             h('div', { class: 'vd-row vd-mos-only' }, [h('label', { text: '' }), c.bAllLbl]),
             h('div', { class: 'vd-row vd-clockrow' }, [h('label', { text: 'Date / heure' }), c.cPos,
                 h('label', { class: 'vd-chk' }, [c.cDate, ' date']), h('label', { class: 'vd-chk' }, [c.cTime, ' heure']), h('label', { class: 'vd-chk' }, [c.cSec, ' sec.']), c.cBtn]),
@@ -625,11 +625,12 @@ document.addEventListener('DOMContentLoaded', function () {
         c.hold.textContent = c.held ? '▶ Reprendre' : '⏸ Figer';
         c.hold.className = c.held ? 'on' : '';
         var ban = byId(sc.overlays || [], 'banner');
+        if (ban && ban.until && +ban.until <= srvNow()) ban = null;   /* masqué automatiquement */
         c.bActive = !!ban;
         var bl = S.banners || [], bsig = bl.map(function (x) { return x.id + ':' + x.name; }).join('|');
         if (c.bSel._sig !== bsig) { c.bSel.innerHTML = ''; c.bSel.appendChild(h('option', { value: '', text: 'Message libre' })); bl.forEach(function (x) { c.bSel.appendChild(h('option', { value: x.id, text: x.name })); }); c.bSel._sig = bsig; }
         if (ban && document.activeElement !== c.bText && document.activeElement !== c.bSel) {
-            if (c.bShown !== ban.text + '|' + ban.banner_id) { c.bText.value = ban.text || ''; c.bSel.value = ban.banner_id || ''; c.bPos.value = ban.position || 'bottom'; c.bShown = ban.text + '|' + ban.banner_id; }
+            if (c.bShown !== ban.text + '|' + ban.banner_id) { c.bText.value = ban.text || ''; c.bSel.value = ban.banner_id || ''; c.bPos.value = ban.position || 'bottom'; c.bAuto.value = ban.auto_hide || 0; c.bShown = ban.text + '|' + ban.banner_id; }
         } else if (!ban) c.bShown = null;
         c.bBtn.textContent = ban ? 'Mettre à jour' : 'Afficher';
         c.bBtn.className = 'pri';
@@ -1183,7 +1184,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     var banSel = null, banDraft = null;
-    var BAN_DEFAULT = { name: 'Nouveau bandeau', text: 'Message', position: 'bottom', bg_color: '', bg_opacity: 1, text_color: '#111111', font_size: 52, bold: true, uppercase: false, align: 'center', pad_y: 18, scroll: false, scroll_speed: 160 };
+    var BAN_DEFAULT = { name: 'Nouveau bandeau', text: 'Message', position: 'bottom', bg_color: '', bg_opacity: 1, pattern: '', pattern_color: '#111111', pattern_size: 24, pattern_plate: true, text_color: '#111111', font_size: 52, bold: true, uppercase: false, align: 'center', pad_y: 18, scroll: false, scroll_speed: 160 };
     /** Affiche l'onglet Bandeaux : liste et éditeur de style. */
     function renderBanners(keepDraft) {
         var pane = root.querySelector('#vd-pane-banners');
@@ -1205,6 +1206,10 @@ document.addEventListener('DOMContentLoaded', function () {
         var d = banDraft;
         if (!d) { ed.appendChild(h('p', { class: 'vd-hint', text: 'Aucun bandeau. Définis ici des bandeaux à l\'avance (texte et style) ; dans le bloc de contrôle d\'un écran, tu choisis un bandeau, tu peux modifier son texte, puis tu l\'affiches.' })); return; }
         var pbox = previewBox('vd-prev-small');
+        var prevPos = d.position;   /* position montrée dans l'aperçu (n'enregistre rien) */
+        var POS = [['bottom', 'Bas'], ['middle', 'Milieu'], ['top', 'Haut'], ['full', 'Plein écran']];
+        var prevSel = h('select', { onchange: function () { prevPos = prevSel.value; showPrev(); } }, POS.map(function (p) { return h('option', { value: p[0], text: p[1] }); }));
+        prevSel.value = prevPos;
         /** Met à jour l'aperçu du bandeau en cours d'édition. */
         function showPrev() {
             VD.sampleOn = true;
@@ -1212,9 +1217,9 @@ document.addEventListener('DOMContentLoaded', function () {
             VD.banners = (S.banners || []).filter(function (x) { return x.id !== d.id; }).concat([d]);
             pbox._frame = null;
             pbox._render({ widget: 'display', options: { display_id: '__sample' } }, themeVarsOf(S.themes[0].id));
-            pbox._overlay({ id: 'banner', type: 'banner', banner_id: d.id, text: d.text, position: d.position });
+            pbox._overlay({ id: 'banner', type: 'banner', banner_id: d.id, text: d.text, position: prevPos });
         }
-        ed.appendChild(h('div', { class: 'vd-prev-sticky' }, [pbox]));
+        ed.appendChild(h('div', { class: 'vd-prev-sticky' }, [h('div', { class: 'vd-row' }, [h('label', { text: 'Aperçu en' }), prevSel, h('span', { class: 'vd-hint', text: 'mode d\'affichage montré ici (n\'est pas enregistré)' })]), pbox]));
         var F = h('div', { class: 'vd-fields' });
         /** Ajoute une ligne « libellé + champ » à l'éditeur. */
         function add(label, node) { F.appendChild(h('label', { text: label })); F.appendChild(node); }
@@ -1228,10 +1233,32 @@ document.addEventListener('DOMContentLoaded', function () {
         function chk(key, label) { return h('label', { class: 'vd-chk' }, [h('input', { type: 'checkbox', checked: d[key] ? 'checked' : null, onchange: function (e) { d[key] = e.target.checked; showPrev(); } }), ' ' + label]); }
         add('Nom', txt('name', '300px'));
         add('Texte par défaut', txt('text'));
-        add('Position', sel('position', [['bottom', 'Bas'], ['top', 'Haut']]));
-        var bg = h('input', { type: 'color', value: d.bg_color || '#f5b301', oninput: function () { d.bg_color = bg.value; showPrev(); } });
+        var posSel = sel('position', POS);
+        posSel.addEventListener('change', function () { prevPos = posSel.value; prevSel.value = prevPos; showPrev(); });
+        add('Position', posSel);
+        var bg = h('input', { type: 'color', value: d.bg_color || '#f5b301', oninput: function () { d.bg_color = bg.value; if (typeof drawPats === 'function') drawPats(); showPrev(); } });
         add('Couleur de fond', h('span', {}, [bg, ' ', h('button', { text: 'Couleur d\'accent du thème', onclick: function () { d.bg_color = ''; showPrev(); } })]));
         add('Opacité du fond', rng('bg_opacity', 0.1, 1, 0.05));
+        /** Vignettes cliquables des motifs de fond : chacune montre le motif avec la couleur de fond, la couleur et la taille choisies. */
+        var patBox = h('div', { class: 'vd-pats' });
+        var PATS = [['', 'Aucun'], ['diag', 'Rayures /'], ['diag2', 'Rayures \\'], ['diagf', 'Rayures fines'], ['vert', 'Verticales'], ['horiz', 'Horizontales'], ['check', 'Damier'], ['dots', 'Pois'], ['chev', 'Chevrons'], ['diam', 'Losanges'], ['grid', 'Quadrillage'], ['cross', 'Croix'], ['tri', 'Triangles'], ['wave', 'Vagues']];
+        /** Redessine les vignettes (sélection, couleurs, taille). */
+        function drawPats() {
+            patBox.innerHTML = '';
+            PATS.forEach(function (p) {
+                var sw = h('button', { type: 'button', class: 'vd-pat' + ((d.pattern || '') === p[0] ? ' on' : ''), title: p[1], onclick: function () { d.pattern = p[0]; drawPats(); showPrev(); } });
+                sw.style.backgroundColor = d.bg_color || '#f5b301';
+                if (p[0]) sw.style.backgroundImage = 'url("' + VD.patternUri(p[0], d.pattern_color || '#111111', Math.max(4, Math.round((d.pattern_size || 24) / 2.4))) + '")';
+                else sw.appendChild(h('span', { text: 'Aucun' }));
+                patBox.appendChild(sw);
+            });
+        }
+        drawPats();
+        add('Motif de fond', patBox);
+        var pc = h('input', { type: 'color', value: d.pattern_color || '#111111', oninput: function () { d.pattern_color = pc.value; drawPats(); showPrev(); } });
+        add('Couleur du motif', pc);
+        add('Taille du motif (px)', fieldInput({ type: 'range:6:120:2' }, d.pattern_size, function (v) { d.pattern_size = v; drawPats(); showPrev(); }));
+        add('Texte sur le motif', h('span', {}, [chk('pattern_plate', 'texte sur fond uni (lisible, sauf texte défilant)')]));
         var tc = h('input', { type: 'color', value: d.text_color || '#111111', oninput: function () { d.text_color = tc.value; showPrev(); } });
         add('Couleur du texte', tc);
         add('Taille du texte (px)', rng('font_size', 24, 120, 2));
