@@ -119,3 +119,10 @@
 .vd-pats { display: flex; flex-wrap: wrap; gap: 6px; }
 .vd-pat { width: 74px; height: 34px; border: 2px solid #9ab; border-radius: 5px; cursor: pointer; padding: 0; background-repeat: repeat; background-position: 0 0; color: #111; font-size: 12px; font-weight: 700; }
 .vd-pat.on { border-color: #0b5394; box-shadow: 0 0 0 2px #7fb2e5; }
+.vd-bar .vd-dev { border-style: dashed; }
+
+.vd-prev-sticky.vd-prev-fl { position: static; }
+.vd-prev-fl.vd-floating { position: fixed; left: 12px; bottom: 12px; top: auto; width: 380px; transform-origin: 0 100%; transition: transform .18s ease; z-index: 60; padding: 5px; border: 1px solid #8aa; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.35); cursor: pointer; }
+.vd-prev-fl.vd-floating .vd-row { display: none; }
+.vd-prev-fl.vd-floating .vd-prev { max-width: none; margin-bottom: 0; }
+.vd-prev-fl.vd-floating:hover { transform: scale(1.8); }

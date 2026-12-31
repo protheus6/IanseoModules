@@ -270,10 +270,96 @@ function vd_db_read($tour) {
  *
  * @return array type => liste d'éléments
  */
-function vd_defaults() {
+function vd_defaults($reset = false) {
     static $d = null;
+    if ($reset) $d = null;
     if ($d === null) $d = vd_files_read(vd_default_dir()) ?: array();
     return $d;
+}
+
+/**
+ * Indique si le mode développeur est actif : le fichier default/.dev existe (il n'est pas versionné) et le dossier default/ est inscriptible. Ce mode permet de publier un élément personnalisé dans default/.
+ *
+ * @return bool
+ */
+function vd_dev_mode() { return is_file(vd_default_dir() . '/.dev') && is_writable(vd_default_dir()); }
+
+/**
+ * Mode développeur : si l'élément enregistré est actuellement un Default, l'écrit directement dans default/ (au lieu de refuser).
+ *
+ * @param string $kind type d'élément
+ * @param array $new élément nettoyé
+ * @return bool true si l'élément a été écrit dans default/
+ */
+function vd_dev_save_default($kind, $new) {
+    if (!vd_dev_mode() || !in_array($kind, vd_dev_kinds(), true)) return false;
+    $cur = vd_load();
+    $i = vd_find($cur[$kind] ?? array(), $new['id']);
+    if ($i < 0 || empty($cur[$kind][$i]['default'])) return false;
+    vd_dev_publish($kind, $new);
+    vd_defaults(true);
+    return true;
+}
+
+/**
+ * Types d'éléments qui peuvent être publiés dans default/ (les écrans n'en font pas partie).
+ *
+ * @return string[]
+ */
+function vd_dev_kinds() { return array('themes', 'scenes', 'displays', 'banners', 'presets'); }
+
+/**
+ * Publie un élément dans default/ : écrit son fichier JSON (en remplaçant celui de même identifiant s'il existe), l'ajoute à l'ordre de meta.json et copie ses images dans default/media/.
+ *
+ * @param string $kind type d'élément
+ * @param array $it élément
+ * @throws Exception si le mode développeur est inactif ou le type refusé
+ */
+function vd_dev_publish($kind, $it) {
+    if (!vd_dev_mode()) throw new Exception('mode développeur inactif (fichier default/.dev absent)');
+    if (!in_array($kind, vd_dev_kinds(), true)) throw new Exception('type non publiable');
+    $bases = array(vd_default_dir());
+    /* le fichier .dev peut contenir le chemin du dossier default/ du dépôt git : la publication y est recopiée aussi */
+    $extra = trim((string)@file_get_contents(vd_default_dir() . '/.dev'));
+    if ($extra !== '' && is_dir($extra) && is_writable($extra) && realpath($extra) !== realpath(vd_default_dir())) $bases[] = $extra;
+    foreach ($bases as $b) vd_dev_publish_to($b, $kind, $it);
+}
+
+/**
+ * Écrit un élément dans un dossier default/ donné (voir vd_dev_publish).
+ *
+ * @param string $base dossier default/ cible
+ * @param string $kind type d'élément
+ * @param array $it élément
+ */
+function vd_dev_publish_to($base, $kind, $it) {
+    unset($it['default']);
+    $it = vd_norm_item($kind, $it);
+    $id = (string)$it['id'];
+    $dir = $base . '/' . $kind;
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+    $file = null;
+    foreach (glob($dir . '/*.json') ?: array() as $p) {
+        $x = json_decode((string)@file_get_contents($p), true);
+        if (is_array($x) && (string)($x['id'] ?? '') === $id) { $file = $p; break; }
+    }
+    if ($file === null) $file = $dir . '/' . vd_file_id($id) . '.json';
+    vd_write_atomic($file, vd_json($it) . "\n");
+
+    $mp = $base . '/meta.json';
+    $meta = json_decode((string)@file_get_contents($mp), true);
+    if (!is_array($meta)) $meta = array('rev' => 1, 'tour_id' => 0);
+    $ord = array_map('strval', $meta['order'][$kind] ?? array());
+    if (!in_array($id, $ord, true)) { $ord[] = $id; $meta['order'][$kind] = $ord; vd_write_atomic($mp, vd_json($meta) . "\n"); }
+
+    preg_match_all('/[a-f0-9]{16}\.(?:png|jpg|gif|webp|svg)/', json_encode($it), $mm);
+    $md = $base . '/media';
+    foreach (array_unique($mm[0]) as $f) {
+        $src = vd_data_dir() . '/media/' . $f;
+        if (!is_file($src) || is_file($md . '/' . $f)) continue;
+        if (!is_dir($md)) @mkdir($md, 0775, true);
+        @copy($src, $md . '/' . $f);
+    }
 }
 
 /**
