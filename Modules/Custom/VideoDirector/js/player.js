@@ -120,6 +120,7 @@
     function syncOverlays(list) {
         var seen = {};
         list.forEach(function (o) {
+            if (o.until && +o.until <= now()) return;   /* masquage automatique échu */
             seen[o.id] = true;
             var sig = JSON.stringify([o, o.banner_id ? VD.findBanner(o.banner_id) : null]);
             var node = overlayNodes[o.id];
@@ -130,7 +131,7 @@
             var el = VD.el('div');
             def.render(el, o);
             ovEl.appendChild(el);
-            overlayNodes[o.id] = { el: el, sig: sig };
+            overlayNodes[o.id] = { el: el, sig: sig, until: +o.until || 0 };
         });
         Object.keys(overlayNodes).forEach(function (id) {
             if (!seen[id]) { overlayNodes[id].el.remove(); delete overlayNodes[id]; }
@@ -146,6 +147,10 @@
 
     /** Boucle d'une seconde : change de pas quand la durée est écoulée. */
     function tick() {
+        Object.keys(overlayNodes).forEach(function (id) {   /* masquage automatique des bandeaux */
+            var n = overlayNodes[id];
+            if (n.until && n.until <= now()) { n.el.remove(); delete overlayNodes[id]; }
+        });
         var step = currentStepDef();
         var wd = step ? VD.widgets[step.widget] : null;
         var key = step ? (cur.scene.id + '|' + step.id + '|' + JSON.stringify(step.options) + '|' + step.widget + (wd && wd.sig ? '|' + wd.sig(VD.withDefaults(wd, step.options)) : '') + (cur.scene.loop && !PREVIEW ? '|' + VD.visitStart(cur.scene, cur.screen, now()) : '')) : 'idle';

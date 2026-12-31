@@ -806,6 +806,8 @@ function vd_apply_command(&$screen, $state, $cmd, $args) {
     $n = $scene ? count(vd_active_steps($scene)) : 0;
     $cur = $scene ? vd_current_step($scene, $screen, $now) : -1;
 
+    /* retire les bandeaux dont le masquage automatique est arrivé à échéance */
+    $screen['overlays'] = array_values(array_filter($screen['overlays'] ?? array(), function ($o) use ($now) { return empty($o['until']) || (float)$o['until'] > $now; }));
     if (in_array($cmd, array('scene', 'next', 'prev', 'resume', 'restart'), true)) unset($screen['reveal']);
     switch ($cmd) {
         case 'scene':
@@ -877,6 +879,13 @@ function vd_apply_command(&$screen, $state, $cmd, $args) {
             $ov = $args['overlay'] ?? null;
             if (!is_array($ov) || empty($ov['id'])) return;
             $ov['id'] = preg_replace('/[^A-Za-z0-9_\-]/', '', (string)$ov['id']);
+            /* masquage automatique d'un bandeau : « auto_hide » secondes (0 = manuel) ; « until » = heure serveur (ms) de la fin, recalculée à chaque affichage / mise à jour */
+            unset($ov['until']);
+            if ($ov['id'] === 'banner' || ($ov['type'] ?? '') === 'banner') {
+                $ah = max(0, min(86400, (int)($ov['auto_hide'] ?? 0)));
+                $ov['auto_hide'] = $ah;
+                if ($ah > 0) $ov['until'] = $now + $ah * 1000;
+            }
             $j = vd_find($screen['overlays'], $ov['id']);
             if ($j >= 0) $screen['overlays'][$j] = $ov; else $screen['overlays'][] = $ov;
             break;

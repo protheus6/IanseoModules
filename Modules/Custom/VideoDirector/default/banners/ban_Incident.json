@@ -1,0 +1,20 @@
+{
+    "id": "ban_mybbdspivt2",
+    "name": "3 - Incident de tir",
+    "text": "Incident de tir",
+    "position": "bottom",
+    "bg_color": "",
+    "bg_opacity": 1,
+    "pattern": "diag",
+    "pattern_color": "#000000",
+    "pattern_size": 86,
+    "pattern_plate": true,
+    "text_color": "#ffffff",
+    "font_size": 114,
+    "bold": true,
+    "uppercase": true,
+    "align": "center",
+    "pad_y": 18,
+    "scroll": false,
+    "scroll_speed": 160
+}
