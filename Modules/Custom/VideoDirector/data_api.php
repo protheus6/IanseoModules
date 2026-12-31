@@ -135,7 +135,8 @@ function vd_curve($r, $nd, $di, $LP, &$detail = null, $G = array(), $X = array()
 }
 /**
  * Mouvement au classement de chaque archer d'un groupe : compare son rang actuel à son rang avant la dernière volée de chacun.
- * Calculé seulement si tous les archers du groupe ont tiré le même nombre de volées (sinon un archer qui n'a pas encore tiré paraîtrait reculer).
+ * Calculé sur le plus petit nombre de volées tirées par tous les archers du groupe (sinon un archer qui n'a pas encore tiré paraîtrait reculer) ;
+ * la flèche n'est ensuite conservée que pour les archers qui tirent encore (une distance non validée dans Ianseo).
  * Les rangs sont recalculés de la même façon des deux côtés : points, puis 10, puis 9 (égalités = même rang).
  * @param array $rows lignes du groupe, chacune avec '_d' = détail des volées terminées
  * @return void ajoute 'trend' (1 monte, -1 descend, 0 stable) aux lignes concernées
@@ -144,7 +145,7 @@ function vd_trend(&$rows) {
     $ne = null;
     foreach ($rows as $r) {
         $n = count($r['_d']);
-        if ($ne === null) $ne = $n; elseif ($n !== $ne) return;
+        if ($ne === null || $n < $ne) $ne = $n;
     }
     if ($ne === null || $ne < 2) return;
     $key = function ($d, $upto) { $k = array(0, 0, 0); for ($i = 0; $i < $upto; $i++) { $k[0] += $d[$i][0]; $k[1] += $d[$i][1]; $k[2] += $d[$i][2]; } return $k; };
@@ -185,6 +186,7 @@ switch ($type) {
         $dcols = '';
         for ($i = 1; $i <= $nd; $i++) $dcols .= ", Q.QuD{$i}Score AS d$i";
         $curve = !empty($_GET['curve']); $trend = !empty($_GET['trend']);
+        $cmask = 0; for ($i = 1; $i <= $nd; $i++) $cmask |= (1 << $i);   /* distances validées dans Ianseo : bit 2^distance de QuConfirm */
         $gch = str_split(strtoupper($goldsChars)); $xch = str_split(strtoupper($xnineChars));
         $di = array(); $emax = 0;
         if ($curve || $trend) {
@@ -198,7 +200,7 @@ switch ($type) {
         }
         $where = "I.IndTournament=$T AND Q.QuScore>0";
         if ($evIn !== '') $where .= " AND I.IndEvent IN ($evIn)";
-        $sql = "SELECT I.IndEvent ev, E.EvEventName evname, E.EvFinalFirstPhase fph, I.IndRank rk, I.IndSO so, TRIM(I.IndTbDecoded) tbd, (SELECT COUNT(*) FROM Individuals I2 WHERE I2.IndTournament=I.IndTournament AND I2.IndEvent=I.IndEvent AND I2.IndSO=I.IndSO AND I.IndSO<>0) ct, Q.QuScore sc, Q.QuHits hits, $liveSel, Q.QuGold gold, Q.QuXnine xn,
+        $sql = "SELECT I.IndEvent ev, E.EvEventName evname, E.EvFinalFirstPhase fph, I.IndRank rk, Q.QuConfirm qconf, Q.QuIrmType qirm, I.IndSO so, TRIM(I.IndTbDecoded) tbd, (SELECT COUNT(*) FROM Individuals I2 WHERE I2.IndTournament=I.IndTournament AND I2.IndEvent=I.IndEvent AND I2.IndSO=I.IndSO AND I.IndSO<>0) ct, Q.QuScore sc, Q.QuHits hits, $liveSel, Q.QuGold gold, Q.QuXnine xn,
                 En.EnFirstName fam, En.EnName giv, C.CoName club, C.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=C.CoCode AND FL.FlTournament=C.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo $dcols
             FROM Individuals I
             JOIN Events E ON E.EvCode=I.IndEvent AND E.EvTournament=I.IndTournament AND E.EvTeamEvent=0
@@ -221,13 +223,13 @@ switch ($type) {
                 if ((int)$r->so > 0) $row['tie'] = trim('TB ' . $r->tbd);
                 elseif ((int)$r->ct > 1 && (int)$r->rk > 0 && (int)$r->rk <= 2 * (int)$r->fph) $row['tie'] = 'PF';
             }
-            if ($curve || $trend) { $cv = vd_curve($r, $nd, $di, $LetterPoint, $det, $gch, $xch); if ($curve) $row['curve'] = $cv; if ($trend) $row['_d'] = $det; }
+            if ($curve || $trend) { $cv = vd_curve($r, $nd, $di, $LetterPoint, $det, $gch, $xch); if ($curve) $row['curve'] = $cv; if ($trend) { $row['_d'] = $det; $row['_fin'] = !((int)$r->qirm === 0 && ((int)$r->qconf & $cmask) !== $cmask); } }
             $groups[$r->ev]['rows'][] = $row;
         }
         foreach ($groups as &$g) {
             foreach ($g['rows'] as $i => &$row) if ($row['rank'] <= 0) $row['rank'] = $i + 1;
             unset($row);
-            if ($trend) { vd_trend($g['rows']); foreach ($g['rows'] as &$row) unset($row['_d']); unset($row); }
+            if ($trend) { vd_trend($g['rows']); foreach ($g['rows'] as &$row) { if (!empty($row['_fin'])) unset($row['trend']); unset($row['_d'], $row['_fin']); } unset($row); }
         }
         unset($g);
         echo json_encode(array('status' => 'ok', 'ndist' => $nd, 'golds' => $goldsLbl, 'xnine' => $xnineLbl, 'emax' => $emax, 'groups' => array_values($groups)));
@@ -240,6 +242,7 @@ switch ($type) {
         $dcols = '';
         for ($i = 1; $i <= $nd; $i++) $dcols .= ", Q.QuD{$i}Score AS d$i";
         $curve = !empty($_GET['curve']); $trend = !empty($_GET['trend']);
+        $cmask = 0; for ($i = 1; $i <= $nd; $i++) $cmask |= (1 << $i);   /* distances validées dans Ianseo : bit 2^distance de QuConfirm */
         $gch = str_split(strtoupper($goldsChars)); $xch = str_split(strtoupper($xnineChars));
         $di = array(); $emax = 0;
         if ($curve || $trend) {
@@ -253,7 +256,7 @@ switch ($type) {
         }
         $where = "En.EnTournament=$T AND Q.QuScore>0";
         if ($catIn !== '') $where .= " AND CONCAT(En.EnDivision,'|',En.EnClass) IN ($catIn)";
-        $sql = "SELECT En.EnDivision dv, En.EnClass cl, D.DivDescription dd, C.ClDescription cd, C.ClSex sx, Q.QuClRank rk, Q.QuScore sc, Q.QuHits hits, $liveSel,
+        $sql = "SELECT En.EnDivision dv, En.EnClass cl, D.DivDescription dd, C.ClDescription cd, C.ClSex sx, Q.QuClRank rk, Q.QuScore sc, Q.QuHits hits, Q.QuConfirm qconf, Q.QuIrmType qirm, $liveSel,
                 Q.QuGold gold, Q.QuXnine xn, En.EnFirstName fam, En.EnName giv, Co.CoName club, Co.CoCode ccode, EXISTS(SELECT 1 FROM Flags FL WHERE FL.FlCode=Co.CoCode AND FL.FlTournament=Co.CoTournament AND (FL.FlJPG<>'' OR FL.FlSVG<>'')) AS logo $dcols
             FROM Entries En
             JOIN Qualifications Q ON Q.QuId=En.EnId
@@ -272,13 +275,13 @@ switch ($type) {
                 'score' => (int)$r->sc, 'hits' => (int)$r->hits, 'live' => (int)$r->lv, 'gold' => (int)$r->gold, 'xnine' => (int)$r->xn, 'dists' => array(),
             );
             for ($i = 1; $i <= $nd; $i++) $row['dists'][] = (int)$r->{"d$i"};
-            if ($curve || $trend) { $cv = vd_curve($r, $nd, $di, $LetterPoint, $det, $gch, $xch); if ($curve) $row['curve'] = $cv; if ($trend) $row['_d'] = $det; }
+            if ($curve || $trend) { $cv = vd_curve($r, $nd, $di, $LetterPoint, $det, $gch, $xch); if ($curve) $row['curve'] = $cv; if ($trend) { $row['_d'] = $det; $row['_fin'] = !((int)$r->qirm === 0 && ((int)$r->qconf & $cmask) !== $cmask); } }
             $groups[$key]['rows'][] = $row;
         }
         foreach ($groups as &$g) {
             foreach ($g['rows'] as $i => &$row) if ($row['rank'] <= 0) $row['rank'] = $i + 1;
             unset($row);
-            if ($trend) { vd_trend($g['rows']); foreach ($g['rows'] as &$row) unset($row['_d']); unset($row); }
+            if ($trend) { vd_trend($g['rows']); foreach ($g['rows'] as &$row) { if (!empty($row['_fin'])) unset($row['trend']); unset($row['_d'], $row['_fin']); } unset($row); }
         }
         unset($g);
         echo json_encode(array('status' => 'ok', 'ndist' => $nd, 'golds' => $goldsLbl, 'xnine' => $xnineLbl, 'emax' => $emax, 'groups' => array_values($groups)));
