@@ -20,7 +20,7 @@
     /** Compare deux archers par ordre alphabétique. */
     function byName(a, b) { return a.name.localeCompare(b.name, 'fr'); }
 
-    var COLUMN_CHOICES = [['target', 'Cible'], ['name', 'Archer'], ['club', 'Club'], ['cat', 'Catégorie'], ['arrows', 'Flèches de la volée'], ['prog', 'Avancement (distance · volée)'], ['end', 'Score de la volée'], ['dist', 'Score de la série (distance)'], ['total', 'Total'], ['tens', '10 / X']];
+    var COLUMN_CHOICES = [['target', 'Cible'], ['name', 'Archer'], ['club', 'Club'], ['cat', 'Catégorie (abrégé)'], ['cat_full', 'Catégorie (nom complet)'], ['arrows', 'Flèches de la volée'], ['prog', 'Avancement (distance · volée)'], ['end', 'Score de la volée'], ['dist', 'Score de la série (distance)'], ['total', 'Total'], ['tens', '10 / X']];
 
     VD.register('livescore', {
         label: 'Score en direct (liste des cibles)',
@@ -79,6 +79,7 @@
                         name: { w: ['minmax(0,1.5fr)'], h: ['Archer'], cell: function (r) { return [{ t: r.name, cls: 'c-name' }]; } },
                         club: { w: ['minmax(0,0.7fr)'], h: ['Club'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
                         cat: { w: [VD.px(170, k)], h: ['Catégorie'], cell: function (r) { return [{ t: r.cat, cls: 'c-cat' }]; } },
+                        cat_full: { w: ['minmax(0,1fr)'], h: ['Catégorie'], cell: function (r) { return [{ t: r.catname || r.cat, cls: 'c-cat' }]; } },
                         arrows: {
                             w: aw, h: ah, hc: true,
                             /** Une cellule par flèche de la volée en cours (vide tant que la flèche n'est pas saisie). */

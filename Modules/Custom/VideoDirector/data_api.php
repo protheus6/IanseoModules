@@ -282,7 +282,7 @@ switch ($type) {
         $q = safe_r_sql($sql);
         while ($r = safe_fetch($q)) {
             $key = $r->dv . '|' . $r->cl;
-            if (!isset($groups[$key])) $groups[$key] = array('event' => $key, 'name' => trim($r->dd . ' - ' . $r->cd), 'div' => (string)$r->dv, 'divname' => trim((string)$r->dd), 'clname' => trim((string)$r->cd), 'sex' => (int)$r->sx, 'nq' => 0, 'rows' => array());
+            if (!isset($groups[$key])) $groups[$key] = array('event' => $key, 'name' => trim($r->dd . ' - ' . $r->cd), 'div' => (string)$r->dv, 'divname' => trim((string)$r->dd), 'clcode' => (string)$r->cl, 'clname' => trim((string)$r->cd), 'sex' => (int)$r->sx, 'nq' => 0, 'rows' => array());
             $row = array(
                 'rank' => (int)$r->rk, 'name' => vd_name($r->fam, $r->giv), 'club' => (string)$r->club, 'ccode' => (string)$r->ccode, 'logo' => (int)$r->logo,
                 'score' => (int)$r->sc, 'hits' => (int)$r->hits, 'live' => (int)$r->lv, 'gold' => (int)$r->gold, 'xnine' => (int)$r->xn, 'dists' => array(),

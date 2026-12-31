@@ -8,10 +8,11 @@
             name: { w: ['minmax(0,1.5fr)'], h: ['Archer'], cell: function (r) { return [{ t: r.name, cls: 'c-name' }]; } },
             club: { w: ['minmax(0,0.7fr)'], h: ['Club'], cell: function (r) { return [{ t: r.club, cls: 'c-club', club: true, logo: r.logo ? r.ccode : '' }]; } },
             cat: { w: [VD.px(170, k)], h: ['Catégorie'], cell: function (r) { return [{ t: r.cat, cls: 'c-cat' }]; } },
+            cat_full: { w: ['minmax(0,1fr)'], h: ['Catégorie'], cell: function (r) { return [{ t: r.catname || r.cat, cls: 'c-cat' }]; } },
             session: { w: [VD.px(190, k)], h: ['Départ'], cell: function (r) { return [{ t: 'Départ ' + r.session, cls: 'c-cat' }]; } }
         };
     }
-    var COLUMN_CHOICES = [['target', 'Cible'], ['name', 'Archer'], ['club', 'Club'], ['cat', 'Catégorie'], ['session', 'Départ']];
+    var COLUMN_CHOICES = [['target', 'Cible'], ['name', 'Archer'], ['club', 'Club'], ['cat', 'Catégorie (abrégé)'], ['cat_full', 'Catégorie (nom complet)'], ['session', 'Départ']];
 
     /** Champs d'affichage communs aux deux listes (mode, colonnes, pagination, défilement, logos, rafraîchissement). */
     function layoutFields(defaultColumns) {
