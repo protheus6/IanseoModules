@@ -101,8 +101,6 @@ function bf_phaseName($n) {
 		case 1:  return 'Finale';
 		case 2:  return 'Demi-finale';
 		case 4:  return 'Quart de finale';
-		case 7:  return '1/6ème de finale';
-		case 14: return '1/12ème de finale';
 	}
 	return '1/' . intval($n) . 'ème de finale';
 }
