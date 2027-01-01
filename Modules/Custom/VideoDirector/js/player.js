@@ -168,7 +168,7 @@
         var trN = step ? step.transition : 'none', msN = step ? +step.transition_ms : 0;
         var stepIdx = cur && cur.scene ? cur.scene.steps.indexOf(step) : -1, stepAt = cur ? cur.screen.started_at : 0;
         var lead = (activeLayer && trN && trN !== 'none' && msN) ? msN : 0;
-        try { def.render(layer, opts, { theme: cur && cur.theme, tourId: cur && cur.tour_id, lead: lead, step: cur && cur.scene ? cur.scene.steps.indexOf(step) : -1, visitStart: cur && cur.scene ? VD.visitStart(cur.scene, cur.screen, now()) : 0, untilEnd: !!(step && step.until_end) && !PREVIEW, duration: step ? +step.duration || 0 : 0, finish: function (afterMs) { requestNext(layer, stepIdx, stepAt, afterMs); } }); }
+        try { def.render(layer, opts, { theme: cur && cur.theme, tourId: cur && cur.tour_id, lead: lead, step: cur && cur.scene ? cur.scene.steps.indexOf(step) : -1, visitStart: cur && cur.scene ? VD.visitStart(cur.scene, cur.screen, now()) : 0, untilEnd: !!(step && step.until_end), duration: step ? +step.duration || 0 : 0, finish: function (afterMs) { requestNext(layer, stepIdx, stepAt, afterMs); } }); }
         catch (e) { layer.textContent = 'Erreur widget : ' + e.message; }
 
         var old = activeLayer;
@@ -195,6 +195,15 @@
         clearTimeout(layer._fin);
         layer._fin = setTimeout(function send() {
             if (!cur || String(cur.screen.started_at) !== String(at) || layer !== activeLayer) return;
+            if (PREVIEW) {   /* miniature : avance localement, sans modifier l'état de l'écran (le vrai écran, s'il est connecté, reprend la main au prochain changement) */
+                var n = cur.scene ? cur.scene.steps.length : 0;
+                if (!n || (cur.screen.hold !== null && cur.screen.hold !== undefined) || VD.currentStep(cur.scene, cur.screen, now()) !== idx) return;
+                var t = idx + 1;
+                if (t >= n) { if (!cur.scene.loop) return; t = 0; }
+                cur.screen = Object.assign({}, cur.screen, { base: t, started_at: now() });
+                tick();
+                return;
+            }
             fetch(API + '&mode=done&step=' + idx + '&at=' + at + '&_=' + Date.now(), { cache: 'no-store' }).catch(function () {});
             layer._fin = setTimeout(send, 4000);
         }, Math.max(0, afterMs));

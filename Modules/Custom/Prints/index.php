@@ -87,6 +87,7 @@ $_fscQuery = 'SELECT'
 	. ' CONCAT(FSScheduledDate, \' \', FSScheduledTime) AS dtOrder,'
 	. ' FSEvent AS Event,'
 	. ' MAX(EvProgr) AS EvProgr,'
+	. ' MAX(EvFinalFirstPhase) AS FirstPhase,'
 	. ' GrPhase AS Phase,'
 	. ' MAX(IF(f1.FinAthlete=0,0,1)) AS Printable,'
 	. ' CASE WHEN MAX(IF(f1.FinAthlete=0,0,1))=0 THEN \'waiting\''
@@ -118,6 +119,7 @@ while ($_fscRow = safe_fetch($_fscRs)) {
 	$_fscEvProgr[$_ev] = intval($_fscRow->EvProgr);
 	if (!isset($_fscSessions[$_sk]['cells'][$_ev])) {
 		$_fscSessions[$_sk]['cells'][$_ev] = array(
+			'first'     => intval($_fscRow->FirstPhase),
 			'phases'    => array(),
 			'printable' => false,
 			'statuses'  => array(),
@@ -183,6 +185,7 @@ $_fstQuery = 'SELECT'
 	. ' CONCAT(FSScheduledDate, \' \', FSScheduledTime) AS dtOrder,'
 	. ' FSEvent AS Event,'
 	. ' MAX(EvProgr) AS EvProgr,'
+	. ' MAX(EvFinalFirstPhase) AS FirstPhase,'
 	. ' GrPhase AS Phase,'
 	. ' MAX(IF(tf1.TfTeam=0,0,1)) AS Printable,'
 	. ' CASE WHEN MAX(IF(tf1.TfTeam=0,0,1))=0 THEN \'waiting\''
@@ -213,6 +216,7 @@ while ($_fstRow = safe_fetch($_fstRs)) {
 	$_fstEvProgr[$_ev] = intval($_fstRow->EvProgr);
 	if (!isset($_fstSessions[$_sk]['cells'][$_ev])) {
 		$_fstSessions[$_sk]['cells'][$_ev] = array(
+			'first'     => intval($_fstRow->FirstPhase),
 			'phases'    => array(),
 			'printable' => false,
 			'statuses'  => array(),
@@ -441,9 +445,10 @@ function _prnFinalsSheets($c) {
 			$phPart = count($phases) === 1
 				? '&amp;Phase=' . $phases[0]
 				: '&amp;Phase[]=' . implode('&amp;Phase[]=', $phases);
-			// Phase(s) de cette cellule
-			$tip = implode('+', array_map(function($ph) {
-				return get_text(namePhase(max([32,$ph]), $ph) . '_Phase');
+			// Phase(s) de cette cellule, nommées d'après la première phase de l'épreuve (14 archers → 1/7, 28 → 1/14…)
+			$first = $cell['first'];
+			$tip = implode('+', array_map(function($ph) use ($first) {
+				return get_text(namePhase($first, $ph) . '_Phase');
 			}, $phases));
 			$url = $c['baseUrl'] . '?Event=' . urlencode($evCode) . $phPart . '&amp;Barcode=1' . $c['qrParam'] . $c['filledParam'];
 			echo '<td class="cell-' . ($cell['status'] ?? 'waiting') . '" data-section="' . $c['section'] . '" data-ses="' . htmlspecialchars($sesKey) . '" data-ev="' . htmlspecialchars($evCode) . '">'
