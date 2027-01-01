@@ -104,10 +104,10 @@ function apPropose(gen) {
         });
 }
 
-/* FFTA national ranking (button click only): the server says which rankings of the session are
-   missing or out of date, then they are read one per call so the progress can be shown (the
-   server waits 3 s between two requests to the FFTA). Stops at the first failure: the previous
-   copies are then used. */
+/* FFTA national ranking (button click only): the server finds the archers of the competition (all
+   sessions) added or changed since the last reading and says which rankings they need (none: no
+   request at all); those are read one per call so the progress can be shown. Stops at the first
+   failure: the archers not looked up yet are then looked up at the next click. */
 function apReadRankings(gen, done) {
     var sess = $('#departId').val();
     $.getJSON(QP_ROOT + 'ajax.php', {action: 'rankingPrepare', sessId: sess, _ts: Date.now()})
@@ -115,7 +115,7 @@ function apReadRankings(gen, done) {
             if (gen !== apGen) return;
             if (!r.ok) { $('#apBody').empty(); $('#apStatus').text(r.msg).addClass('ap-err'); return; }
             if (r.err) apRankWarn = r.err;
-            var todo = r.todo || [], i = 0, start = Date.now();
+            var todo = r.todo || [], cats = r.cats || {}, i = 0;
             (function next() {
                 if (gen !== apGen) return;
                 if (i >= todo.length) {
@@ -123,12 +123,9 @@ function apReadRankings(gen, done) {
                     done();
                     return;
                 }
-                // Time left: measured average per ranking, about 3.5 s before the first one is read
-                // (the server waits 3 s between two requests to the FFTA)
-                var per  = i > 0 ? (Date.now() - start) / i : 3500;
-                var left = Math.max(1, Math.round(per * (todo.length - i) / 1000));
-                apShowProgress(AP_LNG.rankReading.replace('__N__', i + 1).replace('__TOTAL__', todo.length) +
-                    ' — ' + AP_LNG.rankLeft.replace('__S__', left), i, todo.length);
+                // under the bar: the categories (all sessions) served by the ranking being read
+                apShowProgress(AP_LNG.rankReading.replace('__N__', i + 1).replace('__TOTAL__', todo.length),
+                    i, todo.length, cats[todo[i]] ? AP_LNG.rankCats.replace('__CAT__', cats[todo[i]]) : '');
                 $.post(QP_ROOT + 'ajax.php?action=rankingFetch&sessId=' + encodeURIComponent(sess), {id: todo[i]}, null, 'json')
                     .done(function (f) {
                         if (f && f.ok) { i++; } else { apRankWarn = (f && f.err) || '?'; i = todo.length; }
@@ -145,15 +142,18 @@ function apReadRankings(gen, done) {
 }
 
 /* Progress bar in the body of the modal: $done / $total (percentage shown), or a moving bar
-   when $total is 0 (length unknown yet). The bar is kept between two calls so its width slides. */
-function apShowProgress(label, done, total) {
+   when $total is 0 (length unknown yet), and an optional line under the bar ($sub).
+   The bar is kept between two calls so its width slides. */
+function apShowProgress(label, done, total, sub) {
     var $p = $('#apProgress');
     if (!$p.length) {
         $('#apBody').html('<div id="apProgress"><div class="ap-progress-txt"><span class="ap-progress-label"></span>' +
-            '<span class="ap-progress-pct"></span></div><div class="ap-progress"><div class="ap-progress-bar"></div></div></div>');
+            '<span class="ap-progress-pct"></span></div><div class="ap-progress"><div class="ap-progress-bar"></div></div>' +
+            '<div class="ap-progress-sub"></div></div>');
         $p = $('#apProgress');
     }
     $p.find('.ap-progress-label').text(label);
+    $p.find('.ap-progress-sub').text(sub || '');
     var $bar = $p.find('.ap-progress-bar');
     if (total > 0) {
         var pct = Math.round(100 * done / total);
@@ -171,7 +171,7 @@ function apRenderRank() {
     var k = apData && apData.ranking;
     if (!k) { $('#apRank').hide().empty(); return; }
     var txt;
-    if (!k.catalogue) {
+    if (!k.read) {
         txt = AP_LNG.rankNotRead.replace('__DISC__', k.disc).replace('__SEASON__', k.season);
     } else {
         txt = AP_LNG.rankInfo.replace('__DISC__', k.disc).replace('__SEASON__', k.season)
@@ -183,13 +183,36 @@ function apRenderRank() {
     }
     var h = apEsc(txt);
     h += '<input type="button" class="Button" id="apRankRead" value="' + apEsc(AP_LNG.rankRead) + '">';
+    // before the click: a notice asking to wait, when the click will look archers up
+    if (!k.read || k.toRead > 0) h += '<br><span class="ap-rank-long">' + apEsc(AP_LNG.rankLong) + '</span>';
     if (apRankWarn) h += '<br><span class="ap-rank-warn">' + apEsc(AP_LNG.rankErr.replace('__ERR__', apRankWarn)) + '</span>';
+    // archers whose lookup table is not FRA: left out of the ranking, placed at the end
+    if (k.foreign > 0) h += '<br><span class="ap-rank-foreign">⚠ ' + apEsc(AP_LNG.rankForeign.replace('__N__', k.foreign)) + '</span>';
     $('#apRank').html(h).show();
 }
 
 function apAvg(v) {
     if (v === null || v === undefined) return apEsc(AP_LNG.notRanked);
     return String(Math.round(+v * 100) / 100);
+}
+
+/* Exact average with its 2 decimals (list of the perfect ties) */
+function apAvgExact(v) {
+    if (v === null || v === undefined) return apEsc(AP_LNG.notRanked);
+    return (Math.round(+v * 100) / 100).toFixed(2);
+}
+
+/* The scores of the FFTA ranking (3 at most), best first; a missing score is shown as a dash */
+function apScores3(s) {
+    var out = [], n = Math.max(3, s ? s.length : 0);
+    for (var i = 0; i < n; i++) out.push(s && s[i] !== undefined && s[i] !== null ? String(+s[i]) : '–');
+    return out.join(' / ');
+}
+
+/* Mark of an archer in a perfect tie (see apRenderRows), next to its average */
+function apTieMark(n) {
+    if (!n) return '';
+    return ' <span class="ap-tie" title="' + apEsc(AP_LNG.rankTie.replace('__N__', n)) + '">⚠ ' + (+n) + '</span>';
 }
 
 // The ONLY way to contact the FFTA: the user's click
@@ -238,6 +261,31 @@ function apRenderRows() {
         });
         h += '</ul></div>';
     }
+    // FFTA national ranking: perfect ties (same average, same scores: at most 3 published) that
+    // nothing else can split; the name decided, the user has to check: the rule, what to check
+    // (the other scores of these archers) and its source are recalled. One line per archer:
+    // exact average, its 3 scores, name, category, then the seat proposed
+    if (apData.ties && apData.ties.length) {
+        var byId = {};
+        apData.placements.forEach(function (p) { byId[p.id] = p; });
+        (apData.nonPlaced || []).forEach(function (n) { byId[n.id] = n; });
+        h += '<div class="ap-warn ap-tie-warn"><strong>⚠ ' + apEsc(AP_LNG.rankTies.replace('__N__', apData.ties.length)) + '</strong>' +
+             '<div class="ap-tie-rule">' + apEsc(AP_LNG.rankTiesRule) + '</div>' +
+             '<div class="ap-tie-check">' + apEsc(AP_LNG.rankTiesCheck) + '</div>' +
+             '<div class="ap-tie-source">' + apEsc(AP_LNG.rankTiesSource) + '</div><table class="ap-tie-list">';
+        apData.ties.forEach(function (t, i) {
+            var rows = t.ids.map(function (id) { return byId[id]; }).filter(Boolean);
+            rows.forEach(function (p, j) {
+                h += '<tr' + (j === 0 ? ' class="ap-tie-first"' : '') + '>' +
+                    (j === 0 ? '<td class="ap-tie-n" rowspan="' + rows.length + '">' + apEsc(AP_LNG.rankTie.replace('__N__', i + 1)) + ' :</td>' : '') +
+                    '<td class="ap-num">' + apAvgExact(p.avg) + '</td>' +
+                    '<td>(' + apScores3(p.scores) + ')</td>' +
+                    '<td>' + apEsc(p.name) + '</td><td>' + apEsc(p.cat || '') + '</td>' +
+                    '<td>→ <strong>' + apSeat(p.target || 0, p.letter || '') + '</strong></td></tr>';
+            });
+        });
+        h += '</table></div>';
+    }
     if (!apChanges().length) {
         h += '<p><em>' + apEsc(AP_LNG.optimal) + '</em></p>';
     }
@@ -250,7 +298,7 @@ function apRenderRows() {
         var cls = p.changed ? 'ap-changed' + (apOn[p.id] ? '' : ' ap-off') : 'ap-same';
         h += '<tr class="' + cls + '" data-id="' + p.id + '"><td>' +
             (p.changed ? '<input type="checkbox" class="apChk" data-id="' + p.id + '"' + (apOn[p.id] ? ' checked' : '') + '>' : '') +
-            '</td><td>' + apEsc(p.name) + '</td><td>' + apEsc(p.cat) + '</td>' + (withAvg ? '<td>' + apAvg(p.avg) + '</td>' : '') +
+            '</td><td>' + apEsc(p.name) + '</td><td>' + apEsc(p.cat) + '</td>' + (withAvg ? '<td>' + apAvg(p.avg) + apTieMark(p.tie) + '</td>' : '') +
             '<td>' + apEsc(p.structName) + '</td><td>' + apEsc(p.blason) + '</td>' +
             '<td>' + (p.distance > 0 ? p.distance : '') + '</td>' +
             '<td>' + apSeat(p.curTarget, p.curLetter) + '</td>' +

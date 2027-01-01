@@ -211,6 +211,7 @@ class QP_Participant
     public $blason       = null;  // QP_Blason
     public $isUnassigned = false; // true if QuSession = 0 (no session assigned)
     public $wheelchair   = false; // true if Entries.EnWChair = 1
+    public $iocCode      = '';    // Entries.EnIocCode: lookup table of the archer (FRA = FFTA licence)
 
     public function getCible(): string
     {
@@ -417,7 +418,7 @@ class QP_Session
     {
         $sql = "SELECT E.EnId, E.EnCode, E.EnDivision, E.EnClass,
                        E.EnCountry, E.EnName, E.EnFirstName,
-                       E.EnTargetFace, E.EnWChair,
+                       E.EnTargetFace, E.EnWChair, E.EnIocCode,
                        C.CoName,
                        Q.QuSession, Q.QuTarget, Q.QuLetter,
                        TF.TfId, TF.TfName,
@@ -467,6 +468,7 @@ class QP_Session
             $p->distanceName = (string)$r->Td1;
             $p->blason      = $this->blasons[$p->targetId] ?? null;
             $p->wheelchair  = !empty($r->EnWChair);
+            $p->iocCode     = (string)$r->EnIocCode;
 
             // Filter by category if requested
             if ($cat !== '' && $p->getCategory() !== $cat) {
