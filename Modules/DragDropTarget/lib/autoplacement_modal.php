@@ -26,13 +26,20 @@ var AP_LNG = <?= json_encode([
     'notRanked'     => get_text('AutoPlacementNotRanked', 'DragDropTarget'),
     'rankPrepare'   => get_text('AutoPlacementRankPrepare', 'DragDropTarget'),
     'rankReading'   => get_text('AutoPlacementRankReading', 'DragDropTarget'),
-    'rankLeft'      => get_text('AutoPlacementRankLeft', 'DragDropTarget'),
+    'rankCats'      => get_text('AutoPlacementRankCats', 'DragDropTarget'),
+    'rankLong'      => get_text('AutoPlacementRankLong', 'DragDropTarget'),
     'rankInfo'      => get_text('AutoPlacementRankInfo', 'DragDropTarget'),
     'rankCopy'      => get_text('AutoPlacementRankCopy', 'DragDropTarget'),
     'rankErr'       => get_text('AutoPlacementRankErr', 'DragDropTarget'),
     'rankRead'      => get_text('AutoPlacementRankRead', 'DragDropTarget'),
     'rankNotRead'   => get_text('AutoPlacementRankNotRead', 'DragDropTarget'),
     'rankToRead'    => get_text('AutoPlacementRankToRead', 'DragDropTarget'),
+    'rankForeign'   => get_text('AutoPlacementRankForeign', 'DragDropTarget'),
+    'rankTie'       => get_text('AutoPlacementRankTie', 'DragDropTarget'),
+    'rankTies'      => get_text('AutoPlacementRankTies', 'DragDropTarget'),
+    'rankTiesRule'  => get_text('AutoPlacementRankTiesRule', 'DragDropTarget'),
+    'rankTiesCheck' => get_text('AutoPlacementRankTiesCheck', 'DragDropTarget'),
+    'rankTiesSource' => get_text('AutoPlacementRankTiesSource', 'DragDropTarget'),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <style>
@@ -45,12 +52,15 @@ var AP_LNG = <?= json_encode([
 #apProgress { padding:1.2rem .8rem; }
 .ap-progress-txt { display:flex; justify-content:space-between; gap:1rem; font-size:.9em; margin-bottom:.4rem; }
 .ap-progress-pct { font-weight:bold; }
+.ap-progress-sub { min-height:1.2em; margin-top:.4rem; font-size:.85em; color:#555; }
 .ap-progress { height:16px; background:#e6ebf1; border:1px solid #cdd7e3; border-radius:8px; overflow:hidden; }
 .ap-progress-bar { height:100%; width:0; background:#3d8bd4; border-radius:8px; transition:width .4s ease; }
 .ap-progress-bar.ap-indeterminate { width:30%; animation:apIndet 1.2s ease-in-out infinite; }
 @keyframes apIndet { from { margin-left:-30%; } to { margin-left:100%; } }
 #apRank { display:none; margin-bottom:.5rem; padding:.35rem .6rem; background:#eef7ee; border:1px solid #b9d8b9; font-size:.88em; }
 #apRank .ap-rank-warn { color:#a40; font-weight:bold; }
+#apRank .ap-rank-foreign { color:#8a5a00; }
+#apRank .ap-rank-long { color:#6b4a00; font-style:italic; }
 #apRank input { margin-left:.6rem; }
 #apBar { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; margin-bottom:.5rem; font-size:.9em; }
 #apBar .ap-count { font-weight:bold; }
@@ -62,6 +72,16 @@ var AP_LNG = <?= json_encode([
 .ap-table tr.ap-same td { color:#888; }
 .ap-warn { margin:6px 0; padding:6px 10px; background:#fde8e8; border:1px solid #e0a0a0; font-size:.88em; }
 .ap-warn ul { margin:.3em 0 0 1.2em; padding:0; }
+.ap-warn.ap-tie-warn { background:#fff6e0; border-color:#e0c080; }
+.ap-table .ap-tie { color:#8a5a00; font-weight:bold; cursor:help; white-space:nowrap; }
+.ap-tie-rule { margin-top:.25em; }
+.ap-tie-check { font-weight:bold; }
+.ap-tie-source { font-size:.9em; font-style:italic; color:#6b5a30; }
+.ap-tie-list { border-collapse:collapse; margin:.35em 0 0 .6em; }
+.ap-tie-list td { padding:1px 12px 1px 0; white-space:nowrap; vertical-align:top; }
+.ap-tie-list tr.ap-tie-first td { padding-top:6px; }
+.ap-tie-list td.ap-tie-n { font-weight:bold; }
+.ap-tie-list td.ap-num { text-align:right; font-variant-numeric:tabular-nums; }
 #apFooter { display:flex; justify-content:space-between; align-items:center; margin-top:.6rem; gap:1rem; }
 #apStatus { font-size:.88em; }
 #apStatus.ap-err { color:#c00; font-weight:bold; }

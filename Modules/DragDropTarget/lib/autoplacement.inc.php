@@ -113,9 +113,10 @@ function ap_struct_key(string $s): string
  *   order   : 'default' big faces first, then the largest clubs (original behaviour)
  *             'alpha'   alphabetical order (last name, first name)
  *             'random'  random order (reproducible thanks to 'seed')
- *             'ranking' FFTA national ranking: highest average first, archers without a
- *                       ranking last (alphabetical); needs 'avg' and 'best' on each archer
- *                       (ddt_rk_annotate)
+ *             'ranking' FFTA national ranking, official rule (ddt_rk_compare): highest exact
+ *                       average first, ex aequo by the best score, then the 2nd, the 3rd...;
+ *                       archers without a ranking last (alphabetical); needs 'avg' and
+ *                       'scores' on each archer (ddt_rk_annotate)
  *   clubMode: 'spread'  spread the clubs over the targets (original behaviour)
  *             'free'    fill in order, with no club constraint
  *             'grouped' group the archers of the same club on consecutive targets
@@ -155,11 +156,11 @@ function ap_opts(array $src): array
  *        id, name, sortName, cat, structId, structName, distance(int), wheelchair(bool),
  *        faceKey(string), imgV(int), nbArcher(int), diameter(int), blasonName(string),
  *        curTarget(int), curLetter(string)
- *        + for the 'ranking' order: avg(float|null, null = not ranked), best(int)
+ *        + for the 'ranking' order: avg(float|null, null = not ranked), scores(int[], best first)
  * @param int[]    $targets  Available target numbers, in order
  * @param string[] $letters  Letters available on each target (A,B,C,D...)
  * @param array    $opts     See ap_opts()
- * @return array ['placements'=>[...], 'nonPlaced'=>[...]]
+ * @return array ['placements'=>[...], 'nonPlaced'=>[...], 'ties'=>[['avg','scores','ids']] (national ranking: perfect ties)]
  */
 function ap_compute(array $archers, array $targets, array $letters, array $opts = []): array
 {
@@ -201,7 +202,7 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
                 $seat($p, $t, $l);
                 $placements[] = [
                     'id' => $p['id'], 'name' => $p['name'], 'structName' => $p['structName'], 'cat' => $p['cat'],
-                    'blason' => $p['blasonName'], 'distance' => $p['distance'], 'avg' => $p['avg'] ?? null,
+                    'blason' => $p['blasonName'], 'distance' => $p['distance'], 'avg' => $p['avg'] ?? null, 'scores' => array_values($p['scores'] ?? []), 'tie' => 0,
                     'target' => $t, 'letter' => $l, 'curTarget' => $t, 'curLetter' => $l, 'changed' => false,
                 ];
             } else {
@@ -267,13 +268,15 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
         } elseif ($opts['order'] === 'random') {
             if ($rnd[$a['id']] !== $rnd[$b['id']]) return $rnd[$a['id']] <=> $rnd[$b['id']];
         } elseif ($byRanking) {
-            // Highest average first, archers without a ranking last; tie: best score, then name
+            // FFTA order (official rule): highest exact average first, ex aequo by the best
+            // score, then the 2nd, the 3rd...; archers without a ranking last; then the name
             $ra = $a['avg'] ?? null;
             $rb = $b['avg'] ?? null;
             if (($ra === null) !== ($rb === null)) return $ra === null ? 1 : -1;
-            if ($ra !== null && $ra != $rb) return $rb <=> $ra;
-            $c = ($b['best'] ?? 0) <=> ($a['best'] ?? 0);
-            if ($c !== 0) return $c;
+            if ($ra !== null) {
+                $c = ddt_rk_compare((float) $ra, $a['scores'] ?? [], (float) $rb, $b['scores'] ?? []);
+                if ($c !== 0) return $c;
+            }
             $c = strcmp($a['sortName'], $b['sortName']);
             if ($c !== 0) return $c;
         } else {
@@ -285,6 +288,30 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
         }
         return $a['id'] <=> $b['id'];
     });
+
+    // National ranking: perfect ties (same exact average and same scores; the FFTA publishes
+    // 3 scores at most) cannot be split further here: the name decides, and the placement grid
+    // shows them to the user to check. Only neighbours in the order count, with the same
+    // category / club when those are grouped (otherwise the name did not decide).
+    $tieOf = [];   // archer id => tie number (1, 2...)
+    $ties  = [];   // [['avg', 'scores', 'ids' => archer ids in placement order]]
+    if ($byRanking) {
+        $prev = null;
+        foreach ($archers as $p) {
+            if ($prev !== null && isset($p['avg'], $prev['avg'])
+                && (!$grouped || $p['cat'] === $prev['cat'])
+                && ($clubMode !== 'grouped' || ap_struct_key($p['structName']) === ap_struct_key($prev['structName']))
+                && ddt_rk_compare((float) $prev['avg'], $prev['scores'] ?? [], (float) $p['avg'], $p['scores'] ?? []) === 0) {
+                if (!isset($tieOf[$prev['id']])) {
+                    $ties[] = ['avg' => (float) $prev['avg'], 'scores' => array_values($prev['scores'] ?? []), 'ids' => [$prev['id']]];
+                    $tieOf[$prev['id']] = count($ties);
+                }
+                $tieOf[$p['id']] = $tieOf[$prev['id']];
+                $ties[$tieOf[$p['id']] - 1]['ids'][] = $p['id'];
+            }
+            $prev = $p;
+        }
+    }
 
     // National ranking: an archer never goes back to a target before the one of the previous
     // archer, so the seat order follows the averages (a seat left empty by a constraint is not
@@ -312,7 +339,8 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
 
         if (!$cands) {
             $nonPlaced[] = [
-                'id' => $p['id'], 'name' => $p['name'], 'blason' => $p['blasonName'], 'avg' => $p['avg'] ?? null,
+                'id' => $p['id'], 'name' => $p['name'], 'cat' => $p['cat'], 'blason' => $p['blasonName'], 'avg' => $p['avg'] ?? null, 'scores' => array_values($p['scores'] ?? []),
+                'tie' => $tieOf[$p['id']] ?? 0,
                 'curTarget' => $p['curTarget'], 'curLetter' => $p['curLetter'],
                 'loseSeat' => false,
             ];
@@ -350,7 +378,8 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
         $placements[] = [
             'id' => $p['id'], 'name' => $p['name'], 'structName' => $p['structName'],
             'cat' => $p['cat'],
-            'blason' => $p['blasonName'], 'distance' => $p['distance'], 'avg' => $p['avg'] ?? null,
+            'blason' => $p['blasonName'], 'distance' => $p['distance'], 'avg' => $p['avg'] ?? null, 'scores' => array_values($p['scores'] ?? []),
+            'tie' => $tieOf[$p['id']] ?? 0,
             'target' => $t, 'letter' => $l,
             'curTarget' => $p['curTarget'], 'curLetter' => $p['curLetter'],
             'changed' => ($p['curTarget'] !== $t || $p['curLetter'] !== $l),
@@ -366,7 +395,7 @@ function ap_compute(array $archers, array $targets, array $letters, array $opts 
     unset($np);
 
     usort($placements, fn($a, $b) => [$a['target'], $a['letter']] <=> [$b['target'], $b['letter']]);
-    return ['placements' => $placements, 'nonPlaced' => $nonPlaced];
+    return ['placements' => $placements, 'nonPlaced' => $nonPlaced, 'ties' => $ties];
 }
 
 // ===============================================================
@@ -418,9 +447,28 @@ function ap_load(int $tourId, int $sessId): array
             'licence'    => (string)$p->license,
             'div'        => (string)$p->arme,
             'cls'        => (string)$p->classe,
+            'ioc'        => strtoupper(trim((string)$p->iocCode)),  // only FRA archers are looked up
         ];
     }
     return ['archers' => $archers, 'targets' => $targets, 'letters' => $letters, 'skipped' => $skipped];
+}
+
+/**
+ * Archers of the whole competition, as ap_load() gives them: every qualification session, and
+ * the archers without a session yet (session 0). The FFTA rankings are read for all of them at
+ * once; the placement itself stays per session (ap_propose).
+ */
+function ap_load_all(int $tourId): array
+{
+    $orders = [0];
+    $rs = safe_r_sql("SELECT SesOrder FROM Session
+        WHERE SesTournament = " . intval($tourId) . " AND SesType = 'Q' ORDER BY SesOrder");
+    while ($r = safe_fetch($rs)) $orders[] = intval($r->SesOrder);
+    $archers = [];
+    foreach (array_unique($orders) as $o) {
+        foreach (ap_load($tourId, $o)['archers'] as $a) $archers[$a['id']] = $a;
+    }
+    return array_values($archers);
 }
 
 /** Computes the plan of a session (read-only). */
@@ -443,6 +491,7 @@ function ap_propose(int $tourId, int $sessId, array $optsSrc = []): array
         'ok'         => true,
         'placements' => $r['placements'],
         'nonPlaced'  => $r['nonPlaced'],
+        'ties'       => $r['ties'],       // national ranking: perfect ties, shown in the grid
         'skipped'    => $d['skipped'],
         'changes'    => $changes,
         'opts'       => $opts, // including the seed actually used: send it back as is to apply the same draw

@@ -238,19 +238,19 @@ switch ($action) {
         break;
 
     // ---------------------------------------------------------------
-    // Auto Placement, FFTA national ranking order: rankings of the session missing or out of
-    // date (the catalogue is read here if needed). Called ONLY on the click of the "Read the
-    // FFTA rankings" button, never by itself (not to load the federation's servers).
+    // Auto Placement, FFTA national ranking order: rankings missing or out of date for the
+    // archers of the WHOLE competition, all sessions (the placement stays per session). The
+    // catalogue is read here if needed. Called ONLY on the click of the "Read the FFTA
+    // rankings" button, never by itself (not to load the federation's servers).
     // ---------------------------------------------------------------
     case 'rankingPrepare':
         session_write_close(); // the FFTA may take a few seconds: do not hold the other pages
-        $d = ap_load($tourId, $sessId);
-        JsonOut(ddt_rk_prepare($tourId, $d['archers']));
+        JsonOut(ddt_rk_prepare($tourId, ap_load_all($tourId)));
         break;
 
     // ---------------------------------------------------------------
     // Auto Placement, FFTA national ranking order: read ONE ranking (POST id), one call per
-    // ranking so the page shows the progress; one request every 3 s at most (lib/ffta_ranking)
+    // ranking so the page shows the progress
     // ---------------------------------------------------------------
     case 'rankingFetch':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -259,7 +259,7 @@ switch ($action) {
             break;
         }
         session_write_close();
-        JsonOut(ddt_rk_fetch_for($tourId, intval($_POST['id'] ?? 0)));
+        JsonOut(ddt_rk_fetch_for($tourId, intval($_POST['id'] ?? 0), ap_load_all($tourId)));
         break;
 
     // ---------------------------------------------------------------

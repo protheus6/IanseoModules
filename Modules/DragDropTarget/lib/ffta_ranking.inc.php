@@ -8,18 +8,22 @@
  *              by their header: name, [distance — outdoor only], discipline, sex, bow, age classes;
  *   ranking    GET  https://extranet.ffta.fr/iframe/classements/{id}.html
  *              one row per archer: entry, quota, rank, licence, name, [age class], club code,
- *              club name, scores S1 S2 [S3], average ("Moy." = average of the best scores).
- * Only the licence, the scores and the average are kept (no name), as JSON files in cache/.
- * The pages ask for at most 30 requests per minute: one request every DDT_RK_PAUSE seconds,
- * whatever the number of open tabs (lock file).
+ *              club name, scores S1 S2 [S3] (0 = none), average ("Moy." = integer part of the
+ *              mean of the scores recorded; the FFTA ranks by the exact mean, then score by score).
+ * Only the result of each archer of the competition is kept (exact average, scores, national rank; no name, no
+ * licence), in ONE file: DDT_RK_FILE in the module folder, rewritten whole at each reading. A new
+ * reading only looks up the archers added or changed since: the others keep their result.
+ * The file is JSON laid out for a human: one line per archer, dates written in full (Paris time).
+ * Requests to the FFTA go one at a time, whatever the number of open tabs (the file is locked
+ * during a request).
  *
  * Part one: pure functions (reading the pages, choosing a ranking), testable offline.
- * Part two: cache, network, and the link with a session (ddt_rk_prepare / ddt_rk_annotate).
+ * Part two: the file of copies, network, and the link with a session (ddt_rk_prepare / ddt_rk_annotate).
  */
 
 const DDT_RK_BASE  = 'https://extranet.ffta.fr';
-const DDT_RK_PAUSE = 3.0;                 // seconds between two requests to the FFTA
-const DDT_RK_SLOTS = ['08:30', '14:30'];  // Paris time: a copy read before the last of these is re-read
+const DDT_RK_PAUSE = 5.5;                        // seconds between two requests to the FFTA
+const DDT_RK_FILE  = 'ffta-rankings.json';       // the only file written (module folder)
 
 // ===============================================================
 //  Pure functions
@@ -227,6 +231,48 @@ function ddt_rk_parse_ranking(string $html): array
     return ['maj' => $maj, 'rows' => $rows];
 }
 
+/** Scores recorded of a ranking row, best first (the FFTA shows a missing score as 0). */
+function ddt_rk_scores(array $scores): array
+{
+    $s = array_values(array_filter(array_map('intval', $scores), function ($v) { return $v > 0; }));
+    rsort($s);
+    return $s;
+}
+
+/**
+ * Average as the FFTA ranks it (official rule): the mean of the scores recorded, decimals
+ * included, although its pages only show the integer part ("Moy."). Rounded to 4 decimals for
+ * the file. The "Moy." of the page is used if the scores read do not give it back (page
+ * changed). null when no score.
+ */
+function ddt_rk_average(array $row): ?float
+{
+    $s = ddt_rk_scores($row['scores'] ?? []);
+    $shown = isset($row['avg']) ? (float) $row['avg'] : null;
+    if (!$s) return $shown;
+    $avg = array_sum($s) / count($s);
+    if ($shown !== null && (int) floor($avg + 1e-9) !== (int) $shown) return $shown;
+    return round($avg, 4);
+}
+
+/**
+ * Order of two ranked archers, as the FFTA ranks them (official rule), for usort: the highest
+ * exact average first; ex aequo: the best performance, then the second, then the third... until
+ * the scores run out (a missing score counts 0). 0 when still equal (the FFTA then takes the
+ * youngest, for the selection to the French championships only: not used for a placement).
+ * $scores*: best first (ddt_rk_scores).
+ */
+function ddt_rk_compare(float $avgA, array $scoresA, float $avgB, array $scoresB): int
+{
+    if (abs($avgA - $avgB) > 1e-6) return $avgB <=> $avgA;
+    $n = max(count($scoresA), count($scoresB));
+    for ($i = 0; $i < $n; $i++) {
+        $c = intval($scoresB[$i] ?? 0) <=> intval($scoresA[$i] ?? 0);
+        if ($c !== 0) return $c;
+    }
+    return 0;
+}
+
 /**
  * Ranking of $lists to use for an archer of category $cat (ddt_rk_archer_cat) shooting at
  * $dist metres on a $face cm face: its id, 0 if none. Outdoor rankings carry a distance: it must
@@ -268,83 +314,180 @@ function ddt_rk_needs(array $archers, array $lists, string $disc): array
     return $out;
 }
 
-/** Unix time of the last update slot passed (DDT_RK_SLOTS, Paris time). */
-function ddt_rk_last_slot(): int
+/** Day (Y-m-d, Paris time) of a unix time, today when $t is null. */
+function ddt_rk_day(?int $t = null): string
 {
-    $tz  = new DateTimeZone('Europe/Paris');
-    $now = new DateTime('now', $tz);
-    $best = 0;
-    foreach ([0, 1] as $back) {
-        $day = (clone $now)->modify("-$back day")->format('Y-m-d');
-        foreach (DDT_RK_SLOTS as $s) {
-            $t = (new DateTime("$day $s:00", $tz))->getTimestamp();
-            if ($t <= $now->getTimestamp() && $t > $best) $best = $t;
-        }
-    }
-    return $best;
+    $d = new DateTime('@' . ($t ?? time()));
+    $d->setTimezone(new DateTimeZone('Europe/Paris'));
+    return $d->format('Y-m-d');
 }
 
-/** Is a copy read at $readAt (unix time) still up to date? */
+/** Date as written in the file, readable: Y-m-d H:i:s, Paris time. */
+function ddt_rk_stamp(int $t): string
+{
+    $d = new DateTime('@' . $t);
+    $d->setTimezone(new DateTimeZone('Europe/Paris'));
+    return $d->format('Y-m-d H:i:s');
+}
+
+/** Unix time of a date of the file (a unix time is accepted too); 0 when empty or unreadable. */
+function ddt_rk_time($v): int
+{
+    if (is_int($v) || is_float($v) || (is_string($v) && is_numeric($v))) return (int) $v;
+    if (!is_string($v) || trim($v) === '') return 0;
+    try {
+        return (new DateTime($v, new DateTimeZone('Europe/Paris')))->getTimestamp();
+    } catch (Exception $e) {
+        return 0;
+    }
+}
+
+/** A copy read at $readAt is up to date all the day it was read (Paris time). */
 function ddt_rk_is_fresh($readAt): bool
 {
-    return is_numeric($readAt) && (int) $readAt >= ddt_rk_last_slot();
+    $t = ddt_rk_time($readAt);
+    return $t > 0 && ddt_rk_day($t) === ddt_rk_day();
 }
 
-// ===============================================================
-//  Cache and network
-// ===============================================================
-
-/** Folder of the copies (cache/rankings of the module, else the system's temporary folder). */
-function ddt_rk_cache_dir(): string
+/** Content of the file of copies, read from its JSON text. */
+function ddt_rk_store_decode(string $raw): array
 {
-    static $dir = null;
-    if ($dir !== null) return $dir;
-    if (defined('DDT_RK_CACHE_DIR')) return $dir = DDT_RK_CACHE_DIR;
-    $base = dirname(__DIR__) . '/cache';
-    $d = $base . '/rankings';
-    if (!is_dir($d)) @mkdir($d, 0775, true);
-    if (is_dir($base) && !file_exists($base . '/.htaccess')) {
-        @file_put_contents($base . '/.htaccess', "Require all denied\n");
-    }
-    if (!is_dir($d) || !is_writable($d)) {
-        $d = rtrim(sys_get_temp_dir(), '/\\') . '/ianseo-ddt-rankings';
-        if (!is_dir($d)) @mkdir($d, 0775, true);
-    }
-    return $dir = $d;
-}
-
-function ddt_rk_cache_get(string $name): ?array
-{
-    $f = ddt_rk_cache_dir() . '/' . $name . '.json';
-    if (!is_file($f)) return null;
-    $j = json_decode((string) @file_get_contents($f), true);
-    return is_array($j) ? $j : null;
-}
-
-function ddt_rk_cache_put(string $name, array $data): bool
-{
-    $f   = ddt_rk_cache_dir() . '/' . $name . '.json';
-    $tmp = $f . '.' . getmypid() . '.tmp';
-    if (@file_put_contents($tmp, json_encode($data)) === false) return false;
-    if (!@rename($tmp, $f)) { @unlink($tmp); return false; }
-    return true;
+    $j = json_decode($raw, true);
+    return is_array($j) ? $j : [];
 }
 
 /**
- * GET (or POST when $post is given) to the FFTA, one request every DDT_RK_PAUSE seconds at most
- * (the lock is held during the request, so two tabs never ask at the same time).
- * Returns ['ok', 'body', 'err'].
+ * JSON text of the file of copies, laid out for a human: the levels down to the competitions and
+ * the catalogues on separate lines, then ONE line per archer (and per ranking of a catalogue).
+ * Main keys in a fixed order: last request, competitions, catalogues.
  */
-function ddt_rk_http(string $url, ?array $post = null): array
+function ddt_rk_store_encode(array $data): string
+{
+    $order = array_intersect_key(['last' => 0, 'tours' => 0, 'catalogues' => 0], $data);
+    return ddt_rk_json(array_replace($order, $data), 0) . "\n";
+}
+
+/** JSON of $v: arrays spread on several lines down to level 3, written on one line below. */
+function ddt_rk_json($v, int $depth): string
+{
+    $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE;
+    if (!is_array($v)) return (string) json_encode($v, $flags);
+    if (!$v) return '[]';
+    $list  = array_is_list($v);
+    $parts = [];
+    foreach ($v as $k => $x) {
+        $parts[] = ($list ? '' : json_encode((string) $k, $flags) . ': ') . ddt_rk_json($x, $depth + 1);
+    }
+    $open  = $list ? '[' : '{';
+    $close = $list ? ']' : '}';
+    if ($depth >= 4) return $open . implode(', ', $parts) . $close;
+    $pad = str_repeat('  ', $depth + 1);
+    return $open . "\n" . $pad . implode(",\n" . $pad, $parts) . "\n" . str_repeat('  ', $depth) . $close;
+}
+
+/**
+ * Archers the FFTA can rank: their lookup table (Entries.EnIocCode, 'ioc') is FRA. The others
+ * (foreign archers, lookup table empty or another one) are left out directly: never looked up,
+ * placed at the end as not ranked.
+ */
+function ddt_rk_fra_archers(array $archers): array
+{
+    return array_values(array_filter($archers, function ($a) { return ddt_rk_is_fra((string) ($a['ioc'] ?? '')); }));
+}
+
+/**
+ * What the search of an archer depends on: licence, category, distance and face. An archer whose
+ * key changed is looked up again. Only a hash is kept, so the file holds no licence.
+ */
+function ddt_rk_archer_key(array $a): string
+{
+    return substr(md5(strtoupper(trim((string) ($a['licence'] ?? ''))) . '|' . ($a['cat'] ?? '') . '|'
+        . intval($a['distance'] ?? 0) . '|' . intval($a['diameter'] ?? 0)), 0, 12);
+}
+
+/**
+ * Archers to look up: not looked up yet for the competition, or whose key changed since.
+ * $done: [archer id => ['key', ...]] kept for the competition.
+ */
+function ddt_rk_new_archers(array $archers, array $done): array
+{
+    return array_values(array_filter($archers, function ($a) use ($done) {
+        return ($done[$a['id']]['key'] ?? '') !== ddt_rk_archer_key($a);
+    }));
+}
+
+// ===============================================================
+//  The file of copies and the network
+// ===============================================================
+
+/**
+ * The only file of copies: DDT_RK_FILE in the module folder (else in the system's temporary
+ * folder). One JSON document, rewritten whole at each reading (ddt_rk_store_encode: one line
+ * per archer; dates written Y-m-d H:i:s, Paris time):
+ *   ['last'       => time of the last request to the FFTA (unix time),
+ *    'tours'      => [competition id => ['at' => last reading,
+ *                     'archers' => [archer id => ['cat', 'avg' => exact average (null = not
+ *                                   ranked), 'scores' => best first, 'rank' => national rank,
+ *                                   'list' => FFTA ranking id (0 = none), 'at', 'key']]]],
+ *    'catalogues' => ["season-discipline" => ['readAt', 'lists']]]
+ * Only the results of the competition's archers are kept, not the whole FFTA rankings.
+ */
+function ddt_rk_store_file(): string
+{
+    static $f = null;
+    if ($f !== null) return $f;
+    if (defined('DDT_RK_STORE_FILE')) return $f = DDT_RK_STORE_FILE;
+    $dir = dirname(__DIR__);
+    $f   = $dir . '/' . DDT_RK_FILE;
+    if (!(is_file($f) ? is_writable($f) : is_writable($dir))) {
+        $f = rtrim(sys_get_temp_dir(), '/\\') . '/ianseo-ddt-' . DDT_RK_FILE;
+    }
+    return $f;
+}
+
+/**
+ * Runs $fn(&$data) on the content of the file of copies, locked during the call: shared to
+ * read, exclusive when $write (the content is then written back if $fn changed it).
+ * Everything goes through this one open file, the requests to the FFTA included: two tabs never
+ * ask at the same time, and Windows refuses any other access to a locked file.
+ */
+function ddt_rk_store(bool $write, callable $fn)
+{
+    $file = ddt_rk_store_file();
+    $h    = ($write || is_file($file)) ? @fopen($file, $write ? 'c+b' : 'rb') : false;
+    if ($h) flock($h, $write ? LOCK_EX : LOCK_SH);
+    $data   = $h ? ddt_rk_store_decode((string) stream_get_contents($h)) : [];
+    $before = $data;
+    $res    = $fn($data);
+    if ($h) {
+        if ($write && $data !== $before) {
+            ftruncate($h, 0);
+            rewind($h);
+            fwrite($h, ddt_rk_store_encode($data));
+            fflush($h);
+        }
+        flock($h, LOCK_UN);
+        fclose($h);
+    }
+    return $res;
+}
+
+/** All the copies, read without the network. */
+function ddt_rk_copies(): array
+{
+    return ddt_rk_store(false, function (array &$d) { return $d; });
+}
+
+/**
+ * GET (or POST when $post is given) to the FFTA.
+ * Only inside ddt_rk_store(true, ...), whose lock is held during the request: $d['last'] is the
+ * time of the previous request. Returns ['ok', 'body', 'err'].
+ */
+function ddt_rk_http(array &$d, string $url, ?array $post = null): array
 {
     if (!function_exists('curl_init')) return ['ok' => false, 'body' => '', 'err' => ddt_rk_why('Curl')];
-    $lock = @fopen(ddt_rk_cache_dir() . '/.last-request', 'c+');
-    if ($lock) {
-        flock($lock, LOCK_EX);
-        $last = (float) stream_get_contents($lock);
-        $wait = $last + DDT_RK_PAUSE - microtime(true);
-        if ($wait > 0) usleep((int) (min($wait, DDT_RK_PAUSE) * 1000000));
-    }
+    $wait = (float) ($d['last'] ?? 0) + DDT_RK_PAUSE - microtime(true);
+    if ($wait > 0) usleep((int) (min($wait, DDT_RK_PAUSE) * 1000000));
     $c = curl_init($url);
     curl_setopt_array($c, [
         CURLOPT_RETURNTRANSFER => true,
@@ -363,57 +506,41 @@ function ddt_rk_http(string $url, ?array $post = null): array
     $code = (int) curl_getinfo($c, CURLINFO_HTTP_CODE);
     $err  = curl_errno($c) ? curl_error($c) : '';
     curl_close($c);
-    if ($lock) {
-        ftruncate($lock, 0);
-        rewind($lock);
-        fwrite($lock, (string) microtime(true));
-        fflush($lock);
-        flock($lock, LOCK_UN);
-        fclose($lock);
-    }
+    $d['last'] = microtime(true);
     if ($body === false || $err !== '') return ['ok' => false, 'body' => '', 'err' => $err !== '' ? $err : ddt_rk_why('Network')];
     if ($code >= 400) return ['ok' => false, 'body' => '', 'err' => 'HTTP ' . $code];
     return ['ok' => true, 'body' => (string) $body, 'err' => ''];
 }
 
 /**
- * Rankings of a season and a discipline: the copy when up to date, else read again (one request).
+ * Rankings of a season and a discipline: the copy of the day, else read again (one request).
  * If the FFTA cannot be reached, an older copy is used. Returns ['ok', 'err', 'lists', 'readAt'].
  */
 function ddt_rk_catalogue(int $season, string $disc): array
 {
-    $name = "catalogue-$season-$disc";
-    $copy = ddt_rk_cache_get($name);
-    if ($copy && ddt_rk_is_fresh($copy['readAt'] ?? null)) {
-        return ['ok' => true, 'err' => '', 'lists' => $copy['lists'], 'readAt' => $copy['readAt']];
-    }
-    $r = ddt_rk_http(DDT_RK_BASE . '/iframe/classements.html', [
-        'operation' => 'search', 'search[Annee]' => $season, 'search[Type]' => 'I',
-        'search[Sexe]' => 'all', 'search[Discipline]' => $disc, 'search[Catage]' => 'all',
-        'search[Arme]' => 'all', 'search[Distance]' => 'all', 'StartGen' => 'Filtrer',
-    ]);
-    if ($r['ok']) {
-        $lists = ddt_rk_parse_catalogue($r['body'], $disc);
-        if ($lists !== null) {
-            $now = time();
-            ddt_rk_cache_put($name, ['readAt' => $now, 'lists' => $lists]);
-            return ['ok' => true, 'err' => '', 'lists' => $lists, 'readAt' => $now];
+    $key = "$season-$disc";
+    return ddt_rk_store(true, function (array &$d) use ($key, $season, $disc) {
+        $copy = $d['catalogues'][$key] ?? null;
+        if ($copy && ddt_rk_is_fresh($copy['readAt'] ?? null)) {
+            return ['ok' => true, 'err' => '', 'lists' => $copy['lists'], 'readAt' => $copy['readAt']];
         }
-        $r['err'] = ddt_rk_why('Page');
-    }
-    if ($copy) return ['ok' => true, 'err' => $r['err'], 'lists' => $copy['lists'], 'readAt' => $copy['readAt']];
-    return ['ok' => false, 'err' => $r['err'], 'lists' => [], 'readAt' => 0];
-}
-
-/** Reads one ranking from the FFTA and keeps its copy. Returns ['ok', 'err', 'rows' => n]. */
-function ddt_rk_fetch_ranking(int $id): array
-{
-    $r = ddt_rk_http(DDT_RK_BASE . '/iframe/classements/' . $id . '.html');
-    if (!$r['ok']) return ['ok' => false, 'err' => $r['err'], 'rows' => 0];
-    $p = ddt_rk_parse_ranking($r['body']);
-    if (!$p['rows']) return ['ok' => false, 'err' => ddt_rk_why('Empty'), 'rows' => 0];
-    ddt_rk_cache_put("ranking-$id", ['readAt' => time(), 'maj' => $p['maj'], 'rows' => $p['rows']]);
-    return ['ok' => true, 'err' => '', 'rows' => count($p['rows'])];
+        $r = ddt_rk_http($d, DDT_RK_BASE . '/iframe/classements.html', [
+            'operation' => 'search', 'search[Annee]' => $season, 'search[Type]' => 'I',
+            'search[Sexe]' => 'all', 'search[Discipline]' => $disc, 'search[Catage]' => 'all',
+            'search[Arme]' => 'all', 'search[Distance]' => 'all', 'StartGen' => 'Filtrer',
+        ]);
+        if ($r['ok']) {
+            $lists = ddt_rk_parse_catalogue($r['body'], $disc);
+            if ($lists !== null) {
+                $now = time();
+                $d['catalogues'][$key] = ['readAt' => ddt_rk_stamp($now), 'lists' => $lists];
+                return ['ok' => true, 'err' => '', 'lists' => $lists, 'readAt' => $now];
+            }
+            $r['err'] = ddt_rk_why('Page');
+        }
+        if ($copy) return ['ok' => true, 'err' => $r['err'], 'lists' => $copy['lists'], 'readAt' => $copy['readAt']];
+        return ['ok' => false, 'err' => $r['err'], 'lists' => [], 'readAt' => 0];
+    });
 }
 
 // ===============================================================
@@ -448,9 +575,13 @@ function ddt_rk_available(int $tourId): bool
 
 /**
  * ONLY on the user's click ("Read the FFTA rankings" button), never by itself, so as not to load
- * the federation's servers: reads the catalogue if it is out of date and lists the rankings of
- * the session's archers that are missing or out of date ('todo'), read one per call to
- * ddt_rk_fetch_for() so that the page can show the progress. $archers: ap_load() rows.
+ * the federation's servers. $archers: the archers of the WHOLE competition, all sessions
+ * (ap_load_all() rows), of which only those whose lookup table is FRA are kept; the placement
+ * itself stays per session.
+ * Only the archers added or changed since the last reading are looked up ('new'): the others
+ * keep their result. Lists the rankings those archers need ('todo'), read one per call to
+ * ddt_rk_fetch_for() so that the page can show the progress. No new archer: no request at all
+ * (the catalogue is read, once a day at most, only when there are new archers).
  */
 function ddt_rk_prepare(int $tourId, array $archers): array
 {
@@ -458,70 +589,139 @@ function ddt_rk_prepare(int $tourId, array $archers): array
     if ($ctx['disc'] === '') {
         return ['ok' => false, 'msg' => get_text('AutoPlacementRankNone', 'DragDropTarget')];
     }
+    $archers = ddt_rk_fra_archers($archers);  // lookup table FRA only, the others are left out
+    $new = ddt_rk_new_archers($archers, ddt_rk_copies()['tours'][$tourId]['archers'] ?? []);
+    if (!$new) return ['ok' => true, 'todo' => [], 'cats' => (object) [], 'new' => 0, 'err' => ''];
     $cat = ddt_rk_catalogue($ctx['season'], $ctx['disc']);
     if (!$cat['ok']) {
         return ['ok' => false, 'msg' => str_replace('__ERR__', $cat['err'], get_text('AutoPlacementRankFail', 'DragDropTarget'))];
     }
-    $todo = [];
-    foreach (array_unique(array_values(ddt_rk_needs($archers, $cat['lists'], $ctx['disc']))) as $id) {
-        $copy = ddt_rk_cache_get("ranking-$id");
-        if (!$copy || !ddt_rk_is_fresh($copy['readAt'] ?? null)) $todo[] = $id;
+    $needs = ddt_rk_needs($new, $cat['lists'], $ctx['disc']);
+    $ids   = array_flip(array_column($archers, 'id'));
+    $tours = [];  // competitions still in ianseo
+    $rs = safe_r_sql("SELECT ToId FROM Tournament");
+    while ($r = safe_fetch($rs)) $tours[intval($r->ToId)] = true;
+    ddt_rk_store(true, function (array &$d) use ($tourId, $new, $needs, $ids, $tours) {
+        $now = time();
+        unset($d['day'], $d['rankings']);  // whole rankings of the day, kept before 2027-01-01
+        // competitions deleted from ianseo, or not read for a year, are forgotten
+        foreach ($d['tours'] ?? [] as $t => $v) {
+            if (!isset($tours[intval($t)]) || ddt_rk_time($v['at'] ?? 0) < $now - 365 * 86400) unset($d['tours'][$t]);
+        }
+        // archers removed from the competition are forgotten; new archers the FFTA has no ranking
+        // for (category, para...) are recorded as looked up, with no request
+        $kept = array_intersect_key($d['tours'][$tourId]['archers'] ?? [], $ids);
+        foreach ($new as $a) {
+            if (empty($needs[$a['id']])) {
+                $kept[$a['id']] = ['cat' => (string) ($a['cat'] ?? ''), 'avg' => null, 'scores' => [], 'rank' => 0,
+                                   'list' => 0, 'at' => ddt_rk_stamp($now), 'key' => ddt_rk_archer_key($a)];
+            }
+        }
+        $d['tours'][$tourId] = ['at' => ddt_rk_stamp($now), 'archers' => $kept];
+    });
+    // Categories (ianseo codes, as in the table) of the new archers that each ranking serves,
+    // shown in the progress bar while it is read
+    $catsOf = [];
+    foreach ($new as $a) {
+        $id = $needs[$a['id']] ?? 0;
+        if ($id && ($a['cat'] ?? '') !== '') $catsOf[$id][$a['cat']] = true;
     }
-    return ['ok' => true, 'todo' => $todo, 'err' => $cat['err']];
-}
-
-/** Reads one ranking, only if it belongs to the competition's catalogue (id sent by the browser). */
-function ddt_rk_fetch_for(int $tourId, int $id): array
-{
-    $ctx  = ddt_rk_context($tourId);
-    $copy = $ctx['disc'] !== '' ? ddt_rk_cache_get("catalogue-{$ctx['season']}-{$ctx['disc']}") : null;
-    if (!$copy || !in_array($id, array_column($copy['lists'] ?? [], 'id'), true)) {
-        return ['ok' => false, 'err' => ddt_rk_why('Unknown'), 'rows' => 0];
+    $todo = array_values(array_unique(array_values($needs)));
+    $cats = [];
+    foreach ($todo as $id) {
+        $c = array_keys($catsOf[$id] ?? []);
+        sort($c);
+        $cats[$id] = implode(', ', $c);
     }
-    return ddt_rk_fetch_ranking($id);
+    return ['ok' => true, 'todo' => $todo, 'cats' => (object) $cats, 'new' => count($new), 'err' => $cat['err']];
 }
 
 /**
- * Adds to each archer its average ('avg', null when not ranked) and its best score ('best',
- * to split ties), from the copies only: NEVER any request to the FFTA here. Returns what the
- * page shows: ['code' => discipline code ('' = no ranking), 'disc', 'season', 'ranked', 'total',
- * 'readAt' => oldest copy used, 'catalogue' => a copy of the catalogue exists,
- * 'toRead' => rankings of the session missing or out of date (the button reads them)].
+ * Reads one ranking (id sent by the browser, which must belong to the competition's catalogue)
+ * and keeps the result of the new archers that need it, nothing else of the page. No request when
+ * no new archer needs it any more (another tab may have just done it).
+ * $archers: ap_load_all() rows. Returns ['ok', 'err', 'rows' => archers recorded].
+ */
+function ddt_rk_fetch_for(int $tourId, int $id, array $archers): array
+{
+    $ctx = ddt_rk_context($tourId);
+    if ($ctx['disc'] === '') return ['ok' => false, 'err' => ddt_rk_why('Unknown'), 'rows' => 0];
+    $catKey  = "{$ctx['season']}-{$ctx['disc']}";
+    $archers = ddt_rk_fra_archers($archers);  // lookup table FRA only
+    return ddt_rk_store(true, function (array &$d) use ($tourId, $id, $archers, $ctx, $catKey) {
+        $lists = $d['catalogues'][$catKey]['lists'] ?? [];
+        if (!in_array($id, array_column($lists, 'id'), true)) {
+            return ['ok' => false, 'err' => ddt_rk_why('Unknown'), 'rows' => 0];
+        }
+        $new   = ddt_rk_new_archers($archers, $d['tours'][$tourId]['archers'] ?? []);
+        $needs = ddt_rk_needs($new, $lists, $ctx['disc']);
+        $who   = array_filter($new, function ($a) use ($needs, $id) { return ($needs[$a['id']] ?? 0) === $id; });
+        if (!$who) return ['ok' => true, 'err' => '', 'rows' => 0];
+        $r = ddt_rk_http($d, DDT_RK_BASE . '/iframe/classements/' . $id . '.html');
+        if (!$r['ok']) return ['ok' => false, 'err' => $r['err'], 'rows' => 0];
+        $p = ddt_rk_parse_ranking($r['body']);
+        if (!$p['rows']) return ['ok' => false, 'err' => ddt_rk_why('Empty'), 'rows' => 0];
+        $now = time();
+        foreach ($who as $a) {
+            $row = $p['rows'][strtoupper(trim((string) ($a['licence'] ?? '')))] ?? null;
+            $d['tours'][$tourId]['archers'][$a['id']] = [
+                'cat'    => (string) ($a['cat'] ?? ''),
+                'avg'    => $row ? ddt_rk_average($row) : null,
+                'scores' => $row ? ddt_rk_scores($row['scores']) : [],
+                'rank'   => $row ? intval($row['rank']) : 0,
+                'list'   => $id,
+                'at'     => ddt_rk_stamp($now),
+                'key'    => ddt_rk_archer_key($a),
+            ];
+        }
+        $d['tours'][$tourId]['at'] = ddt_rk_stamp($now);
+        return ['ok' => true, 'err' => '', 'rows' => count($who)];
+    });
+}
+
+/**
+ * Adds to each archer its exact average ('avg', null when not ranked) and its scores ('scores',
+ * best first, to split ties as the FFTA does: ddt_rk_compare), from the results kept only:
+ * NEVER any request to the FFTA here. Returns what
+ * the page shows: ['code' => discipline code ('' = no ranking), 'disc', 'season', 'ranked',
+ * 'total', 'readAt' => oldest result used, 'read' => the competition was read at least once,
+ * 'toRead' => archers of this session added or changed since the last reading,
+ * 'foreign' => archers of this session whose lookup table is not FRA (left out, warning shown)].
  */
 function ddt_rk_annotate(int $tourId, array &$archers): array
 {
     $ctx  = ddt_rk_context($tourId);
     $info = [
-        'code'      => $ctx['disc'],
-        'disc'      => ddt_rk_discipline_label($ctx['disc']),
-        'season'    => $ctx['season'],
-        'ranked'    => 0,
-        'total'     => count($archers),
-        'readAt'    => 0,
-        'catalogue' => false,
-        'toRead'    => 0,
+        'code'    => $ctx['disc'],
+        'disc'    => ddt_rk_discipline_label($ctx['disc']),
+        'season'  => $ctx['season'],
+        'ranked'  => 0,
+        'total'   => count($archers),
+        'readAt'  => 0,
+        'read'    => false,
+        'toRead'  => 0,
+        'foreign' => 0,
     ];
-    $copy  = $ctx['disc'] !== '' ? ddt_rk_cache_get("catalogue-{$ctx['season']}-{$ctx['disc']}") : null;
-    $info['catalogue'] = $copy !== null;
-    $lists = $copy['lists'] ?? [];
-    $needs = $lists ? ddt_rk_needs($archers, $lists, $ctx['disc']) : [];
-    $rankings = [];
+    $tour = $ctx['disc'] !== '' ? (ddt_rk_copies()['tours'][$tourId] ?? null) : null;
+    $info['read'] = $tour !== null;
+    $done = $tour['archers'] ?? [];
     foreach ($archers as &$a) {
-        $a['avg']  = null;
-        $a['best'] = 0;
-        $id = $needs[$a['id']] ?? 0;
-        if (!$id) continue;
-        if (!array_key_exists($id, $rankings)) {
-            $rankings[$id] = ddt_rk_cache_get("ranking-$id");
-            $at = intval($rankings[$id]['readAt'] ?? 0);
-            if ($at > 0 && ($info['readAt'] === 0 || $at < $info['readAt'])) $info['readAt'] = $at;
-            if (!ddt_rk_is_fresh($at ?: null)) $info['toRead']++;
+        $a['avg']    = null;
+        $a['scores'] = [];
+        if (!ddt_rk_is_fra((string) ($a['ioc'] ?? ''))) {  // not FRA: not ranked, placed at the end
+            $info['foreign']++;
+            continue;
         }
-        $lic = strtoupper(trim((string) ($a['licence'] ?? '')));
-        $row = ($lic !== '') ? ($rankings[$id]['rows'][$lic] ?? null) : null;
-        if (!$row) continue;
-        $a['avg']  = (float) $row['avg'];
-        $a['best'] = $row['scores'] ? max($row['scores']) : 0;
+        $e = $done[$a['id']] ?? null;
+        if (!$e || ($e['key'] ?? '') !== ddt_rk_archer_key($a)) {
+            $info['toRead']++;
+            continue;
+        }
+        $at = ddt_rk_time($e['at'] ?? 0);
+        if (!empty($e['list']) && $at > 0 && ($info['readAt'] === 0 || $at < $info['readAt'])) $info['readAt'] = $at;
+        if (!isset($e['avg'])) continue;
+        $a['avg']    = (float) $e['avg'];
+        $a['scores'] = array_map('intval', (array) ($e['scores'] ?? []));
         $info['ranked']++;
     }
     unset($a);
